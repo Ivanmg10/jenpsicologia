@@ -22,7 +22,7 @@ export const bio = {
   intro:
     "¡Muy buenas! Me llamo Jennifer Márquez, y soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes. Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
   closing:
-    "Si tienes alguna duda, o estás interesado/a en empezar a trabajar conmigo, ¡no dudes en ponerte en contacto conmigo! Espero poder ayudar en todo lo necesario y acompañarte en este camino que deseas empezar.",
+    "Si tienes alguna duda, o estás interesado/a en empezar a trabajar conmigo, ¡no dudes en ponerte en contacto! Espero poder ayudar en todo lo necesario y acompañarte en este camino que deseas empezar.",
 }
 
 export const highlights = [
@@ -43,10 +43,6 @@ export const enfoque = [
     title: "Especialización en adolescentes",
     description:
       "Aunque trabajo de forma habitual con población adulta, también me he especializado tanto en mis estudios como en mi práctica clínica en los adolescentes, cuyo sufrimiento parece muchas veces olvidado o invalidado. Muchos jóvenes hoy en día sienten que no se les escucha y creo que es importante trabajar sus problemas con la misma relevancia con la que se trabaja los problemas en los que ya somos adultos.",
-  },
-  {
-    title: "Colegiada profesional",
-    description: `Nº de colegiada ${siteInfo.colegiado} — ${siteInfo.colegio}. Puedes verificar mi colegiación oficial y consultar mi perfil profesional completo en Doctoralia.`,
   },
 ]
 

@@ -13,7 +13,7 @@ export default function Enfoque() {
           <p className="text-[var(--text-muted)]">{enfoqueIntro}</p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
           {enfoque.map((item) => (
             <div
               key={item.title}
