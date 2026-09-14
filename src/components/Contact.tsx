@@ -28,7 +28,7 @@ export default function Contact() {
   }
 
   return (
-    <section id="contacto">
+    <section id="contacto" className="bg-[var(--bg-alt)]">
       <Reveal
         direction="right"
         className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2"
