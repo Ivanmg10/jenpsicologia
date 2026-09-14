@@ -4,25 +4,26 @@ import Reveal from "./Reveal"
 export default function Estudios() {
   return (
     <section id="estudios" className="flex min-h-screen items-center bg-[var(--bg-alt)]">
-      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-20">
-        <div className="mb-12 text-center">
+      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-24">
+        <div className="mb-16 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Estudios</p>
-          <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">
+          <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Formación académica
           </h2>
         </div>
 
-        <ul className="mx-auto max-w-2xl space-y-6">
+        <div className="grid gap-8 md:grid-cols-3">
           {estudios.map((item) => (
-            <li
+            <div
               key={item.title}
-              className="rounded-2xl border border-[var(--border)] border-l-4 border-l-[var(--brand-green)] bg-[var(--surface)] p-6 shadow-sm"
+              className="flex flex-col rounded-2xl border border-[var(--border)] border-t-4 border-t-[var(--brand-green)] bg-[var(--surface)] p-8 shadow-sm"
             >
-              <h3 className="font-serif text-lg text-[var(--text)]">{item.title}</h3>
-              <p className="text-sm text-[var(--text-muted)]">{item.place}</p>
-            </li>
+              <h3 className="mb-2 font-serif text-xl text-[var(--text)]">{item.title}</h3>
+              <p className="mb-4 text-sm font-medium text-[var(--accent-2)]">{item.place}</p>
+              <p className="text-[var(--text-muted)]">{item.description}</p>
+            </div>
           ))}
-        </ul>
+        </div>
       </Reveal>
     </section>
   )
