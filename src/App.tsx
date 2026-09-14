@@ -1,6 +1,6 @@
 import Contact from "./components/Contact"
 import Cuotas from "./components/Cuotas"
-import Estudios from "./components/Estudios"
+import Enfoque from "./components/Enfoque"
 import Footer from "./components/Footer"
 import Hero from "./components/Hero"
 import Navbar from "./components/Navbar"
@@ -12,7 +12,7 @@ function App() {
       <Navbar />
       <main className="flex-1">
         <Hero />
-        <Estudios />
+        <Enfoque />
         <Cuotas />
         <Reviews />
         <Contact />

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react"
-import { siteInfo } from "../data/site"
+import { bio, siteInfo } from "../data/site"
 import Reveal from "./Reveal"
 
 export default function Contact() {
@@ -23,43 +23,40 @@ export default function Contact() {
           <h2 className="mb-6 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Escribime para agendar tu consulta
           </h2>
-          <p className="mb-8 max-w-md text-lg text-[var(--text-muted)]">
-            Completá el formulario o escribime directamente por WhatsApp, te respondo a la
-            brevedad.
-          </p>
+          <p className="mb-8 max-w-md text-lg text-[var(--text-muted)]">{bio.closing}</p>
 
           <a
-            href={siteInfo.whatsapp}
+            href={siteInfo.doctoralia}
             target="_blank"
             rel="noreferrer"
             className="mb-10 inline-block w-fit rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
           >
-            Escribir por WhatsApp
+            Reservar cita en Doctoralia
           </a>
 
           <div className="grid gap-6 border-t border-[var(--border)] pt-8 sm:grid-cols-2">
             <div>
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Email</p>
-              <p className="text-[var(--text-muted)]">{siteInfo.email}</p>
-            </div>
-            <div>
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Horarios</p>
-              <p className="text-[var(--text-muted)]">{siteInfo.hours}</p>
-            </div>
-            <div>
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Instagram</p>
               <a
-                href={siteInfo.instagram}
-                target="_blank"
-                rel="noreferrer"
+                href={`mailto:${siteInfo.email}`}
                 className="text-[var(--text-muted)] hover:text-[var(--accent)]"
               >
-                @{siteInfo.name.toLowerCase()}.psicologa
+                {siteInfo.email}
               </a>
             </div>
             <div>
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Modalidad</p>
-              <p className="text-[var(--text-muted)]">Presencial y online</p>
+              <p className="text-[var(--text-muted)]">Online y presencial — 60€ / 55 min</p>
+            </div>
+            <div>
+              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Ubicación</p>
+              <p className="text-[var(--text-muted)]">{siteInfo.direccionPresencial}</p>
+            </div>
+            <div>
+              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Colegiada</p>
+              <p className="text-[var(--text-muted)]">
+                {siteInfo.colegiado} — {siteInfo.colegio}
+              </p>
             </div>
           </div>
         </div>

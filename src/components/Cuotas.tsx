@@ -12,7 +12,7 @@ export default function Cuotas() {
           </h2>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="mx-auto grid max-w-3xl gap-8 md:grid-cols-2">
           {cuotas.map((item) => (
             <div
               key={item.title}
@@ -24,12 +24,15 @@ export default function Cuotas() {
             >
               {item.highlighted && (
                 <span className="mb-4 w-fit rounded-full bg-[var(--brand-red)] px-3 py-1 text-xs font-semibold text-white">
-                  Más elegido
+                  En Murcia
                 </span>
               )}
               <h3 className="font-serif text-xl text-[var(--text)]">{item.title}</h3>
-              <p className="my-4 text-3xl font-semibold text-[var(--accent-2)]">
-                {item.price}
+              <p className="my-4 flex items-baseline gap-2">
+                <span className="text-3xl font-semibold text-[var(--accent-2)]">
+                  {item.price}
+                </span>
+                <span className="text-sm text-[var(--text-muted)]">/ {item.duration}</span>
               </p>
               <p className="mb-6 text-sm text-[var(--text-muted)]">{item.description}</p>
               <ul className="mt-auto space-y-3 border-t border-[var(--border)] pt-6">

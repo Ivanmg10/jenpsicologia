@@ -6,40 +6,26 @@
 }
 
 :root {
-  --bg: #f7f5f1;
-  --bg-alt: #ece8e2;
+  /* paleta de marca — Pantone 12-0601 TCX Eggnog, 18-1658 TCX Pompeian Red,
+     18-0332 TCX Grasshopper (ver referencia de Edén Psicología) */
+  --bg: #ece1d3;
+  --bg-alt: #ded4c6;
   --surface: #ffffff;
-  --border: #d8cfc3;
-  --text: #241f1a;
-  --text-muted: #574739;
-  --text-faint: #8c7357;
-  --placeholder-bg: #d8cfc3;
+  --border: #dccbb4;
+  --text: #2a211b;
+  --text-muted: #5b4b3d;
+  --placeholder-bg: #d8c9b3;
   --placeholder-text: #8c7357;
 
   /* colores de marca — fijos, se usan en fondos sólidos (botones, badges) */
-  --brand-green: #26855b;
-  --brand-green-hover: #1f6b49;
-  --brand-red: #c13e21;
-  --brand-red-hover: #9e3119;
+  --brand-red: #a42a2e;
+  --brand-red-hover: #9e1528;
+  --brand-green: #77824a;
+  --brand-green-hover: #5d653a;
 
-  /* mismos colores de marca, pero seguros como texto/enlaces en cada tema */
-  --accent: #c13e21;
-  --accent-2: #26855b;
-}
-
-.dark {
-  --bg: #1b1815;
-  --bg-alt: #221e1a;
-  --surface: #262220;
-  --border: #3a332c;
-  --text: #f3efe9;
-  --text-muted: #c9bfb2;
-  --text-faint: #8b8074;
-  --placeholder-bg: #332c27;
-  --placeholder-text: #8b8074;
-
-  --accent: #f0876a;
-  --accent-2: #4fc28c;
+  /* mismos colores de marca, pero pensados para usarse como texto/enlaces */
+  --accent: #a42a2e;
+  --accent-2: #4e5730;
 }
 
 html {
@@ -49,9 +35,6 @@ html {
 body {
   background: var(--bg);
   color: var(--text);
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
 }
 
 .typing-cursor::after {

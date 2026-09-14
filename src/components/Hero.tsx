@@ -1,4 +1,4 @@
-import { highlights, siteInfo } from "../data/site"
+import { bio, highlights, siteInfo } from "../data/site"
 import { useTypewriter } from "../hooks/useTypewriter"
 import Reveal from "./Reveal"
 
@@ -21,23 +21,11 @@ export default function Hero() {
               {typedTagline}
             </span>
           </h1>
-          <p className="mb-6 max-w-lg text-lg text-[var(--text-muted)]">
-            Texto de presentación de ejemplo — se reemplaza con el contenido real más
-            adelante.
-          </p>
 
           <p className="mb-2 text-sm font-semibold tracking-wide text-[var(--accent-2)] uppercase">
             Quién soy
           </p>
-          <p className="mb-3 max-w-lg text-[var(--text-muted)]">
-            Texto de presentación personal de ejemplo — enfoque terapéutico, años de
-            experiencia y filosofía de trabajo. Se reemplaza con el contenido real más
-            adelante.
-          </p>
-          <p className="mb-6 max-w-lg text-[var(--text-muted)]">
-            Segundo párrafo de ejemplo con más detalle sobre la forma de trabajar y el tipo
-            de espacio que se ofrece en las sesiones.
-          </p>
+          <p className="mb-8 max-w-lg text-[var(--text-muted)]">{bio.intro}</p>
 
           <a
             href="#cuotas"
