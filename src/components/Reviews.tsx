@@ -1,9 +1,20 @@
+import { useState } from "react"
 import { doctoraliaStats, reviews, siteInfo } from "../data/site"
 import Reveal from "./Reveal"
 
-function ReviewCard({ review }: { review: (typeof reviews)[number] }) {
+function ReviewCard({
+  review,
+  onHoverChange,
+}: {
+  review: (typeof reviews)[number]
+  onHoverChange: (hovered: boolean) => void
+}) {
   return (
-    <div className="w-[300px] shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm sm:w-[320px]">
+    <div
+      onMouseEnter={() => onHoverChange(true)}
+      onMouseLeave={() => onHoverChange(false)}
+      className="w-[300px] shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[320px]"
+    >
       <div className="mb-3 text-lg text-[var(--brand-red)]" aria-hidden="true">
         ★★★★★
       </div>
@@ -15,6 +26,8 @@ function ReviewCard({ review }: { review: (typeof reviews)[number] }) {
 }
 
 export default function Reviews() {
+  const [paused, setPaused] = useState(false)
+
   return (
     <section id="reviews" className="bg-[var(--bg-alt)]">
       <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-14 text-center">
@@ -27,9 +40,12 @@ export default function Reviews() {
         </p>
 
         <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-          <div className="animate-marquee flex w-max gap-6">
+          <div
+            className="animate-marquee flex w-max gap-6"
+            style={{ animationPlayState: paused ? "paused" : "running" }}
+          >
             {[...reviews, ...reviews].map((review, i) => (
-              <ReviewCard key={i} review={review} />
+              <ReviewCard key={i} review={review} onHoverChange={setPaused} />
             ))}
           </div>
         </div>
