@@ -15,6 +15,7 @@ export const navLinks = [
   { label: "Enfoque", href: "#enfoque" },
   { label: "Cuotas", href: "#cuotas" },
   { label: "Reviews", href: "#reviews" },
+  { label: "FAQ", href: "#faq" },
   { label: "Contacto", href: "#contacto" },
 ]
 
@@ -43,6 +44,90 @@ export const enfoque = [
     title: "Especialización en adolescentes",
     description:
       "Aunque trabajo de forma habitual con población adulta, también me he especializado tanto en mis estudios como en mi práctica clínica en los adolescentes, cuyo sufrimiento parece muchas veces olvidado o invalidado. Muchos jóvenes hoy en día sienten que no se les escucha y creo que es importante trabajar sus problemas con la misma relevancia con la que se trabaja los problemas en los que ya somos adultos.",
+  },
+]
+
+// Reseñas extraídas del perfil de Doctoralia (18 reseñas, 5.0 de media).
+// OJO: se sacaron automáticamente de la página pública — conviene revisarlas
+// contra https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia
+// antes de publicar, por si algún nombre o texto no quedó exacto.
+export const doctoraliaStats = { count: 18, average: 5 }
+
+export const reviews = [
+  {
+    author: "R.S.M",
+    date: "8 de julio de 2026",
+    quote:
+      "Para mí es una de las mejores psicólogas que te puedes encontrar, es amable y te aprieta cuando toca, a mí me parece estupendísima.",
+  },
+  {
+    author: "Thais",
+    date: "25 de abril de 2026",
+    quote:
+      "Todo perfecto, puntual, te deja hablar sin interrumpir y toma notas para no olvidar las cosas importantes.",
+  },
+  {
+    author: "Evg",
+    date: "20 de noviembre de 2025",
+    quote:
+      "Me ha acompañado y ayudado a ver de otra manera las cosas en un momento de mucho estrés y ansiedad. ¡Gracias!",
+  },
+  {
+    author: "Juan A.",
+    date: "6 de octubre de 2025",
+    quote: "Jenny es una persona cercana y agradable, por lo que se hace muy sencilla la comunicación.",
+  },
+  {
+    author: "A.M.",
+    date: "29 de septiembre de 2025",
+    quote: "Muy buena comunicación con Jenny, me entiendes perfectamente.",
+  },
+  {
+    author: "Isabel María Pedregosa Gallego",
+    date: "18 de septiembre de 2025",
+    quote:
+      "Me encanta, es súper cercana, eso ayuda mucho a que te sientas cómodo y hables como si fuera una amiga.",
+  },
+  {
+    author: "María J.",
+    date: "2 de junio de 2025",
+    quote:
+      "Jennifer es una gran profesional. Se implica mucho y te acompaña en el proceso de forma que se te hace muy cómodo. ¡Os la recomiendo!",
+  },
+  {
+    author: "Miriam",
+    date: "10 de abril de 2025",
+    quote:
+      "Creo que no puedo describir en pocas palabras toda mi trayectoria con Jennifer, me ha sabido guiar en cada momento y su dedicación para seguir mi mejora. Ya la he recomendado más de una vez a otros amigos, ¡y genial!",
+  },
+  {
+    author: "J.P",
+    date: "8 de enero de 2025",
+    quote: "Todo genial, me está viniendo muy bien las sesiones con Jennifer.",
+  },
+  {
+    author: "L.D",
+    date: "26 de marzo de 2024",
+    quote:
+      "Jennifer es una excelente profesional... Buena atención y gran dedicación por su parte. Te hace sentir muy cómoda. Muy recomendable.",
+  },
+]
+
+export const faq: { question: string; answer: string }[] = [
+  {
+    question: "¿Es lo mismo la terapia online que la presencial?",
+    answer:
+      "Placeholder — se completará más adelante con la respuesta real.",
+  },
+  {
+    question: "¿Cómo pido cita?",
+    answer:
+      "Placeholder — se completará más adelante con la respuesta real.",
+  },
+  {
+    question: "¿Con qué frecuencia son las sesiones?",
+    answer:
+      "Placeholder — se completará más adelante con la respuesta real.",
   },
 ]
 

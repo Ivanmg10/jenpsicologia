@@ -1,6 +1,7 @@
 import Contact from "./components/Contact"
 import Cuotas from "./components/Cuotas"
 import Enfoque from "./components/Enfoque"
+import Faq from "./components/Faq"
 import Footer from "./components/Footer"
 import Hero from "./components/Hero"
 import Navbar from "./components/Navbar"
@@ -15,6 +16,7 @@ function App() {
         <Enfoque />
         <Cuotas />
         <Reviews />
+        <Faq />
         <Contact />
       </main>
       <Footer />
