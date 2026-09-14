@@ -3,26 +3,45 @@
 @theme {
   --font-sans: "Poppins", system-ui, sans-serif;
   --font-serif: "Lora", Georgia, serif;
+}
 
-  --color-brand-50: #f6f5f3;
-  --color-brand-100: #ece8e2;
-  --color-brand-200: #d8cfc3;
-  --color-brand-300: #bdac97;
-  --color-brand-400: #a48c6f;
-  --color-brand-500: #8c7357;
-  --color-brand-600: #6f5b45;
-  --color-brand-700: #574739;
-  --color-brand-800: #3d332b;
-  --color-brand-900: #241f1a;
+:root {
+  --bg: #f7f5f1;
+  --bg-alt: #ece8e2;
+  --nav-bg: rgb(247 245 241 / 90%);
+  --surface: #ffffff;
+  --border: #d8cfc3;
+  --text: #241f1a;
+  --text-muted: #574739;
+  --text-faint: #8c7357;
+  --placeholder-bg: #d8cfc3;
+  --placeholder-text: #8c7357;
 
-  --color-sage-50: #f3f6f4;
-  --color-sage-100: #e2ebe4;
-  --color-sage-200: #c5d7ca;
-  --color-sage-300: #a1bda9;
-  --color-sage-400: #7c9f87;
-  --color-sage-500: #5f826c;
-  --color-sage-600: #496856;
-  --color-sage-700: #3c5346;
+  /* colores de marca — fijos, se usan en fondos sólidos (botones, badges) */
+  --brand-green: #26855b;
+  --brand-green-hover: #1f6b49;
+  --brand-red: #c13e21;
+  --brand-red-hover: #9e3119;
+
+  /* mismos colores de marca, pero seguros como texto/enlaces en cada tema */
+  --accent: #26855b;
+  --accent-2: #c13e21;
+}
+
+.dark {
+  --bg: #1b1815;
+  --bg-alt: #221e1a;
+  --nav-bg: rgb(27 24 21 / 88%);
+  --surface: #262220;
+  --border: #3a332c;
+  --text: #f3efe9;
+  --text-muted: #c9bfb2;
+  --text-faint: #8b8074;
+  --placeholder-bg: #332c27;
+  --placeholder-text: #8b8074;
+
+  --accent: #4fc28c;
+  --accent-2: #f0876a;
 }
 
 html {
@@ -30,5 +49,9 @@ html {
 }
 
 body {
-  @apply bg-brand-50 text-brand-800 antialiased;
+  background: var(--bg);
+  color: var(--text);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
