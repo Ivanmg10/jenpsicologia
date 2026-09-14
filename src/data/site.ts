@@ -1,56 +1,58 @@
-// Contenido de ejemplo — se reemplazará con la información real de la psicóloga.
+// Contenido de ejemplo — se reemplazará con logo, paleta de colores y textos reales
+// que va a proporcionar la psicóloga más adelante.
 
 export const siteInfo = {
-  name: "Lic. Nombre Apellido",
-  title: "Psicóloga Clínica",
+  name: "Jen",
+  title: "Psicóloga",
   tagline: "Un espacio de escucha para tu bienestar emocional",
-  phone: "+54 9 11 0000-0000",
   email: "contacto@ejemplo.com",
-  address: "Ciudad, País",
   instagram: "https://instagram.com/",
   whatsapp: "https://wa.me/5491100000000",
 }
 
 export const navLinks = [
   { label: "Inicio", href: "#inicio" },
-  { label: "Sobre mí", href: "#sobre-mi" },
-  { label: "Servicios", href: "#servicios" },
-  { label: "Testimonios", href: "#testimonios" },
-  { label: "Contacto", href: "#contacto" },
+  { label: "Quién soy", href: "#quien-soy" },
+  { label: "Estudios", href: "#estudios" },
+  { label: "Cuotas", href: "#cuotas" },
+  { label: "Reviews", href: "#reviews" },
 ]
 
-export const services = [
+export const estudios = [
+  { title: "Licenciatura en Psicología", place: "Universidad — Año", },
+  { title: "Especialización / Posgrado", place: "Institución — Año" },
+  { title: "Formación complementaria", place: "Institución — Año" },
+]
+
+export const cuotas = [
   {
-    title: "Terapia individual",
-    description:
-      "Sesiones personalizadas para trabajar ansiedad, autoestima, duelo y otros procesos personales.",
+    title: "Sesión individual",
+    price: "$ —",
+    description: "Sesión de terapia individual, presencial u online.",
   },
   {
-    title: "Terapia de pareja",
-    description:
-      "Un espacio para mejorar la comunicación y resolver conflictos en la relación.",
+    title: "Pack 4 sesiones",
+    price: "$ —",
+    description: "Cuatro sesiones mensuales con seguimiento continuo.",
   },
   {
-    title: "Acompañamiento adolescente",
-    description:
-      "Sesiones adaptadas para adolescentes que atraviesan cambios emocionales y sociales.",
-  },
-  {
-    title: "Consultas online",
-    description:
-      "Sesiones por videollamada con la misma calidad y confidencialidad que una consulta presencial.",
+    title: "Primera consulta",
+    price: "$ —",
+    description: "Encuentro inicial para conocernos y definir el proceso.",
   },
 ]
 
-export const testimonials = [
+export const reviews = [
   {
-    quote:
-      "Encontré un espacio de confianza donde pude trabajar mis miedos y avanzar a mi ritmo.",
+    quote: "Texto de reseña de ejemplo, se reemplaza más adelante.",
     author: "Paciente anónimo",
   },
   {
-    quote:
-      "Un acompañamiento profesional y muy humano. Recomiendo totalmente la consulta.",
+    quote: "Texto de reseña de ejemplo, se reemplaza más adelante.",
+    author: "Paciente anónimo",
+  },
+  {
+    quote: "Texto de reseña de ejemplo, se reemplaza más adelante.",
     author: "Paciente anónimo",
   },
 ]

@@ -1,0 +1,29 @@
+import { cuotas } from "../data/site"
+
+export default function Cuotas() {
+  return (
+    <section id="cuotas" className="bg-brand-100/60 py-20">
+      <div className="mx-auto max-w-6xl px-6">
+        <div className="mb-12 text-center">
+          <p className="mb-3 font-medium text-sage-600">Cuotas</p>
+          <h2 className="font-serif text-3xl text-brand-900 md:text-4xl">
+            Valor de las sesiones
+          </h2>
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {cuotas.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-2xl border border-brand-200 bg-white p-6 text-center shadow-sm"
+            >
+              <h3 className="font-serif text-lg text-brand-900">{item.title}</h3>
+              <p className="my-3 text-2xl font-semibold text-sage-600">{item.price}</p>
+              <p className="text-sm text-brand-700">{item.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
