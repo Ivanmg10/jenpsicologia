@@ -53,3 +53,22 @@ body {
     background-color 0.2s ease,
     color 0.2s ease;
 }
+
+.typing-cursor::after {
+  content: "|";
+  margin-left: 2px;
+  animation: blink 1s step-start infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

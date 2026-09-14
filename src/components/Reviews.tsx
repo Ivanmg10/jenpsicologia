@@ -1,9 +1,10 @@
 import { reviews } from "../data/site"
+import Reveal from "./Reveal"
 
 export default function Reviews() {
   return (
     <section id="reviews" className="py-20">
-      <div className="mx-auto max-w-6xl px-6">
+      <Reveal direction="left" className="mx-auto max-w-6xl px-6">
         <div className="mb-12 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Reviews</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">
@@ -24,7 +25,7 @@ export default function Reviews() {
             </blockquote>
           ))}
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

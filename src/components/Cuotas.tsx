@@ -1,9 +1,10 @@
 import { cuotas } from "../data/site"
+import Reveal from "./Reveal"
 
 export default function Cuotas() {
   return (
     <section id="cuotas" className="bg-[var(--bg-alt)] py-20">
-      <div className="mx-auto max-w-6xl px-6">
+      <Reveal direction="right" className="mx-auto max-w-6xl px-6">
         <div className="mb-12 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Cuotas</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">
@@ -25,7 +26,7 @@ export default function Cuotas() {
             </div>
           ))}
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

@@ -1,13 +1,22 @@
 import { siteInfo } from "../data/site"
+import { useTypewriter } from "../hooks/useTypewriter"
+import Reveal from "./Reveal"
 
 export default function Hero() {
+  const typedTagline = useTypewriter(siteInfo.tagline, 35)
+
   return (
     <section id="inicio" className="mx-auto max-w-6xl px-6 py-20 md:py-28">
-      <div className="grid items-center gap-12 md:grid-cols-2">
+      <Reveal direction="left" className="grid items-center gap-12 md:grid-cols-2">
         <div>
           <p className="mb-3 font-medium text-[var(--accent)]">{siteInfo.title}</p>
-          <h1 className="mb-6 font-serif text-4xl leading-tight text-[var(--text)] md:text-5xl">
-            {siteInfo.tagline}
+          <h1
+            aria-label={siteInfo.tagline}
+            className="mb-6 min-h-[120px] font-serif text-4xl leading-tight text-[var(--text)] md:min-h-[160px] md:text-5xl"
+          >
+            <span aria-hidden="true" className="typing-cursor">
+              {typedTagline}
+            </span>
           </h1>
           <p className="mb-8 max-w-md text-[var(--text-muted)]">
             Texto de presentación de ejemplo — se reemplaza con el contenido real más
@@ -24,7 +33,7 @@ export default function Hero() {
         <div className="flex aspect-4/5 w-full items-center justify-center rounded-3xl bg-[var(--placeholder-bg)] text-[var(--placeholder-text)]">
           Foto / imagen de portada
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }

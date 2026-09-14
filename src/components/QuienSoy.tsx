@@ -1,9 +1,13 @@
 import { siteInfo } from "../data/site"
+import Reveal from "./Reveal"
 
 export default function QuienSoy() {
   return (
     <section id="quien-soy" className="bg-[var(--bg-alt)] py-20">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
+      <Reveal
+        direction="right"
+        className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2"
+      >
         <div className="order-2 flex aspect-square w-full items-center justify-center rounded-3xl bg-[var(--placeholder-bg)] text-[var(--placeholder-text)] md:order-1">
           Foto profesional
         </div>
@@ -23,7 +27,7 @@ export default function QuienSoy() {
             de espacio que se ofrece en las sesiones.
           </p>
         </div>
-      </div>
+      </Reveal>
     </section>
   )
 }
