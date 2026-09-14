@@ -16,8 +16,8 @@ export default function Reviews() {
           ★★★★★
         </div>
         <p className="mb-6 max-w-xl text-lg text-[var(--text-muted)]">
-          Podés leer las opiniones y reseñas reales de pacientes en mi perfil de Doctoralia,
-          donde también podés reservar tu cita.
+          Puedes leer las opiniones y reseñas reales de pacientes en mi perfil de Doctoralia,
+          donde también puedes reservar tu cita.
         </p>
         <a
           href={siteInfo.doctoralia}

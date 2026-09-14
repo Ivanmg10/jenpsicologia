@@ -31,8 +31,7 @@ export const highlights = [
   { label: `Colegiada ${siteInfo.colegiado}` },
 ]
 
-export const enfoqueIntro =
-  "Así es como trabajo, contado con mis propias palabras:"
+export const enfoqueIntro = "Así es como trabajo, contado con mis propias palabras:"
 
 export const enfoque = [
   {
@@ -47,12 +46,12 @@ export const enfoque = [
   },
   {
     title: "Colegiada profesional",
-    description: `Nº de colegiada ${siteInfo.colegiado} — ${siteInfo.colegio}. Podés verificar mi colegiación oficial y consultar mi perfil profesional completo en Doctoralia.`,
+    description: `Nº de colegiada ${siteInfo.colegiado} — ${siteInfo.colegio}. Puedes verificar mi colegiación oficial y consultar mi perfil profesional completo en Doctoralia.`,
   },
 ]
 
 export const cuotasIntro =
-  "Elegí la modalidad que mejor se adapte a vos: la calidad y dedicación de la sesión son las mismas en los dos casos."
+  "Elige la modalidad que mejor se adapte a ti: la calidad y dedicación de la sesión son las mismas en ambos casos."
 
 export const cuotas = [
   {
@@ -61,7 +60,6 @@ export const cuotas = [
     price: "60€",
     duration: "55 min",
     description: "Por videollamada, con la misma calidad y confidencialidad que en consulta presencial.",
-    features: ["Videollamada privada", "Misma duración que la presencial", "Ideal si no sos de Murcia"],
     highlighted: false,
   },
   {
@@ -70,7 +68,6 @@ export const cuotas = [
     price: "60€",
     duration: "55 min",
     description: `En ${siteInfo.direccionPresencial}.`,
-    features: ["Consultorio en Söma, Salud y Bienestar", "Murcia capital", "Espacio privado y cómodo"],
     highlighted: true,
   },
 ]

@@ -2,14 +2,29 @@ import { type FormEvent, useState } from "react"
 import { bio, siteInfo } from "../data/site"
 import Reveal from "./Reveal"
 
-export default function Contact() {
-  const [sent, setSent] = useState(false)
+type Status = "idle" | "sending" | "sent" | "error"
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+export default function Contact() {
+  const [status, setStatus] = useState<Status>("idle")
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    // TODO: conectar con un servicio de envío de emails (p. ej. Resend, Formspree)
-    // o una función serverless de Vercel cuando definamos el backend de contacto.
-    setSent(true)
+    const form = e.currentTarget
+    const data = Object.fromEntries(new FormData(form).entries())
+
+    setStatus("sending")
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      })
+      if (!res.ok) throw new Error("request failed")
+      setStatus("sent")
+      form.reset()
+    } catch {
+      setStatus("error")
+    }
   }
 
   return (
@@ -21,7 +36,7 @@ export default function Contact() {
         <div>
           <p className="mb-2 font-medium text-[var(--accent)]">Contacto</p>
           <h2 className="mb-4 font-serif text-3xl text-[var(--text)] md:text-4xl">
-            Escribime para agendar tu consulta
+            Escríbeme para agendar tu consulta
           </h2>
           <p className="mb-6 max-w-md text-lg text-[var(--text-muted)]">{bio.closing}</p>
 
@@ -109,14 +124,21 @@ export default function Contact() {
 
           <button
             type="submit"
-            className="w-full rounded-full bg-[var(--brand-green)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-green-hover)]"
+            disabled={status === "sending"}
+            className="w-full rounded-full bg-[var(--brand-green)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-green-hover)] disabled:opacity-60"
           >
-            Enviar mensaje
+            {status === "sending" ? "Enviando…" : "Enviar mensaje"}
           </button>
 
-          {sent && (
+          {status === "sent" && (
             <p className="text-sm text-[var(--accent-2)]">
-              ¡Gracias! Tu mensaje fue registrado (falta conectar el envío real).
+              ¡Gracias! Tu mensaje fue enviado, te responderé a la brevedad.
+            </p>
+          )}
+          {status === "error" && (
+            <p className="text-sm text-[var(--brand-red)]">
+              Hubo un problema al enviar el mensaje. Prueba de nuevo o escríbeme directamente a{" "}
+              {siteInfo.email}.
             </p>
           )}
         </form>

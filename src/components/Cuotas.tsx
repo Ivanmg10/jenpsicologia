@@ -57,20 +57,7 @@ export default function Cuotas() {
                 </span>
                 <span className="text-sm text-[var(--text-muted)]">/ {item.duration}</span>
               </p>
-              <p className="mb-6 text-sm text-[var(--text-muted)]">{item.description}</p>
-              <ul className="mt-auto space-y-3 border-t border-[var(--border)] pt-6">
-                {item.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex items-start gap-2 text-sm text-[var(--text-muted)]"
-                  >
-                    <span className="text-[var(--brand-green)]" aria-hidden="true">
-                      ✓
-                    </span>
-                    {feature}
-                  </li>
-                ))}
-              </ul>
+              <p className="text-sm text-[var(--text-muted)]">{item.description}</p>
             </div>
           ))}
         </div>
