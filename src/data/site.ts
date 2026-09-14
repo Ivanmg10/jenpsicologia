@@ -109,7 +109,7 @@ export const reviews = [
     author: "L.D",
     date: "26 de marzo de 2024",
     quote:
-      "Jennifer es una excelente profesional... Buena atención y gran dedicación por su parte. Te hace sentir muy cómoda. Muy recomendable.",
+      "Jennifer es una excelente profesional... Buena atención y gran dedicación por su parte. Te hace sentir muy cómoda. Muy recomendable el servicio de psicología en la clínica Equilibrium.",
   },
 ]
 
