@@ -15,7 +15,7 @@ export default function Hero() {
           </p>
           <a
             href="#cuotas"
-            className="inline-block rounded-full bg-[var(--brand-green)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-green-hover)]"
+            className="inline-block rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
           >
             Agendar una consulta
           </a>

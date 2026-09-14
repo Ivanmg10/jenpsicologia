@@ -23,8 +23,8 @@
   --brand-red-hover: #9e3119;
 
   /* mismos colores de marca, pero seguros como texto/enlaces en cada tema */
-  --accent: #26855b;
-  --accent-2: #c13e21;
+  --accent: #c13e21;
+  --accent-2: #26855b;
 }
 
 .dark {
@@ -38,8 +38,8 @@
   --placeholder-bg: #332c27;
   --placeholder-text: #8b8074;
 
-  --accent: #4fc28c;
-  --accent-2: #f0876a;
+  --accent: #f0876a;
+  --accent-2: #4fc28c;
 }
 
 html {

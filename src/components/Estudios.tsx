@@ -15,7 +15,7 @@ export default function Estudios() {
           {estudios.map((item) => (
             <li
               key={item.title}
-              className="rounded-2xl border border-[var(--border)] border-l-4 border-l-[var(--brand-red)] bg-[var(--surface)] p-6 shadow-sm"
+              className="rounded-2xl border border-[var(--border)] border-l-4 border-l-[var(--brand-green)] bg-[var(--surface)] p-6 shadow-sm"
             >
               <h3 className="font-serif text-lg text-[var(--text)]">{item.title}</h3>
               <p className="text-sm text-[var(--text-muted)]">{item.place}</p>
