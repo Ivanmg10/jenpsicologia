@@ -3,8 +3,8 @@ import Reveal from "./Reveal"
 
 export default function Cuotas() {
   return (
-    <section id="cuotas" className="bg-[var(--bg-alt)] py-20">
-      <Reveal direction="right" className="mx-auto max-w-6xl px-6">
+    <section id="cuotas" className="flex min-h-screen items-center bg-[var(--bg-alt)]">
+      <Reveal direction="right" className="mx-auto w-full max-w-6xl px-6 py-20">
         <div className="mb-12 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Cuotas</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">

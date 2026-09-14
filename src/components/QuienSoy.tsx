@@ -3,10 +3,10 @@ import Reveal from "./Reveal"
 
 export default function QuienSoy() {
   return (
-    <section id="quien-soy" className="bg-[var(--bg-alt)] py-20">
+    <section id="quien-soy" className="flex min-h-screen items-center bg-[var(--bg-alt)]">
       <Reveal
         direction="right"
-        className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2"
+        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-2"
       >
         <div className="order-2 flex aspect-square w-full items-center justify-center rounded-3xl bg-[var(--placeholder-bg)] text-[var(--placeholder-text)] md:order-1">
           Foto profesional

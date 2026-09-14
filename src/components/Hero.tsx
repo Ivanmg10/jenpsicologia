@@ -6,8 +6,11 @@ export default function Hero() {
   const typedTagline = useTypewriter(siteInfo.tagline, 35)
 
   return (
-    <section id="inicio" className="mx-auto max-w-6xl px-6 py-20 md:py-28">
-      <Reveal direction="left" className="grid items-center gap-12 md:grid-cols-2">
+    <section id="inicio" className="flex min-h-screen items-center">
+      <Reveal
+        direction="left"
+        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-2 md:py-28"
+      >
         <div>
           <p className="mb-3 font-medium text-[var(--accent)]">{siteInfo.title}</p>
           <h1
