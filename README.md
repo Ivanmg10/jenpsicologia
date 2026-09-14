@@ -32,6 +32,16 @@ npm run build
 npm run preview
 ```
 
+## Tests
+
+```bash
+npm test              # corre toda la suite una vez
+npm run test:watch    # modo watch
+npm run test:coverage # con reporte de cobertura
+```
+
+Usa [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com). Hay tests para cada componente/sección, los hooks (`useTypewriter`, `useInView`), el punto de entrada (`main.tsx`, scroll-to-top) y la función serverless de contacto (`api/contact.ts`), incluida su lógica de validación/seguridad.
+
 ## Despliegue en Vercel
 
 El proyecto es un Vite estándar, Vercel lo detecta automáticamente:
@@ -56,6 +66,13 @@ El formulario usa [Resend](https://resend.com) para enviar el email. Pasos:
 Mientras no se verifique un dominio propio en Resend, los emails se envían desde `onboarding@resend.dev` (dirección de pruebas que da Resend, funciona sin configuración adicional). Cuando quieran usar un remitente con el dominio propio, hay que verificar el dominio en Resend y cambiar el `from` en `api/contact.ts`.
 
 Ver `.env.example` para la referencia de las variables necesarias.
+
+### Seguridad
+
+- El formulario de contacto valida y sanea los campos en el servidor (largo máximo, formato de email, se quitan saltos de línea para evitar inyección de cabeceras), y tiene un honeypot invisible (`company`) para descartar envíos de bots sin que sepan que fueron bloqueados.
+- Nada de las credenciales (`RESEND_API_KEY`) llega nunca al navegador — vive solo como variable de entorno server-side, y `.env` está en `.gitignore`.
+- `vercel.json` agrega cabeceras de seguridad (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) a todas las respuestas.
+- No hay rate-limiting real en `/api/contact` (los serverless functions de Vercel son stateless, así que un contador en memoria no sirve entre invocaciones). Si el formulario empieza a recibir spam, lo más simple es sumar [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) (gratis) al formulario, o usar Vercel Firewall / Attack Challenge Mode.
 
 ## Próximos pasos
 

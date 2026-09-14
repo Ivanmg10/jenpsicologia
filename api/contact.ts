@@ -8,13 +8,37 @@ interface ApiResponse {
   json(body: unknown): void
 }
 
+const MAX_NAME_LENGTH = 200
+const MAX_EMAIL_LENGTH = 254 // límite práctico estándar para direcciones de email
+const MAX_MESSAGE_LENGTH = 5000
+
+// Validación simple de forma (no exhaustiva RFC 5322 a propósito): alcanza para
+// rechazar basura obvia sin bloquear direcciones reales.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Quita saltos de línea y caracteres de control para evitar cualquier intento
+// de inyectar cabeceras extra en el email (defensa en profundidad — Resend ya
+// debería sanitizar esto por su cuenta).
+function sanitizeSingleLine(value: string) {
+  return value.replace(/[\r\n\t\0]/g, " ").trim()
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Método no permitido" })
     return
   }
 
-  const { name, email, message } = (req.body ?? {}) as Record<string, unknown>
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const { name, email, message, company } = body
+
+  // Honeypot: campo oculto que un usuario real nunca completa, pero que los
+  // bots de formularios sí suelen rellenar. Si viene con contenido,
+  // respondemos como si todo hubiera salido bien y no mandamos nada.
+  if (typeof company === "string" && company.trim() !== "") {
+    res.status(200).json({ ok: true })
+    return
+  }
 
   if (
     typeof name !== "string" ||
@@ -25,6 +49,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     !message.trim()
   ) {
     res.status(400).json({ error: "Faltan campos obligatorios" })
+    return
+  }
+
+  if (
+    name.length > MAX_NAME_LENGTH ||
+    email.length > MAX_EMAIL_LENGTH ||
+    message.length > MAX_MESSAGE_LENGTH
+  ) {
+    res.status(400).json({ error: "Alguno de los campos supera el largo permitido" })
+    return
+  }
+
+  const cleanName = sanitizeSingleLine(name)
+  const cleanEmail = sanitizeSingleLine(email)
+  const cleanMessage = message.replace(/\0/g, "").trim()
+
+  if (!EMAIL_PATTERN.test(cleanEmail)) {
+    res.status(400).json({ error: "El email no tiene un formato válido" })
     return
   }
 
@@ -47,9 +89,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       body: JSON.stringify({
         from: "Edén Psicología <onboarding@resend.dev>",
         to: [toEmail],
-        reply_to: email,
-        subject: `Nuevo mensaje de ${name} desde la web`,
-        text: `Nombre: ${name}\nEmail: ${email}\n\nMensaje:\n${message}`,
+        reply_to: cleanEmail,
+        subject: `Nuevo mensaje de ${cleanName} desde la web`,
+        text: `Nombre: ${cleanName}\nEmail: ${cleanEmail}\n\nMensaje:\n${cleanMessage}`,
       }),
     })
 

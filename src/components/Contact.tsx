@@ -122,6 +122,14 @@ export default function Contact() {
             />
           </div>
 
+          {/* Honeypot anti-spam: invisible para personas, los bots de formularios
+              suelen completarlo igual. Si llega con contenido, el backend
+              descarta el envío sin decírselo al bot. */}
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="company">No completar este campo</label>
+            <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+          </div>
+
           <button
             type="submit"
             disabled={status === "sending"}
