@@ -6,7 +6,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--nav-bg)] backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)]">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <a href="#inicio" className="font-serif text-xl text-[var(--text)]">
           {siteInfo.name}

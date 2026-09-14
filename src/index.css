@@ -8,7 +8,6 @@
 :root {
   --bg: #f7f5f1;
   --bg-alt: #ece8e2;
-  --nav-bg: rgb(247 245 241 / 90%);
   --surface: #ffffff;
   --border: #d8cfc3;
   --text: #241f1a;
@@ -31,7 +30,6 @@
 .dark {
   --bg: #1b1815;
   --bg-alt: #221e1a;
-  --nav-bg: rgb(27 24 21 / 88%);
   --surface: #262220;
   --border: #3a332c;
   --text: #f3efe9;
