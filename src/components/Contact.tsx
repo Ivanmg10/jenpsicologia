@@ -13,28 +13,28 @@ export default function Contact() {
   }
 
   return (
-    <section id="contacto" className="flex min-h-screen items-center">
+    <section id="contacto">
       <Reveal
         direction="right"
-        className="mx-auto grid w-full max-w-6xl items-center gap-16 px-6 py-24 md:grid-cols-2"
+        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2"
       >
-        <div className="flex flex-col justify-center">
-          <p className="mb-3 font-medium text-[var(--accent)]">Contacto</p>
-          <h2 className="mb-6 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
+        <div>
+          <p className="mb-2 font-medium text-[var(--accent)]">Contacto</p>
+          <h2 className="mb-4 font-serif text-3xl text-[var(--text)] md:text-4xl">
             Escribime para agendar tu consulta
           </h2>
-          <p className="mb-8 max-w-md text-lg text-[var(--text-muted)]">{bio.closing}</p>
+          <p className="mb-6 max-w-md text-lg text-[var(--text-muted)]">{bio.closing}</p>
 
           <a
             href={siteInfo.doctoralia}
             target="_blank"
             rel="noreferrer"
-            className="mb-10 inline-block w-fit rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
+            className="mb-6 inline-block w-fit rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
           >
             Reservar cita en Doctoralia
           </a>
 
-          <div className="grid gap-6 border-t border-[var(--border)] pt-8 sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
             <div>
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Email</p>
               <a
@@ -63,7 +63,7 @@ export default function Contact() {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 shadow-sm"
+          className="space-y-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
         >
           <div>
             <label htmlFor="name" className="mb-1 block text-sm font-medium text-[var(--text)]">
@@ -101,7 +101,7 @@ export default function Contact() {
             <textarea
               id="message"
               name="message"
-              rows={6}
+              rows={4}
               required
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
             />

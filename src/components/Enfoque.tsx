@@ -3,9 +3,9 @@ import Reveal from "./Reveal"
 
 export default function Enfoque() {
   return (
-    <section id="enfoque" className="flex min-h-screen items-center bg-[var(--bg-alt)]">
-      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-24">
-        <div className="mb-16 text-center">
+    <section id="enfoque" className="bg-[var(--bg-alt)]">
+      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-16">
+        <div className="mb-10 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Enfoque</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Formación y enfoque terapéutico

@@ -3,9 +3,9 @@ import Reveal from "./Reveal"
 
 export default function Cuotas() {
   return (
-    <section id="cuotas" className="flex min-h-screen items-center">
-      <Reveal direction="right" className="mx-auto w-full max-w-6xl px-6 py-24">
-        <div className="mb-16 text-center">
+    <section id="cuotas">
+      <Reveal direction="right" className="mx-auto w-full max-w-6xl px-6 py-16">
+        <div className="mb-10 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Cuotas</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Valor de las sesiones

@@ -3,19 +3,19 @@ import Reveal from "./Reveal"
 
 export default function Reviews() {
   return (
-    <section id="reviews" className="flex min-h-screen items-center bg-[var(--bg-alt)]">
+    <section id="reviews" className="bg-[var(--bg-alt)]">
       <Reveal
         direction="left"
-        className="mx-auto flex w-full max-w-3xl flex-col items-center px-6 py-24 text-center"
+        className="mx-auto flex w-full max-w-3xl flex-col items-center px-6 py-14 text-center"
       >
-        <p className="mb-3 font-medium text-[var(--accent)]">Reviews</p>
-        <h2 className="mb-6 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
+        <p className="mb-2 font-medium text-[var(--accent)]">Reviews</p>
+        <h2 className="mb-4 font-serif text-3xl text-[var(--text)] md:text-4xl">
           Lo que dicen mis pacientes
         </h2>
-        <div className="mb-8 text-3xl text-[var(--brand-red)]" aria-hidden="true">
+        <div className="mb-5 text-3xl text-[var(--brand-red)]" aria-hidden="true">
           ★★★★★
         </div>
-        <p className="mb-10 max-w-xl text-lg text-[var(--text-muted)]">
+        <p className="mb-6 max-w-xl text-lg text-[var(--text-muted)]">
           Podés leer las opiniones y reseñas reales de pacientes en mi perfil de Doctoralia,
           donde también podés reservar tu cita.
         </p>
