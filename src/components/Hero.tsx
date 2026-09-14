@@ -35,14 +35,11 @@ export default function Hero() {
             Agendar una consulta
           </a>
 
-          <div className="grid gap-4 border-t border-[var(--border)] pt-5 sm:grid-cols-3">
+          <div className="grid gap-3 border-t border-[var(--border)] pt-5 sm:grid-cols-3">
             {highlights.map((item) => (
-              <div key={item.label} className="flex items-start gap-3">
-                <span className="text-xl" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="text-sm text-[var(--text-muted)]">{item.label}</span>
-              </div>
+              <p key={item.label} className="text-sm text-[var(--text-muted)]">
+                {item.label}
+              </p>
             ))}
           </div>
         </div>

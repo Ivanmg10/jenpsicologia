@@ -26,30 +26,37 @@ export const bio = {
 }
 
 export const highlights = [
-  { icon: "🧠", label: "Terapia de Aceptación y Compromiso (ACT)" },
-  { icon: "💻", label: "Modalidad online y presencial" },
-  { icon: "✅", label: `Colegiada ${siteInfo.colegiado}` },
+  { label: "Terapia de Aceptación y Compromiso (ACT)" },
+  { label: "Modalidad online y presencial" },
+  { label: `Colegiada ${siteInfo.colegiado}` },
 ]
+
+export const enfoqueIntro =
+  "Así es como trabajo, contado con mis propias palabras:"
 
 export const enfoque = [
   {
     title: "Terapia de Aceptación y Compromiso",
     description:
-      "Combino herramientas de distintas corrientes de la psicología, adaptándolas a cada persona: nunca hay procesos terapéuticos buenos o malos, simplemente diferentes.",
+      "Sigo principalmente un enfoque desde la terapia de aceptación y compromiso, utilizando herramientas de todas las diferentes esferas de la psicología que más se adapten a la problemática y al propio cliente, ya que dos personas nunca serán iguales y sus procesos vitales tampoco. Es importante para mí que las personas que acudan a consulta se sientan escuchadas y seguras, que reconozcan que nunca hay procesos terapéuticos buenos o malos; simplemente diferentes.",
   },
   {
     title: "Especialización en adolescentes",
     description:
-      "Trabajo tanto con población adulta como adolescente, dando a los problemas de los más jóvenes la misma relevancia que a los de un adulto.",
+      "Aunque trabajo de forma habitual con población adulta, también me he especializado tanto en mis estudios como en mi práctica clínica en los adolescentes, cuyo sufrimiento parece muchas veces olvidado o invalidado. Muchos jóvenes hoy en día sienten que no se les escucha y creo que es importante trabajar sus problemas con la misma relevancia con la que se trabaja los problemas en los que ya somos adultos.",
   },
   {
     title: "Colegiada profesional",
-    description: `Nº de colegiada ${siteInfo.colegiado} — ${siteInfo.colegio}.`,
+    description: `Nº de colegiada ${siteInfo.colegiado} — ${siteInfo.colegio}. Podés verificar mi colegiación oficial y consultar mi perfil profesional completo en Doctoralia.`,
   },
 ]
 
+export const cuotasIntro =
+  "Elegí la modalidad que mejor se adapte a vos: la calidad y dedicación de la sesión son las mismas en los dos casos."
+
 export const cuotas = [
   {
+    mode: "online" as const,
     title: "Sesión online",
     price: "60€",
     duration: "55 min",
@@ -58,6 +65,7 @@ export const cuotas = [
     highlighted: false,
   },
   {
+    mode: "presencial" as const,
     title: "Sesión presencial",
     price: "60€",
     duration: "55 min",
