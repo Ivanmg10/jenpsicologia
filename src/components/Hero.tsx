@@ -9,7 +9,7 @@ export default function Hero() {
     <section id="inicio" className="flex min-h-screen items-center">
       <Reveal
         direction="left"
-        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-2 md:py-28"
+        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-2"
       >
         <div>
           <p className="mb-3 font-medium text-[var(--accent)]">{siteInfo.title}</p>
@@ -25,6 +25,20 @@ export default function Hero() {
             Texto de presentación de ejemplo — se reemplaza con el contenido real más
             adelante.
           </p>
+
+          <p className="mb-3 text-sm font-semibold tracking-wide text-[var(--accent-2)] uppercase">
+            Quién soy
+          </p>
+          <p className="mb-4 max-w-md text-[var(--text-muted)]">
+            Texto de presentación personal de ejemplo — enfoque terapéutico, años de
+            experiencia y filosofía de trabajo. Se reemplaza con el contenido real más
+            adelante.
+          </p>
+          <p className="mb-8 max-w-md text-[var(--text-muted)]">
+            Segundo párrafo de ejemplo con más detalle sobre la forma de trabajar y el tipo
+            de espacio que se ofrece en las sesiones.
+          </p>
+
           <a
             href="#cuotas"
             className="inline-block rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"

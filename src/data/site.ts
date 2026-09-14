@@ -12,10 +12,10 @@ export const siteInfo = {
 
 export const navLinks = [
   { label: "Inicio", href: "#inicio" },
-  { label: "Quién soy", href: "#quien-soy" },
   { label: "Estudios", href: "#estudios" },
   { label: "Cuotas", href: "#cuotas" },
   { label: "Reviews", href: "#reviews" },
+  { label: "Contacto", href: "#contacto" },
 ]
 
 export const estudios = [

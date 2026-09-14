@@ -3,7 +3,7 @@ import Reveal from "./Reveal"
 
 export default function Reviews() {
   return (
-    <section id="reviews" className="flex min-h-screen items-center">
+    <section id="reviews" className="flex min-h-screen items-center bg-[var(--bg-alt)]">
       <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-20">
         <div className="mb-12 text-center">
           <p className="mb-3 font-medium text-[var(--accent)]">Reviews</p>
