@@ -16,6 +16,15 @@ class MockIntersectionObserver implements IntersectionObserver {
 // jsdom no implementa IntersectionObserver — lo necesitan Reveal/useInView.
 vi.stubGlobal("IntersectionObserver", MockIntersectionObserver)
 
+class MockResizeObserver implements ResizeObserver {
+  observe = () => {}
+  unobserve = () => {}
+  disconnect = () => {}
+}
+
+// jsdom no implementa ResizeObserver — lo necesita Navbar para medir su alto.
+vi.stubGlobal("ResizeObserver", MockResizeObserver)
+
 // jsdom no implementa window.scrollTo (main.tsx lo llama al montar); los
 // tests que quieran espiarlo pueden hacer vi.spyOn(window, "scrollTo") igual.
 window.scrollTo = () => {}

@@ -32,6 +32,22 @@ export const highlights = [
   { label: `Colegiada ${siteInfo.colegiado}` },
 ]
 
+export const paraMi = {
+  eyebrow: "¿Cómo sé que necesito terapia?",
+  heading:
+    "La psicología es un trabajo dedicado al sufrimiento humano, para todo tipo de problemáticas.",
+  description: "Ansiedad, tristeza, autoexigencia, estrés o gestión emocional.",
+  tags: [
+    "Ansiedad",
+    "Tristeza",
+    "Estrés",
+    "Rupturas románticas",
+    "Duelos",
+    "Autoexigencia",
+    "Límites",
+  ],
+}
+
 export const enfoqueIntro = "Así es como trabajo, contado con mis propias palabras:"
 
 export const enfoque = [

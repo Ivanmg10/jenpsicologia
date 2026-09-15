@@ -26,10 +26,22 @@
   /* mismos colores de marca, pero pensados para usarse como texto/enlaces */
   --accent: #a42a2e;
   --accent-2: #4e5730;
+
+  /* paleta oscura para la tarjeta "¿cómo sé que necesito terapia?" —
+     referencia del cliente: hablamos.nadiapradespsicologa.com */
+  --dark-surface: var(--text);
+  --dark-heading: #f3e9db;
+  --dark-muted: #c7b6a3;
+  --dark-eyebrow: #dba879;
+  --pill-terracotta: #bd6f4e;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: var(--navbar-height, 4.5rem);
 }
 
 body {

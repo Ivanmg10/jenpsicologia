@@ -15,10 +15,17 @@ class NoopObserver implements IntersectionObserver {
   takeRecords = () => []
 }
 
+class NoopResizeObserver implements ResizeObserver {
+  observe = () => {}
+  unobserve = () => {}
+  disconnect = () => {}
+}
+
 describe("App", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.stubGlobal("IntersectionObserver", NoopObserver)
+    vi.stubGlobal("ResizeObserver", NoopResizeObserver)
   })
 
   afterEach(() => {

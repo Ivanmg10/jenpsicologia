@@ -1,4 +1,5 @@
 import { enfoque, enfoqueIntro } from "../data/site"
+import ParaMi from "./ParaMi"
 import Reveal from "./Reveal"
 
 export default function Enfoque() {
@@ -24,6 +25,8 @@ export default function Enfoque() {
             </div>
           ))}
         </div>
+
+        <ParaMi />
       </Reveal>
     </section>
   )

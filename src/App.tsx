@@ -6,19 +6,23 @@ import Footer from "./components/Footer"
 import Hero from "./components/Hero"
 import Navbar from "./components/Navbar"
 import Reviews from "./components/Reviews"
+import ScrollVines from "./components/ScrollVines"
 
 function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
-      <main className="flex-1">
-        <Hero />
-        <Enfoque />
-        <Cuotas />
-        <Reviews />
-        <Faq />
-        <Contact />
-      </main>
+      <div className="relative flex-1">
+        <ScrollVines />
+        <main>
+          <Hero />
+          <Enfoque />
+          <Cuotas />
+          <Reviews />
+          <Faq />
+          <Contact />
+        </main>
+      </div>
       <Footer />
     </div>
   )
