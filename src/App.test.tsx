@@ -40,7 +40,7 @@ describe("App", () => {
       vi.runOnlyPendingTimers()
     })
 
-    const ids = ["inicio", "enfoque", "cuotas", "reviews", "faq", "contacto"]
+    const ids = ["inicio", "enfoque", "proceso", "cuotas", "reviews", "faq", "contacto"]
     const found = ids.map((id) => container.querySelector(`#${id}`))
     for (const el of found) {
       expect(el).not.toBeNull()

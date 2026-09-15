@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react"
-import { bio, siteInfo } from "../data/site"
+import { bio, horario, siteInfo } from "../data/site"
 import Reveal from "./Reveal"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -62,6 +62,16 @@ export default function Contact() {
             <div>
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Modalidad</p>
               <p className="text-[var(--text-muted)]">Online y presencial — 60€ / 55 min</p>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Horario</p>
+              <ul className="text-[var(--text-muted)]">
+                {horario.map((item) => (
+                  <li key={item.dia}>
+                    {item.dia}: {item.horas}
+                  </li>
+                ))}
+              </ul>
             </div>
             <div>
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Ubicación</p>

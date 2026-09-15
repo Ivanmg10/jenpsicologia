@@ -10,9 +10,16 @@ export const siteInfo = {
   direccionPresencial: "Söma, Salud y Bienestar — Calle Dr. Alonso de Espejo, 10, 30007 Murcia",
 }
 
+export const horario = [
+  { dia: "Lunes", horas: "16:00 – 20:00" },
+  { dia: "Miércoles y jueves", horas: "10:00 – 13:00 y 16:00 – 20:00" },
+  { dia: "Viernes", horas: "10:00 – 13:00" },
+]
+
 export const navLinks = [
   { label: "Inicio", href: "#inicio" },
   { label: "Enfoque", href: "#enfoque" },
+  { label: "Proceso", href: "#proceso" },
   { label: "Cuotas", href: "#cuotas" },
   { label: "Reviews", href: "#reviews" },
   { label: "FAQ", href: "#faq" },
@@ -60,6 +67,26 @@ export const enfoque = [
     title: "Especialización en adolescentes",
     description:
       "Aunque trabajo de forma habitual con población adulta, también me he especializado tanto en mis estudios como en mi práctica clínica en los adolescentes, cuyo sufrimiento parece muchas veces olvidado o invalidado. Muchos jóvenes hoy en día sienten que no se les escucha y creo que es importante trabajar sus problemas con la misma relevancia con la que se trabaja los problemas en los que ya somos adultos.",
+  },
+]
+
+export const procesoIntro = "Así es, en líneas generales, cómo se va dando el proceso terapéutico:"
+
+export const proceso = [
+  {
+    title: "Evaluación",
+    description:
+      "Las primeras sesiones se dedican a recabar la información más relevante sobre la persona y la naturaleza de los problemas que refiere. El desahogo emocional y la escucha activa son imprescindibles en este momento, al igual que esclarecer cuáles son los objetivos del cambio.",
+  },
+  {
+    title: "Tratamiento",
+    description:
+      "La mayor parte de las sesiones del proceso terapéutico están dedicadas a trabajar entre psicóloga y cliente cómo gestionar de una manera óptima los problemas que se encuentran. Entender cómo funciona el cliente y enseñar las técnicas necesarias para afrontar y/o solucionar el problema son las bases de este trabajo.",
+  },
+  {
+    title: "Seguimiento",
+    description:
+      "Una vez tiene lugar la mejoría de los síntomas o un aumento de eficacia en la solución de problemas, es el momento de que el cliente empiece a funcionar por sí mismo. Las sesiones de seguimiento se mantienen cada vez más separadas en el tiempo, para seguir practicando las herramientas aprendidas pero teniendo una guía en la que apoyarse cuando se necesite.",
   },
 ]
 
@@ -131,19 +158,33 @@ export const reviews = [
 
 export const faq: { question: string; answer: string }[] = [
   {
-    question: "¿Es lo mismo la terapia online que la presencial?",
+    question: "¿Existe la modalidad de terapia presencial?",
     answer:
-      "Placeholder — se completará más adelante con la respuesta real.",
+      "Actualmente sí, con agenda reducida. Las sesiones presenciales se realizan en Söma, Salud y Bienestar, en Murcia centro. Las sesiones se realizan principalmente en modalidad online.",
   },
   {
-    question: "¿Cómo pido cita?",
-    answer:
-      "Placeholder — se completará más adelante con la respuesta real.",
+    question: "¿Cuál es el horario de trabajo habitual?",
+    answer: "Lunes de 16 a 20h. Miércoles y jueves de 10 a 13h y de 16 a 20h. Viernes de 10 a 13h.",
   },
   {
-    question: "¿Con qué frecuencia son las sesiones?",
+    question: "¿Qué métodos de pago se aceptan?",
     answer:
-      "Placeholder — se completará más adelante con la respuesta real.",
+      "Mediante transferencia bancaria, al número que se facilita al agendar la primera sesión. Las sesiones se abonan antes de realizarlas o en un plazo de 24h después; de no abonarse, no se podrá continuar con el proceso terapéutico.",
+  },
+  {
+    question: "¿Qué plataforma se utiliza para las sesiones online?",
+    answer:
+      "Las sesiones online se realizan mediante Google Meet. Se envía el enlace correspondiente con antelación, y se puede usar desde la app del móvil, la tablet o el ordenador.",
+  },
+  {
+    question: "¿Cuál es la política de cancelaciones o retrasos?",
+    answer:
+      "Las cancelaciones o cambios de hora deben avisarse con 48h de antelación, o deberán abonarse en su totalidad igualmente. Las excepciones son problemas de salud o situaciones laborales justificadas.",
+  },
+  {
+    question: "¿Cuántas sesiones se necesitan para obtener resultados?",
+    answer:
+      "Depende de muchas variables: el tipo de problema, la frecuencia de las sesiones, la voluntad de cambio y el seguimiento de las tareas, entre otras. Se busca el mínimo número de sesiones posible, por lo que ya desde la segunda sesión se empiezan a plantear cambios.",
   },
 ]
 

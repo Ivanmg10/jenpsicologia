@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { bio, siteInfo } from "../data/site"
+import { bio, horario, siteInfo } from "../data/site"
 import Contact from "./Contact"
 
 describe("Contact", () => {
@@ -26,6 +26,13 @@ describe("Contact", () => {
       `mailto:${siteInfo.email}`,
     )
     expect(screen.getByText(siteInfo.direccionPresencial)).toBeInTheDocument()
+  })
+
+  it("shows the real weekly schedule", () => {
+    render(<Contact />)
+    for (const item of horario) {
+      expect(screen.getByText(`${item.dia}: ${item.horas}`)).toBeInTheDocument()
+    }
   })
 
   it("requires name, email and message before submitting", () => {
