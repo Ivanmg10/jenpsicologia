@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/react"
 import Contact from "./components/Contact"
 import Cuotas from "./components/Cuotas"
 import Enfoque from "./components/Enfoque"
@@ -26,6 +27,7 @@ function App() {
         </main>
       </div>
       <Footer />
+      <Analytics />
     </div>
   )
 }
