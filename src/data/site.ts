@@ -78,7 +78,7 @@ export const enfoque = [
   },
 ]
 
-export const procesoIntro = "Todos los procesos terapéuticos siguen una estructura basada en: "
+export const procesoIntro = "Todos los procesos terapéuticos siguen una estructura basada en:"
 
 export const proceso = [
   {
