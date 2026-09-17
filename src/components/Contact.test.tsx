@@ -19,6 +19,13 @@ describe("Contact", () => {
     expect(link).toHaveAttribute("href", siteInfo.doctoralia)
   })
 
+  it("shows a WhatsApp link with the clinic phone next to the booking link", () => {
+    render(<Contact />)
+    expect(
+      screen.getByRole("link", { name: `Escribir por WhatsApp al ${siteInfo.telefono}` }),
+    ).toHaveAttribute("href", "https://wa.me/34692989129")
+  })
+
   it("shows contact info fields", () => {
     render(<Contact />)
     expect(screen.getByRole("link", { name: siteInfo.email })).toHaveAttribute(

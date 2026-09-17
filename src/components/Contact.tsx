@@ -6,6 +6,7 @@ import {
   validateContact,
 } from "../../api/_validation.js"
 import { bio, horario, siteInfo } from "../data/site"
+import WhatsAppButton from "./WhatsAppButton"
 import Reveal from "./Reveal"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -135,14 +136,17 @@ export default function Contact() {
           </h2>
           <p className="mb-6 max-w-md text-lg text-[var(--text-muted)]">{bio.closing}</p>
 
-          <a
-            href={siteInfo.doctoralia}
-            target="_blank"
-            rel="noreferrer"
-            className="mb-6 inline-block w-fit rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
-          >
-            Reservar cita en Doctoralia
-          </a>
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <a
+              href={siteInfo.doctoralia}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block w-fit rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
+            >
+              Reservar cita en Doctoralia
+            </a>
+            <WhatsAppButton phone={siteInfo.telefono} />
+          </div>
 
           <div className="grid gap-6 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
             <div>

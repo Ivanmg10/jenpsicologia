@@ -4,6 +4,7 @@ export const siteInfo = {
   title: "Psicóloga Clínica",
   tagline: "Un espacio de escucha para tu bienestar emocional",
   email: "jenmarquezpsicologia@gmail.com",
+  telefono: "+34 692 98 91 29",
   doctoralia: "https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia",
   colegiado: "MU05251",
   colegio: "Colegio de Psicólogos de Murcia",
