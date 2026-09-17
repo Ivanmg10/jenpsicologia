@@ -1,5 +1,5 @@
 export const siteInfo = {
-  brandName: "Edén Psicología",
+  brandName: "Eden Psicología",
   fullName: "Jennifer Márquez García",
   title: "Psicóloga Clínica",
   tagline: "Un espacio de escucha para tu bienestar emocional",
@@ -12,7 +12,7 @@ export const siteInfo = {
 
 export const horario = [
   { dia: "Lunes", horas: "16:00 – 20:00" },
-  { dia: "Miércoles y jueves", horas: "10:00 – 13:00 y 16:00 – 20:00" },
+  { dia: "Martes, miércoles y jueves", horas: "10:00 – 13:00 y 16:00 – 20:00" },
   { dia: "Viernes", horas: "10:00 – 13:00" },
 ]
 
@@ -28,7 +28,7 @@ export const navLinks = [
 
 export const bio = {
   intro:
-    "¡Muy buenas! Me llamo Jennifer Márquez, y soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes. Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
+    "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes. Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
   closing:
     "Si tienes alguna duda, o estás interesado/a en empezar a trabajar conmigo, ¡no dudes en ponerte en contacto! Espero poder ayudar en todo lo necesario y acompañarte en este camino que deseas empezar.",
 }
@@ -40,22 +40,30 @@ export const highlights = [
 ]
 
 export const paraMi = {
-  eyebrow: "¿Cómo sé que necesito terapia?",
+  eyebrow: "¿Cómo sé que necesito iniciar un proceso terapéutico?",
   heading:
     "La psicología es un trabajo dedicado al sufrimiento humano, para todo tipo de problemáticas.",
-  description: "Ansiedad, tristeza, autoexigencia, estrés o gestión emocional.",
+  description: "Algunas de las especializaciones que más trabajo son:",
   tags: [
     "Ansiedad",
-    "Tristeza",
+    "Depresión",
+    "Miedos",
+    "Baja autoestima",
     "Estrés",
-    "Rupturas románticas",
-    "Duelos",
-    "Autoexigencia",
-    "Límites",
+    "Trastornos de personalidad",
+    "Trastornos alimenticios",
+    "Crisis de identidad",
+    "Crisis vitales",
+    "Duelo",
+    "Hipocondría",
+    "Fobias",
+    "Problemas relacionales",
+    "Problemas de sueño",
+    "Dependencia emocional",
   ],
 }
 
-export const enfoqueIntro = "Así es como trabajo, contado con mis propias palabras:"
+export const enfoqueIntro = "Así es cómo trabajo y en qué ramas estoy especializada:"
 
 export const enfoque = [
   {
@@ -70,7 +78,7 @@ export const enfoque = [
   },
 ]
 
-export const procesoIntro = "Así es, en líneas generales, cómo se va dando el proceso terapéutico:"
+export const procesoIntro = "Todos los procesos terapéuticos siguen una estructura basada en: "
 
 export const proceso = [
   {
@@ -156,7 +164,7 @@ export const reviews = [
   },
 ]
 
-export const faq: { question: string; answer: string }[] = [
+export const faq: { question: string; answer: string; schedule?: boolean; bold?: string }[] = [
   {
     question: "¿Existe la modalidad de terapia presencial?",
     answer:
@@ -164,22 +172,26 @@ export const faq: { question: string; answer: string }[] = [
   },
   {
     question: "¿Cuál es el horario de trabajo habitual?",
-    answer: "Lunes de 16 a 20h. Miércoles y jueves de 10 a 13h y de 16 a 20h. Viernes de 10 a 13h.",
+    answer: "Estas son mis franjas de atención habituales:",
+    schedule: true,
   },
   {
     question: "¿Qué métodos de pago se aceptan?",
     answer:
       "Mediante transferencia bancaria, al número que se facilita al agendar la primera sesión. Las sesiones se abonan antes de realizarlas o en un plazo de 24h después; de no abonarse, no se podrá continuar con el proceso terapéutico.",
+    bold: "transferencia bancaria",
   },
   {
     question: "¿Qué plataforma se utiliza para las sesiones online?",
     answer:
       "Las sesiones online se realizan mediante Google Meet. Se envía el enlace correspondiente con antelación, y se puede usar desde la app del móvil, la tablet o el ordenador.",
+    bold: "Google Meet",
   },
   {
     question: "¿Cuál es la política de cancelaciones o retrasos?",
     answer:
       "Las cancelaciones o cambios de hora deben avisarse con 48h de antelación, o deberán abonarse en su totalidad igualmente. Las excepciones son problemas de salud o situaciones laborales justificadas.",
+    bold: "48h de antelación",
   },
   {
     question: "¿Cuántas sesiones se necesitan para obtener resultados?",
@@ -189,7 +201,7 @@ export const faq: { question: string; answer: string }[] = [
 ]
 
 export const cuotasIntro =
-  "Elige la modalidad que mejor se adapte a ti: la calidad y dedicación de la sesión son las mismas en ambos casos."
+  "Trabajo principalmente en modalidad online, aunque se tiene disponibilidad presencial de manera reducida."
 
 export const cuotas = [
   {
@@ -198,7 +210,7 @@ export const cuotas = [
     price: "60€",
     duration: "55 min",
     description: "Por videollamada, con la misma calidad y confidencialidad que en consulta presencial.",
-    highlighted: false,
+    highlighted: true,
   },
   {
     mode: "presencial" as const,
@@ -206,6 +218,6 @@ export const cuotas = [
     price: "60€",
     duration: "55 min",
     description: `En ${siteInfo.direccionPresencial}.`,
-    highlighted: true,
+    highlighted: false,
   },
 ]

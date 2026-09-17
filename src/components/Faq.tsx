@@ -1,6 +1,19 @@
 import { useState } from "react"
-import { faq } from "../data/site"
+import { faq, horario } from "../data/site"
 import Reveal from "./Reveal"
+
+function renderAnswer(answer: string, bold?: string) {
+  if (!bold) return answer
+  const index = answer.indexOf(bold)
+  if (index === -1) return answer
+  return (
+    <>
+      {answer.slice(0, index)}
+      <strong className="font-semibold text-[var(--text)]">{bold}</strong>
+      {answer.slice(index + bold.length)}
+    </>
+  )
+}
 
 export default function Faq() {
   const [openIndexes, setOpenIndexes] = useState<Set<number>>(new Set())
@@ -70,7 +83,22 @@ export default function Faq() {
                   style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-6 pb-6 text-sm text-[var(--text-muted)]">{item.answer}</p>
+                    <div className="px-6 pb-6 text-sm text-[var(--text-muted)]">
+                      <p>{renderAnswer(item.answer, item.bold)}</p>
+                      {item.schedule && (
+                        <ul className="mt-3">
+                          {horario.map((h) => (
+                            <li
+                              key={h.dia}
+                              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-[var(--border)] py-2 last:border-b-0"
+                            >
+                              <span className="font-medium text-[var(--text)]">{h.dia}</span>
+                              <span>{h.horas}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

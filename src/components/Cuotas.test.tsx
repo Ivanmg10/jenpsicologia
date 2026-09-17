@@ -21,11 +21,4 @@ describe("Cuotas", () => {
       expect(scoped.getByText(item.description)).toBeInTheDocument()
     }
   })
-
-  it("shows the 'En Murcia' badge only on the highlighted plan", () => {
-    render(<Cuotas />)
-    const highlighted = cuotas.filter((c) => c.highlighted)
-    const badges = screen.getAllByText("En Murcia")
-    expect(badges).toHaveLength(highlighted.length)
-  })
 })

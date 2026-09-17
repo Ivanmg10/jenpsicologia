@@ -1,6 +1,6 @@
-# Edén Psicología
+# Eden Psicología
 
-Sitio web de Jennifer Márquez García (Edén Psicología), construido con React + TypeScript + Vite + Tailwind CSS, listo para desplegar en Vercel.
+Sitio web de Jennifer Márquez García (Eden Psicología), construido con React + TypeScript + Vite + Tailwind CSS, listo para desplegar en Vercel.
 
 ## Estructura
 

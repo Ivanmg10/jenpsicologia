@@ -21,13 +21,13 @@ function setScrollEnv({
 }
 
 describe("ScrollVines", () => {
-  it("renders a left and right vine, hidden below the lg breakpoint and out of the tab order", () => {
+  it("renders a left and right vine, hidden below ~1700px, and out of the tab order", () => {
     setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 0 })
     const { container } = render(<ScrollVines />)
 
     const wrapper = container.firstElementChild as HTMLElement
     expect(wrapper.className).toContain("hidden")
-    expect(wrapper.className).toContain("lg:block")
+    expect(wrapper.className).toContain("min-[1700px]:block")
     expect(wrapper).toHaveAttribute("aria-hidden", "true")
     expect(container.querySelectorAll("svg")).toHaveLength(2)
   })

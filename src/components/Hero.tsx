@@ -29,7 +29,7 @@ export default function Hero() {
           <p className="mb-6 max-w-lg text-[var(--text-muted)]">{bio.intro}</p>
 
           <a
-            href="#cuotas"
+            href="#contacto"
             className="mb-6 inline-block w-fit rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
           >
             Agendar una consulta
@@ -46,7 +46,7 @@ export default function Hero() {
 
         <img
           src={jenniferPhoto}
-          alt={siteInfo.fullName}
+          alt={`${siteInfo.fullName}, ${siteInfo.title.toLowerCase()} en Murcia`}
           className="aspect-[3/4] w-full rounded-3xl object-cover"
         />
       </Reveal>

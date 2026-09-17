@@ -42,9 +42,9 @@ export default function ParaMi() {
             <LeafIcon />
             {paraMi.eyebrow}
           </p>
-          <h2 className="mb-5 text-balance font-serif text-3xl leading-snug text-[var(--dark-heading)] md:text-4xl">
+          <h3 className="mb-5 text-balance font-serif text-3xl leading-snug text-[var(--dark-heading)] md:text-4xl">
             {paraMi.heading}
-          </h2>
+          </h3>
           <p className="max-w-md leading-relaxed text-[var(--dark-muted)]">{paraMi.description}</p>
         </div>
 

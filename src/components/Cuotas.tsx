@@ -44,11 +44,6 @@ export default function Cuotas() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg-alt)] text-[var(--accent-2)]">
                   <ModeIcon mode={item.mode} />
                 </span>
-                {item.highlighted && (
-                  <span className="w-fit rounded-full bg-[var(--brand-red)] px-3 py-1 text-xs font-semibold text-white">
-                    En Murcia
-                  </span>
-                )}
               </div>
               <h3 className="font-serif text-xl text-[var(--text)]">{item.title}</h3>
               <p className="my-4 flex items-baseline gap-2">

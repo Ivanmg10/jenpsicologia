@@ -465,13 +465,18 @@ function Vine({ pattern, progress }: { pattern: typeof LEFT_PATTERN | typeof RIG
  * que se scrollea la página. Cada lado usa un patrón distinto (no un espejo
  * del otro) para que se lean como dos plantas reales. Las hojas están
  * ancladas a la longitud real del tallo (no a su altura en Y), así nunca
- * aparecen antes de que el trazo las alcance. Se ocultan por debajo de lg
- * para no competir con el contenido en pantallas angostas. */
+ * aparecen antes de que el trazo las alcance. Es un gimmick pensado solo
+ * para pantalla completa: por debajo de ~1700px el hueco lateral es
+ * demasiado angosto y las ramas/flores pierden la proporción con la que
+ * fueron ajustadas, así que se ocultan por completo hasta ese ancho. */
 export default function ScrollVines() {
   const progress = useScrollProgress()
 
   return (
-    <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
+    <div
+      className="pointer-events-none absolute inset-0 hidden min-[1700px]:block"
+      aria-hidden="true"
+    >
       <div className="absolute top-0 left-0 h-full w-[18vw] max-w-[440px] min-w-32">
         <Vine pattern={LEFT_PATTERN} progress={progress} />
       </div>

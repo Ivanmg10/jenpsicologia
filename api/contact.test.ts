@@ -162,6 +162,51 @@ describe("api/contact", () => {
     expect(res.statusCode).toBe(200)
   })
 
+  it("includes the phone in the email body when provided", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      {
+        method: "POST",
+        body: { name: "Ana", email: "ana@test.com", phone: "600123456", message: "Hola" },
+      },
+      res,
+    )
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.text).toContain("Teléfono: 600123456")
+    expect(res.statusCode).toBe(200)
+  })
+
+  it("sends the email fine when phone is omitted", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      res,
+    )
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.text).not.toContain("Teléfono")
+    expect(res.statusCode).toBe(200)
+  })
+
+  it("rejects a phone longer than the allowed limit", async () => {
+    const res = mockRes()
+    await handler(
+      {
+        method: "POST",
+        body: { name: "Ana", email: "ana@test.com", phone: "6".repeat(31), message: "Hola" },
+      },
+      res,
+    )
+    expect(res.statusCode).toBe(400)
+  })
+
   it("returns 502 when Resend responds with an error", async () => {
     vi.stubGlobal(
       "fetch",

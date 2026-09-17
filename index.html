@@ -3,11 +3,134 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ece1d3" />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="Jennifer Márquez García" />
     <meta
       name="description"
-      content="Edén Psicología — Jennifer Márquez García, psicóloga clínica. Terapia de Aceptación y Compromiso para adultos y adolescentes, sesiones online y presenciales en Murcia."
+      content="Psicóloga en Murcia, online y presencial. Terapia de Aceptación y Compromiso (ACT) para adultos y adolescentes — Jennifer Márquez García, colegiada MU05251."
     />
-    <title>Edén Psicología | Jennifer Márquez García</title>
+    <link rel="canonical" href="https://edenpsicologia.com/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <title>Eden Psicología | Jennifer Márquez García – Psicóloga en Murcia</title>
+
+    <!-- Open Graph / redes sociales -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Eden Psicología" />
+    <meta property="og:url" content="https://edenpsicologia.com/" />
+    <meta property="og:title" content="Eden Psicología | Jennifer Márquez García – Psicóloga en Murcia" />
+    <meta
+      property="og:description"
+      content="Psicóloga en Murcia, online y presencial. Terapia de Aceptación y Compromiso (ACT) para adultos y adolescentes — Jennifer Márquez García, colegiada MU05251."
+    />
+    <meta property="og:image" content="https://edenpsicologia.com/og-image.jpg" />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="1280" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Eden Psicología | Jennifer Márquez García – Psicóloga en Murcia" />
+    <meta
+      name="twitter:description"
+      content="Psicóloga en Murcia, online y presencial. Terapia de Aceptación y Compromiso (ACT) para adultos y adolescentes."
+    />
+    <meta name="twitter:image" content="https://edenpsicologia.com/og-image.jpg" />
+
+    <!--
+      Datos estructurados (schema.org Psychologist). Mantener en sync a mano con
+      src/data/site.ts (horario, dirección, colegiado, reseñas de Doctoralia) si
+      esos datos cambian — este bloque no se genera desde ahí.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Psychologist",
+        "name": "Jennifer Márquez García",
+        "image": "https://edenpsicologia.com/og-image.jpg",
+        "url": "https://edenpsicologia.com/",
+        "description": "Psicóloga clínica especializada en Terapia de Aceptación y Compromiso (ACT), atención a adultos y adolescentes. Sesiones online y presenciales en Murcia.",
+        "priceRange": "60€",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Söma, Salud y Bienestar, Calle Dr. Alonso de Espejo, 10",
+          "addressLocality": "Murcia",
+          "postalCode": "30007",
+          "addressCountry": "ES"
+        },
+        "areaServed": "Murcia",
+        "sameAs": ["https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia"],
+        "openingHoursSpecification": [
+          { "@type": "OpeningHoursSpecification", "dayOfWeek": "Monday", "opens": "16:00", "closes": "20:00" },
+          { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday", "Wednesday", "Thursday"], "opens": "10:00", "closes": "13:00" },
+          { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday", "Wednesday", "Thursday"], "opens": "16:00", "closes": "20:00" },
+          { "@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "10:00", "closes": "13:00" }
+        ],
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": "5.0",
+          "reviewCount": "18"
+        }
+      }
+    </script>
+
+    <!-- Datos estructurados FAQ — mantener en sync a mano con src/data/site.ts (faq, horario). -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Existe la modalidad de terapia presencial?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Actualmente sí, con agenda reducida. Las sesiones presenciales se realizan en Söma, Salud y Bienestar, en Murcia centro. Las sesiones se realizan principalmente en modalidad online."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cuál es el horario de trabajo habitual?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Lunes: 16:00–20:00. Martes, miércoles y jueves: 10:00–13:00 y 16:00–20:00. Viernes: 10:00–13:00."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué métodos de pago se aceptan?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Mediante transferencia bancaria, al número que se facilita al agendar la primera sesión. Las sesiones se abonan antes de realizarlas o en un plazo de 24h después; de no abonarse, no se podrá continuar con el proceso terapéutico."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué plataforma se utiliza para las sesiones online?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Las sesiones online se realizan mediante Google Meet. Se envía el enlace correspondiente con antelación, y se puede usar desde la app del móvil, la tablet o el ordenador."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cuál es la política de cancelaciones o retrasos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Las cancelaciones o cambios de hora deben avisarse con 48h de antelación, o deberán abonarse en su totalidad igualmente. Las excepciones son problemas de salud o situaciones laborales justificadas."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cuántas sesiones se necesitan para obtener resultados?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Depende de muchas variables: el tipo de problema, la frecuencia de las sesiones, la voluntad de cambio y el seguimiento de las tareas, entre otras. Se busca el mínimo número de sesiones posible, por lo que ya desde la segunda sesión se empiezan a plantear cambios."
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

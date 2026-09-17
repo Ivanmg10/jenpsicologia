@@ -35,11 +35,12 @@ describe("Contact", () => {
     }
   })
 
-  it("requires name, email and message before submitting", () => {
+  it("requires name, email and message before submitting, but not phone", () => {
     render(<Contact />)
     expect(screen.getByLabelText("Nombre")).toBeRequired()
     expect(screen.getByLabelText("Email")).toBeRequired()
     expect(screen.getByLabelText("Mensaje")).toBeRequired()
+    expect(screen.getByLabelText("Teléfono móvil")).not.toBeRequired()
   })
 
   it("submits the form to /api/contact and shows a success message", async () => {
@@ -60,6 +61,7 @@ describe("Contact", () => {
         body: JSON.stringify({
           name: "Ana",
           email: "ana@test.com",
+          phone: "",
           message: "Hola, quería consultar algo",
           company: "",
         }),

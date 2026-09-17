@@ -10,6 +10,7 @@ interface ApiResponse {
 
 const MAX_NAME_LENGTH = 200
 const MAX_EMAIL_LENGTH = 254 // límite práctico estándar para direcciones de email
+const MAX_PHONE_LENGTH = 30
 const MAX_MESSAGE_LENGTH = 5000
 
 // Validación simple de forma (no exhaustiva RFC 5322 a propósito): alcanza para
@@ -30,7 +31,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const body = (req.body ?? {}) as Record<string, unknown>
-  const { name, email, message, company } = body
+  const { name, email, phone, message, company } = body
 
   // Honeypot: campo oculto que un usuario real nunca completa, pero que los
   // bots de formularios sí suelen rellenar. Si viene con contenido,
@@ -44,6 +45,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     typeof name !== "string" ||
     typeof email !== "string" ||
     typeof message !== "string" ||
+    (phone !== undefined && typeof phone !== "string") ||
     !name.trim() ||
     !email.trim() ||
     !message.trim()
@@ -55,7 +57,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (
     name.length > MAX_NAME_LENGTH ||
     email.length > MAX_EMAIL_LENGTH ||
-    message.length > MAX_MESSAGE_LENGTH
+    message.length > MAX_MESSAGE_LENGTH ||
+    (typeof phone === "string" && phone.length > MAX_PHONE_LENGTH)
   ) {
     res.status(400).json({ error: "Alguno de los campos supera el largo permitido" })
     return
@@ -63,6 +66,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   const cleanName = sanitizeSingleLine(name)
   const cleanEmail = sanitizeSingleLine(email)
+  const cleanPhone = typeof phone === "string" ? sanitizeSingleLine(phone) : ""
   const cleanMessage = message.replace(/\0/g, "").trim()
 
   if (!EMAIL_PATTERN.test(cleanEmail)) {
@@ -87,11 +91,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Edén Psicología <onboarding@resend.dev>",
+        from: "Eden Psicología <onboarding@resend.dev>",
         to: [toEmail],
         reply_to: cleanEmail,
         subject: `Nuevo mensaje de ${cleanName} desde la web`,
-        text: `Nombre: ${cleanName}\nEmail: ${cleanEmail}\n\nMensaje:\n${cleanMessage}`,
+        text: `Nombre: ${cleanName}\nEmail: ${cleanEmail}${cleanPhone ? `\nTeléfono: ${cleanPhone}` : ""}\n\nMensaje:\n${cleanMessage}`,
       }),
     })
 

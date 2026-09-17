@@ -60,17 +60,26 @@ describe("Faq", () => {
 
   it("shows an answer inside each item, linked via aria-controls", () => {
     render(<Faq />)
-    const uniqueAnswers = [...new Set(faq.map((item) => item.answer))]
-    for (const answer of uniqueAnswers) {
-      const count = faq.filter((item) => item.answer === answer).length
-      expect(screen.getAllByText(answer)).toHaveLength(count)
-    }
-
     for (const item of faq) {
       const button = screen.getByRole("button", { name: item.question })
       const panelId = button.getAttribute("aria-controls")
       expect(panelId).toBeTruthy()
-      expect(document.getElementById(panelId!)).not.toBeNull()
+      const panel = document.getElementById(panelId!)
+      expect(panel).not.toBeNull()
+      expect(panel!.textContent).toContain(item.answer)
+    }
+  })
+
+  it("renders each item's bold term inside a <strong>, keeping the rest of the answer intact", () => {
+    render(<Faq />)
+    for (const item of faq.filter((f) => f.bold)) {
+      const button = screen.getByRole("button", { name: item.question })
+      const panelId = button.getAttribute("aria-controls")!
+      const panel = document.getElementById(panelId)!
+      const strong = panel.querySelector("strong")
+      expect(strong).not.toBeNull()
+      expect(strong!.textContent).toBe(item.bold)
+      expect(panel.textContent).toContain(item.answer)
     }
   })
 

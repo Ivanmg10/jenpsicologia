@@ -117,6 +117,19 @@ export default function Contact() {
           </div>
 
           <div>
+            <label htmlFor="phone" className="mb-1 block text-sm font-medium text-[var(--text)]">
+              Teléfono móvil
+            </label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+            />
+          </div>
+
+          <div>
             <label
               htmlFor="message"
               className="mb-1 block text-sm font-medium text-[var(--text)]"

@@ -44,15 +44,17 @@ describe("Hero", () => {
     }
   })
 
-  it("links the CTA button to the cuotas section", () => {
+  it("links the CTA button to the contact section", () => {
     render(<Hero />)
     const cta = screen.getByRole("link", { name: "Agendar una consulta" })
-    expect(cta).toHaveAttribute("href", "#cuotas")
+    expect(cta).toHaveAttribute("href", "#contacto")
   })
 
-  it("renders the portrait photo with the professional's full name as alt text", () => {
+  it("renders the portrait photo with a descriptive alt text", () => {
     render(<Hero />)
-    const img = screen.getByRole("img", { name: siteInfo.fullName })
+    const img = screen.getByRole("img", {
+      name: `${siteInfo.fullName}, ${siteInfo.title.toLowerCase()} en Murcia`,
+    })
     expect(img).toBeInTheDocument()
   })
 })
