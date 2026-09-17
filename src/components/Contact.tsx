@@ -1,15 +1,110 @@
-import { type FormEvent, useState } from "react"
+import { type FormEvent, type ReactNode, useState } from "react"
+import {
+  type ContactErrors,
+  type ContactFields,
+  LIMITS,
+  validateContact,
+} from "../../api/_validation.js"
 import { bio, horario, siteInfo } from "../data/site"
 import Reveal from "./Reveal"
 
 type Status = "idle" | "sending" | "sent" | "error"
 
+const FIELD_ORDER: (keyof ContactFields)[] = ["name", "email", "phone", "message"]
+
+const inputBase =
+  "w-full rounded-lg border bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+
+function readFields(form: HTMLFormElement): ContactFields {
+  const data = new FormData(form)
+  const get = (key: string) => String(data.get(key) ?? "")
+  return {
+    name: get("name"),
+    email: get("email"),
+    phone: get("phone"),
+    message: get("message"),
+  }
+}
+
+function isContactField(name: string): name is keyof ContactFields {
+  return (FIELD_ORDER as string[]).includes(name)
+}
+
+interface FieldProps {
+  id: keyof ContactFields
+  label: string
+  error?: string
+  children: ReactNode
+}
+
+function Field({ id, label, error, children }: FieldProps) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-[var(--text)]">
+        {label}
+      </label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-sm text-[var(--brand-red)]">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default function Contact() {
   const [status, setStatus] = useState<Status>("idle")
+  const [errors, setErrors] = useState<ContactErrors>({})
+
+  // Props comunes de accesibilidad y estilo para cada campo según su error.
+  function fieldProps(id: keyof ContactFields) {
+    const error = errors[id]
+    return {
+      id,
+      name: id,
+      "aria-invalid": error ? true : undefined,
+      "aria-describedby": error ? `${id}-error` : undefined,
+      className: `${inputBase} ${error ? "border-[var(--brand-red)]" : "border-[var(--border)]"}`,
+    }
+  }
+
+  function updateFieldError(form: HTMLFormElement, field: keyof ContactFields) {
+    const fieldError = validateContact(readFields(form))[field]
+    setErrors((prev) => ({ ...prev, [field]: fieldError }))
+  }
+
+  // Mientras un campo ya marcado con error se corrige, el aviso se actualiza
+  // (y desaparece) en cada pulsación.
+  function handleInput(e: FormEvent<HTMLFormElement>) {
+    const target = e.target as HTMLInputElement
+    if (isContactField(target.name) && errors[target.name]) {
+      updateFieldError(e.currentTarget, target.name)
+    }
+  }
+
+  // Al salir de un campo con contenido se valida, sin molestar a quien solo
+  // recorre el formulario con el tabulador.
+  function handleBlur(e: FormEvent<HTMLFormElement>) {
+    const target = e.target as HTMLInputElement
+    if (isContactField(target.name) && target.value.trim()) {
+      updateFieldError(e.currentTarget, target.name)
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
+
+    const found = validateContact(readFields(form))
+    setErrors(found)
+    const firstInvalid = FIELD_ORDER.find((field) => found[field])
+    if (firstInvalid) {
+      setStatus("idle")
+      form.querySelector<HTMLElement>(`#${firstInvalid}`)?.focus()
+      return
+    }
+
     const data = Object.fromEntries(new FormData(form).entries())
 
     setStatus("sending")
@@ -87,63 +182,50 @@ export default function Contact() {
         </div>
 
         <form
+          noValidate
           onSubmit={handleSubmit}
+          onInput={handleInput}
+          onBlur={handleBlur}
           className="space-y-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
         >
-          <div>
-            <label htmlFor="name" className="mb-1 block text-sm font-medium text-[var(--text)]">
-              Nombre
-            </label>
+          <Field id="name" label="Nombre" error={errors.name}>
             <input
-              id="name"
-              name="name"
+              {...fieldProps("name")}
               type="text"
+              autoComplete="name"
               required
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+              maxLength={LIMITS.nameMax}
             />
-          </div>
+          </Field>
 
-          <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-[var(--text)]">
-              Email
-            </label>
+          <Field id="email" label="Email" error={errors.email}>
             <input
-              id="email"
-              name="email"
+              {...fieldProps("email")}
               type="email"
+              autoComplete="email"
               required
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+              maxLength={LIMITS.emailMax}
             />
-          </div>
+          </Field>
 
-          <div>
-            <label htmlFor="phone" className="mb-1 block text-sm font-medium text-[var(--text)]">
-              Teléfono móvil
-            </label>
+          <Field id="phone" label="Teléfono móvil" error={errors.phone}>
             <input
-              id="phone"
-              name="phone"
+              {...fieldProps("phone")}
               type="tel"
+              inputMode="tel"
               autoComplete="tel"
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+              maxLength={LIMITS.phoneMax}
             />
-          </div>
+          </Field>
 
-          <div>
-            <label
-              htmlFor="message"
-              className="mb-1 block text-sm font-medium text-[var(--text)]"
-            >
-              Mensaje
-            </label>
+          <Field id="message" label="Mensaje" error={errors.message}>
             <textarea
-              id="message"
-              name="message"
+              {...fieldProps("message")}
               rows={4}
               required
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+              maxLength={LIMITS.messageMax}
             />
-          </div>
+          </Field>
 
           {/* Honeypot anti-spam: invisible para personas, los bots de formularios
               suelen completarlo igual. Si llega con contenido, el backend

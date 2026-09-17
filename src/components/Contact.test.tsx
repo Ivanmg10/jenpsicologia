@@ -82,7 +82,7 @@ describe("Contact", () => {
     render(<Contact />)
     await user.type(screen.getByLabelText("Nombre"), "Ana")
     await user.type(screen.getByLabelText("Email"), "ana@test.com")
-    await user.type(screen.getByLabelText("Mensaje"), "Hola")
+    await user.type(screen.getByLabelText("Mensaje"), "Hola, quería pedir cita")
     await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
 
     await waitFor(() =>
@@ -97,7 +97,7 @@ describe("Contact", () => {
     render(<Contact />)
     await user.type(screen.getByLabelText("Nombre"), "Ana")
     await user.type(screen.getByLabelText("Email"), "ana@test.com")
-    await user.type(screen.getByLabelText("Mensaje"), "Hola")
+    await user.type(screen.getByLabelText("Mensaje"), "Hola, quería pedir cita")
     await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
 
     await waitFor(() =>
@@ -129,12 +129,92 @@ describe("Contact", () => {
     render(<Contact />)
     await user.type(screen.getByLabelText("Nombre"), "Ana")
     await user.type(screen.getByLabelText("Email"), "ana@test.com")
-    await user.type(screen.getByLabelText("Mensaje"), "Hola")
+    await user.type(screen.getByLabelText("Mensaje"), "Hola, quería pedir cita")
     await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
 
     expect(screen.getByRole("button", { name: "Enviando…" })).toBeDisabled()
 
     resolveFetch!({ ok: true } as Response)
     await waitFor(() => expect(screen.getByRole("button", { name: "Enviar mensaje" })).toBeEnabled())
+  })
+
+  describe("validation", () => {
+    it("does not submit an empty form and marks every required field", async () => {
+      const user = userEvent.setup()
+      render(<Contact />)
+      await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
+
+      expect(fetch).not.toHaveBeenCalled()
+      expect(screen.getByLabelText("Nombre")).toHaveAccessibleDescription("Escribe tu nombre.")
+      expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Escribe tu email.")
+      expect(screen.getByLabelText("Mensaje")).toHaveAccessibleDescription("Escribe tu mensaje.")
+      expect(screen.getByLabelText("Nombre")).toBeInvalid()
+      expect(screen.getByLabelText("Teléfono móvil")).not.toBeInvalid()
+      // lleva el foco al primer campo con error
+      expect(screen.getByLabelText("Nombre")).toHaveFocus()
+    })
+
+    it("rejects a malformed email and phone without calling the API", async () => {
+      const user = userEvent.setup()
+      render(<Contact />)
+      await user.type(screen.getByLabelText("Nombre"), "Ana")
+      await user.type(screen.getByLabelText("Email"), "ana@correo")
+      await user.type(screen.getByLabelText("Teléfono móvil"), "12ab")
+      await user.type(screen.getByLabelText("Mensaje"), "Hola, quería pedir cita")
+      await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
+
+      expect(fetch).not.toHaveBeenCalled()
+      expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(/email válido/)
+      expect(screen.getByLabelText("Teléfono móvil")).toHaveAccessibleDescription(/teléfono válido/)
+      expect(screen.getByLabelText("Email")).toHaveFocus()
+    })
+
+    it("rejects a name with digits", async () => {
+      const user = userEvent.setup()
+      render(<Contact />)
+      await user.type(screen.getByLabelText("Nombre"), "Ana123")
+      await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
+
+      expect(screen.getByLabelText("Nombre")).toHaveAccessibleDescription(/solo puede contener letras/)
+    })
+
+    it("validates a filled field on blur, but not an empty one", async () => {
+      const user = userEvent.setup()
+      render(<Contact />)
+      await user.click(screen.getByLabelText("Nombre"))
+      await user.tab()
+      // (toBeInvalid también miraría la validez nativa: un campo required
+      // vacío siempre es "invalid" para el navegador)
+      expect(screen.getByLabelText("Nombre")).not.toHaveAttribute("aria-invalid")
+
+      await user.type(screen.getByLabelText("Email"), "ana@")
+      await user.tab()
+      expect(screen.getByLabelText("Email")).toBeInvalid()
+    })
+
+    it("clears a field's error as soon as it is corrected", async () => {
+      const user = userEvent.setup()
+      render(<Contact />)
+      await user.type(screen.getByLabelText("Email"), "ana@correo")
+      await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
+      expect(screen.getByLabelText("Email")).toBeInvalid()
+
+      await user.type(screen.getByLabelText("Email"), ".es")
+      expect(screen.getByLabelText("Email")).not.toBeInvalid()
+      expect(screen.queryByText(/email válido/)).not.toBeInTheDocument()
+    })
+
+    it("submits once all fields are valid, including a formatted phone", async () => {
+      const user = userEvent.setup()
+      vi.mocked(fetch).mockResolvedValueOnce({ ok: true } as Response)
+      render(<Contact />)
+      await user.type(screen.getByLabelText("Nombre"), "José Luis")
+      await user.type(screen.getByLabelText("Email"), "jose@correo.es")
+      await user.type(screen.getByLabelText("Teléfono móvil"), "+34 600 123 456")
+      await user.type(screen.getByLabelText("Mensaje"), "Hola, quería pedir cita")
+      await user.click(screen.getByRole("button", { name: "Enviar mensaje" }))
+
+      expect(fetch).toHaveBeenCalledTimes(1)
+    })
   })
 })

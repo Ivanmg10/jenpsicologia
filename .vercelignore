@@ -1,0 +1,2 @@
+# Los tests no deben publicarse como funciones serverless
+api/**/*.test.ts

@@ -42,14 +42,14 @@ describe("api/contact", () => {
 
   it("rejects non-string fields", async () => {
     const res = mockRes()
-    await handler({ method: "POST", body: { name: 123, email: "a@b.com", message: "hi" } }, res)
+    await handler({ method: "POST", body: { name: 123, email: "a@b.com", message: "Hola, quería pedir cita" } }, res)
     expect(res.statusCode).toBe(400)
   })
 
   it("rejects whitespace-only fields", async () => {
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "   ", email: "a@b.com", message: "hi" } },
+      { method: "POST", body: { name: "   ", email: "a@b.com", message: "Hola, quería pedir cita" } },
       res,
     )
     expect(res.statusCode).toBe(400)
@@ -58,7 +58,7 @@ describe("api/contact", () => {
   it("rejects a malformed email address", async () => {
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "not-an-email", message: "Hola" } },
+      { method: "POST", body: { name: "Ana", email: "not-an-email", message: "Hola, quería pedir cita" } },
       res,
     )
     expect(res.statusCode).toBe(400)
@@ -69,7 +69,7 @@ describe("api/contact", () => {
     await handler(
       {
         method: "POST",
-        body: { name: "A".repeat(201), email: "ana@test.com", message: "Hola" },
+        body: { name: "A".repeat(201), email: "ana@test.com", message: "Hola, quería pedir cita" },
       },
       res,
     )
@@ -105,7 +105,7 @@ describe("api/contact", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it("strips newlines from name/email before sending (header-injection defense)", async () => {
+  it("strips newlines from name/phone before sending (header-injection defense)", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal("fetch", fetchMock)
 
@@ -114,9 +114,10 @@ describe("api/contact", () => {
       {
         method: "POST",
         body: {
-          name: "Ana\r\nBcc: evil@attacker.com",
+          name: "Ana\r\nMaría",
           email: "ana@test.com",
-          message: "Hola",
+          phone: "600\n123456",
+          message: "Hola, quería pedir cita",
         },
       },
       res,
@@ -127,13 +128,96 @@ describe("api/contact", () => {
     expect(res.statusCode).toBe(200)
   })
 
+  it("rejects a name that tries to smuggle extra email headers", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      {
+        method: "POST",
+        body: {
+          name: "Ana\r\nBcc: evil@attacker.com",
+          email: "ana@test.com",
+          message: "Hola, quería pedir cita",
+        },
+      },
+      res,
+    )
+
+    expect(res.statusCode).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects a malformed phone number", async () => {
+    const res = mockRes()
+    await handler(
+      {
+        method: "POST",
+        body: { name: "Ana", email: "ana@test.com", phone: "12ab", message: "Hola, quería pedir cita" },
+      },
+      res,
+    )
+    expect(res.statusCode).toBe(400)
+  })
+
+  it("rejects a message that is too short", async () => {
+    const res = mockRes()
+    await handler(
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      res,
+    )
+    expect(res.statusCode).toBe(400)
+  })
+
+  it("returns the per-field errors so the client can show them", async () => {
+    const res = mockRes()
+    await handler(
+      { method: "POST", body: { name: "Ana", email: "ana@", message: "Hola, quería pedir cita" } },
+      res,
+    )
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({ errors: { email: expect.any(String) } })
+  })
+
+  it("puts the name and phone in the subject", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      {
+        method: "POST",
+        body: { name: "Ana", email: "ana@test.com", phone: "600 123 456", message: "Hola, quería pedir cita" },
+      },
+      res,
+    )
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.subject).toBe("Nuevo mensaje en Eden Psicología: Ana - 600 123 456")
+  })
+
+  it("leaves the phone out of the subject when it wasn't provided", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
+      res,
+    )
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.subject).toBe("Nuevo mensaje en Eden Psicología: Ana")
+  })
+
   it("returns 500 when env vars are missing", async () => {
     delete process.env.RESEND_API_KEY
     delete process.env.CONTACT_TO_EMAIL
 
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
     expect(res.statusCode).toBe(500)
@@ -145,7 +229,7 @@ describe("api/contact", () => {
 
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola!" } },
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
 
@@ -170,7 +254,7 @@ describe("api/contact", () => {
     await handler(
       {
         method: "POST",
-        body: { name: "Ana", email: "ana@test.com", phone: "600123456", message: "Hola" },
+        body: { name: "Ana", email: "ana@test.com", phone: "600123456", message: "Hola, quería pedir cita" },
       },
       res,
     )
@@ -186,7 +270,7 @@ describe("api/contact", () => {
 
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
 
@@ -200,7 +284,7 @@ describe("api/contact", () => {
     await handler(
       {
         method: "POST",
-        body: { name: "Ana", email: "ana@test.com", phone: "6".repeat(31), message: "Hola" },
+        body: { name: "Ana", email: "ana@test.com", phone: "6".repeat(31), message: "Hola, quería pedir cita" },
       },
       res,
     )
@@ -215,7 +299,7 @@ describe("api/contact", () => {
 
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
     expect(res.statusCode).toBe(502)
@@ -226,7 +310,7 @@ describe("api/contact", () => {
 
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
     expect(res.statusCode).toBe(500)
@@ -240,7 +324,7 @@ describe("api/contact", () => {
 
     const res = mockRes()
     await handler(
-      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola" } },
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
     expect(JSON.stringify(res.body)).not.toContain("test_key")

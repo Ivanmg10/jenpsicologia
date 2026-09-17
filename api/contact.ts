@@ -1,3 +1,5 @@
+import { validateContact } from "./_validation.js"
+
 interface ApiRequest {
   method?: string
   body?: unknown
@@ -7,15 +9,6 @@ interface ApiResponse {
   status(code: number): ApiResponse
   json(body: unknown): void
 }
-
-const MAX_NAME_LENGTH = 200
-const MAX_EMAIL_LENGTH = 254 // límite práctico estándar para direcciones de email
-const MAX_PHONE_LENGTH = 30
-const MAX_MESSAGE_LENGTH = 5000
-
-// Validación simple de forma (no exhaustiva RFC 5322 a propósito): alcanza para
-// rechazar basura obvia sin bloquear direcciones reales.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Quita saltos de línea y caracteres de control para evitar cualquier intento
 // de inyectar cabeceras extra en el email (defensa en profundidad — Resend ya
@@ -45,22 +38,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     typeof name !== "string" ||
     typeof email !== "string" ||
     typeof message !== "string" ||
-    (phone !== undefined && typeof phone !== "string") ||
-    !name.trim() ||
-    !email.trim() ||
-    !message.trim()
+    (phone !== undefined && typeof phone !== "string")
   ) {
     res.status(400).json({ error: "Faltan campos obligatorios" })
-    return
-  }
-
-  if (
-    name.length > MAX_NAME_LENGTH ||
-    email.length > MAX_EMAIL_LENGTH ||
-    message.length > MAX_MESSAGE_LENGTH ||
-    (typeof phone === "string" && phone.length > MAX_PHONE_LENGTH)
-  ) {
-    res.status(400).json({ error: "Alguno de los campos supera el largo permitido" })
     return
   }
 
@@ -69,8 +49,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const cleanPhone = typeof phone === "string" ? sanitizeSingleLine(phone) : ""
   const cleanMessage = message.replace(/\0/g, "").trim()
 
-  if (!EMAIL_PATTERN.test(cleanEmail)) {
-    res.status(400).json({ error: "El email no tiene un formato válido" })
+  // Mismas reglas que el formulario: el navegador ya avisa, pero aquí no nos
+  // fiamos de lo que llegue (alguien puede llamar a la API directamente).
+  const errors = validateContact({
+    name: cleanName,
+    email: cleanEmail,
+    phone: cleanPhone,
+    message: cleanMessage,
+  })
+  const firstError = Object.values(errors)[0]
+  if (firstError) {
+    res.status(400).json({ error: firstError, errors })
     return
   }
 
@@ -94,7 +83,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         from: "Eden Psicología <onboarding@resend.dev>",
         to: [toEmail],
         reply_to: cleanEmail,
-        subject: `Nuevo mensaje de ${cleanName} desde la web`,
+        subject: `Nuevo mensaje en Eden Psicología: ${cleanName}${cleanPhone ? ` - ${cleanPhone}` : ""}`,
         text: `Nombre: ${cleanName}\nEmail: ${cleanEmail}${cleanPhone ? `\nTeléfono: ${cleanPhone}` : ""}\n\nMensaje:\n${cleanMessage}`,
       }),
     })
