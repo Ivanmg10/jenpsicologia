@@ -39,16 +39,26 @@
 
     <!--
       Datos estructurados (schema.org Psychologist). Mantener en sync a mano con
-      src/data/site.ts (horario, dirección, colegiado, reseñas de Doctoralia) si
-      esos datos cambian — este bloque no se genera desde ahí.
+      src/data/site.ts (horario, dirección, teléfono, email, colegiado, reseñas
+      de Doctoralia) si esos datos cambian — este bloque no se genera desde ahí.
     -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Psychologist",
-        "name": "Jennifer Márquez García",
+        "@id": "https://edenpsicologia.com/#consulta",
+        "name": "Eden Psicología",
+        "alternateName": ["Eden Psicologia", "Eden Psicología Murcia"],
         "image": "https://edenpsicologia.com/og-image.jpg",
         "url": "https://edenpsicologia.com/",
+        "telephone": "+34 692 98 91 29",
+        "email": "jenmarquezpsicologia@gmail.com",
+        "founder": {
+          "@type": "Person",
+          "name": "Jennifer Márquez García",
+          "jobTitle": "Psicóloga Clínica",
+          "identifier": "Colegiada MU05251 — Colegio de Psicólogos de Murcia"
+        },
         "description": "Psicóloga clínica especializada en Terapia de Aceptación y Compromiso (ACT), atención a adultos y adolescentes. Sesiones online y presenciales en Murcia.",
         "priceRange": "60€",
         "address": {
