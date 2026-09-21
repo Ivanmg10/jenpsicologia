@@ -63,7 +63,7 @@ El formulario usa [Resend](https://resend.com) para enviar el email. Pasos:
    - `CONTACT_TO_EMAIL` — el email donde deben llegar los mensajes (`jenmarquezpsicologia@gmail.com`).
 4. Volver a desplegar (o el próximo deploy ya las toma).
 
-Mientras no se verifique un dominio propio en Resend, los emails se envían desde `onboarding@resend.dev` (dirección de pruebas que da Resend, funciona sin configuración adicional). Cuando quieran usar un remitente con el dominio propio, hay que verificar el dominio en Resend y cambiar el `from` en `api/contact.ts`.
+Los emails se envían desde `contacto@edenpsicologia.com`, con el dominio `edenpsicologia.com` verificado en Resend (región eu-west-1, registros DNS en Cloudflare). Como el dominio está verificado, `CONTACT_TO_EMAIL` puede ser cualquier dirección.
 
 Ver `.env.example` para la referencia de las variables necesarias.
 

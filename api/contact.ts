@@ -80,7 +80,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Eden Psicología <onboarding@resend.dev>",
+        from: "Eden Psicología <contacto@edenpsicologia.com>",
         to: [toEmail],
         reply_to: cleanEmail,
         subject: `Nuevo mensaje en Eden Psicología: ${cleanName}${cleanPhone ? ` - ${cleanPhone}` : ""}`,
