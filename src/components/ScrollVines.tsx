@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react"
 import { useScrollProgress } from "../hooks/useScrollProgress"
+
+const WIDE_SCREEN_QUERY = "(min-width: 1700px)"
 
 type Point = [number, number]
 
@@ -470,13 +473,31 @@ function Vine({ pattern, progress }: { pattern: typeof LEFT_PATTERN | typeof RIG
  * demasiado angosto y las ramas/flores pierden la proporción con la que
  * fueron ajustadas, así que se ocultan por completo hasta ese ancho. */
 export default function ScrollVines() {
-  const progress = useScrollProgress()
+  const [isWideScreen, setIsWideScreen] = useState(
+    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE_SCREEN_QUERY).matches,
+  )
 
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return
+    const wideScreenQuery = window.matchMedia(WIDE_SCREEN_QUERY)
+    const updateWideScreen = (event: MediaQueryListEvent) => setIsWideScreen(event.matches)
+    wideScreenQuery.addEventListener("change", updateWideScreen)
+    return () => wideScreenQuery.removeEventListener("change", updateWideScreen)
+  }, [])
+
+  if (!isWideScreen) return null
+
+  return <GrowingVines />
+}
+
+function GrowingVines() {
+  const progress = useScrollProgress()
+  return <VineCanvas progress={progress} />
+}
+
+function VineCanvas({ progress }: { progress: number }) {
   return (
-    <div
-      className="pointer-events-none absolute inset-0 hidden min-[1700px]:block"
-      aria-hidden="true"
-    >
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       <div className="absolute top-0 left-0 h-full w-[18vw] max-w-[440px] min-w-32">
         <Vine pattern={LEFT_PATTERN} progress={progress} />
       </div>

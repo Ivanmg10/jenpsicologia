@@ -16,7 +16,7 @@ export default function Hero() {
           <p className="mb-2 font-medium text-[var(--accent)]">{siteInfo.title}</p>
           <h1
             aria-label={siteInfo.tagline}
-            className="mb-4 min-h-[100px] font-serif text-4xl leading-tight text-[var(--text)] md:min-h-[130px] md:text-5xl"
+            className="mb-4 min-h-[112px] font-serif text-3xl leading-tight text-[var(--text)] md:min-h-[130px] md:text-5xl"
           >
             <span aria-hidden="true" className="typing-cursor">
               {typedTagline}
@@ -47,7 +47,7 @@ export default function Hero() {
         <img
           src={jenniferPhoto}
           alt={`${siteInfo.fullName}, ${siteInfo.title.toLowerCase()} en Murcia`}
-          className="aspect-[3/4] w-full rounded-3xl object-cover"
+          className="aspect-[3/4] w-full rounded-[var(--radius-feature)] object-cover"
         />
       </Reveal>
     </section>

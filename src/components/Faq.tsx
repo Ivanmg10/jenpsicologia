@@ -48,7 +48,7 @@ export default function Faq() {
             return (
               <div
                 key={item.question}
-                className={`rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-shadow duration-300 ${
+                className={`rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] transition-shadow duration-300 ${
                   isOpen ? "shadow-sm" : ""
                 }`}
               >

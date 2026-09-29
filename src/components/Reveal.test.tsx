@@ -44,7 +44,7 @@ describe("Reveal", () => {
     expect(screen.getByText("contenido")).toBeInTheDocument()
   })
 
-  it("starts hidden (opacity-0) offset to the left by default", () => {
+  it("uses a vertical reveal on mobile and offsets left only on wide screens by default", () => {
     render(
       <Reveal>
         <p>contenido</p>
@@ -52,18 +52,20 @@ describe("Reveal", () => {
     )
     const wrapper = screen.getByText("contenido").parentElement!
     expect(wrapper.className).toContain("opacity-0")
-    expect(wrapper.className).toContain("-translate-x-12")
+    expect(wrapper.className).toContain("translate-y-6")
+    expect(wrapper.className).toContain("xl:-translate-x-12")
   })
 
-  it("offsets to the right when direction='right'", () => {
+  it("uses a vertical reveal on mobile and offsets right only on wide screens", () => {
     render(
       <Reveal direction="right">
         <p>contenido</p>
       </Reveal>,
     )
     const wrapper = screen.getByText("contenido").parentElement!
-    expect(wrapper.className).toContain("translate-x-12")
-    expect(wrapper.className).not.toContain("-translate-x-12")
+    expect(wrapper.className).toContain("translate-y-6")
+    expect(wrapper.className).toContain("xl:translate-x-12")
+    expect(wrapper.className).not.toContain("xl:-translate-x-12")
   })
 
   it("becomes visible once it scrolls into view", () => {
@@ -81,6 +83,7 @@ describe("Reveal", () => {
 
     expect(wrapper.className).toContain("opacity-100")
     expect(wrapper.className).toContain("translate-x-0")
+    expect(wrapper.className).toContain("translate-y-0")
   })
 
   it("forwards a custom className", () => {

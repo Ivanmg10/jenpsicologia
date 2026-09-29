@@ -18,7 +18,7 @@ export default function Enfoque() {
           {enfoque.map((item) => (
             <div
               key={item.title}
-              className="flex flex-col rounded-2xl border border-[var(--border)] border-t-4 border-t-[var(--brand-green)] bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+              className="flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] border-t-4 border-t-[var(--brand-green)] bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
             >
               <h3 className="mb-3 font-serif text-xl text-[var(--text)]">{item.title}</h3>
               <p className="text-sm text-[var(--text-muted)]">{item.description}</p>

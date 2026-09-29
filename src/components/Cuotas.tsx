@@ -34,7 +34,7 @@ export default function Cuotas() {
           {cuotas.map((item) => (
             <div
               key={item.title}
-              className={`flex flex-col rounded-2xl border bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+              className={`flex flex-col rounded-[var(--radius-card)] border bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
                 item.highlighted
                   ? "border-2 border-[var(--brand-red)]"
                   : "border-[var(--border)]"

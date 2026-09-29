@@ -37,7 +37,7 @@ describe("Hero", () => {
     expect(heading.textContent).toBe(siteInfo.tagline)
   })
 
-  it("renders every highlight", () => {
+  it("renders every trust highlight", () => {
     render(<Hero />)
     for (const item of highlights) {
       expect(screen.getByText(item.label)).toBeInTheDocument()

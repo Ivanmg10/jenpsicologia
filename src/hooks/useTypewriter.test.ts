@@ -6,6 +6,11 @@ import { useTypewriter } from "./useTypewriter"
 describe("useTypewriter", () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: false }),
+    })
   })
 
   afterEach(() => {
@@ -57,5 +62,18 @@ describe("useTypewriter", () => {
       vi.advanceTimersByTime(10)
     })
     expect(result.current).toBe("C")
+  })
+
+  it("shows the full text immediately when reduced motion is preferred", () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    })
+
+    const { result } = renderHook(() => useTypewriter("Hola", 10))
+
+    expect(result.current).toBe("Hola")
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

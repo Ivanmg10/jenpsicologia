@@ -28,11 +28,18 @@ describe("useScrollProgress", () => {
 
   it("updates on scroll, as a fraction of the scrollable height", () => {
     setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 0 })
+    let scheduledFrame: FrameRequestCallback | undefined
+    window.requestAnimationFrame = (callback) => {
+      scheduledFrame = callback
+      return 1
+    }
+    window.cancelAnimationFrame = () => {}
     const { result } = renderHook(() => useScrollProgress())
 
     act(() => {
       setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 1100 })
       window.dispatchEvent(new Event("scroll"))
+      scheduledFrame?.(0)
     })
 
     // max scroll = 3000 - 800 = 2200; 1100 / 2200 = 0.5
@@ -41,10 +48,17 @@ describe("useScrollProgress", () => {
 
   it("clamps to 1 at the bottom of the page", () => {
     setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 5000 })
+    let scheduledFrame: FrameRequestCallback | undefined
+    window.requestAnimationFrame = (callback) => {
+      scheduledFrame = callback
+      return 1
+    }
+    window.cancelAnimationFrame = () => {}
     const { result } = renderHook(() => useScrollProgress())
 
     act(() => {
       window.dispatchEvent(new Event("scroll"))
+      scheduledFrame?.(0)
     })
 
     expect(result.current).toBe(1)
@@ -58,12 +72,19 @@ describe("useScrollProgress", () => {
 
   it("recalculates on resize", () => {
     setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 1100 })
+    let scheduledFrame: FrameRequestCallback | undefined
+    window.requestAnimationFrame = (callback) => {
+      scheduledFrame = callback
+      return 1
+    }
+    window.cancelAnimationFrame = () => {}
     const { result } = renderHook(() => useScrollProgress())
     expect(result.current).toBe(0.5)
 
     act(() => {
       setScrollEnv({ scrollHeight: 3000, innerHeight: 1000, scrollY: 1100 })
       window.dispatchEvent(new Event("resize"))
+      scheduledFrame?.(0)
     })
 
     // max scroll = 3000 - 1000 = 2000; 1100 / 2000 = 0.55

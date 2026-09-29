@@ -34,6 +34,7 @@ describe("Navbar", () => {
 
     const afterOpenInicioLinks = screen.getAllByRole("link", { name: "Inicio" })
     expect(afterOpenInicioLinks.length).toBeGreaterThan(initialInicioLinks.length)
+    expect(screen.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true")
   })
 
   it("closes the mobile menu when a link is clicked", async () => {
@@ -47,5 +48,19 @@ describe("Navbar", () => {
 
     const afterCloseInicioLinks = screen.getAllByRole("link", { name: "Inicio" })
     expect(afterCloseInicioLinks).toHaveLength(1)
+  })
+
+  it("closes the mobile menu with Escape and keeps its state accessible", async () => {
+    const user = userEvent.setup()
+    render(<Navbar />)
+
+    const openButton = screen.getByRole("button", { name: "Abrir menú" })
+    expect(openButton).toHaveAttribute("aria-expanded", "false")
+
+    await user.click(openButton)
+    expect(screen.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true")
+
+    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: "Abrir menú" })).toHaveAttribute("aria-expanded", "false")
   })
 })

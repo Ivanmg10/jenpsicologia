@@ -5,6 +5,54 @@
   --font-serif: "Lora", Georgia, serif;
 }
 
+@font-face {
+  font-family: "Lora";
+  src: url("/fonts/lora-latin-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/poppins-300-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/poppins-400-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/poppins-500-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/poppins-600-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Poppins";
+  src: url("/fonts/poppins-700-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   /* paleta de marca — Pantone 12-0601 TCX Eggnog, 18-1658 TCX Pompeian Red,
      18-0332 TCX Grasshopper (ver referencia de Eden Psicología) */
@@ -20,7 +68,7 @@
   /* colores de marca — fijos, se usan en fondos sólidos (botones, badges) */
   --brand-red: #a42a2e;
   --brand-red-hover: #9e1528;
-  --brand-green: #77824a;
+  --brand-green: #626b3b;
   --brand-green-hover: #5d653a;
 
   /* mismos colores de marca, pero pensados para usarse como texto/enlaces */
@@ -33,7 +81,11 @@
   --dark-heading: #f3e9db;
   --dark-muted: #c7b6a3;
   --dark-eyebrow: #dba879;
-  --pill-terracotta: #bd6f4e;
+  --pill-terracotta: #9d553a;
+
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-feature: 1.5rem;
 }
 
 html {
@@ -44,9 +96,16 @@ section[id] {
   scroll-margin-top: var(--navbar-height, 4.5rem);
 }
 
+:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 3px;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-sans);
+  font-weight: 300;
 }
 
 .typing-cursor::after {
@@ -76,8 +135,21 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .animate-marquee {
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .marquee-toggle {
+    display: none;
   }
 }

@@ -157,12 +157,6 @@ export const reviews = [
     date: "8 de enero de 2025",
     quote: "Todo genial, me está viniendo muy bien las sesiones con Jennifer.",
   },
-  {
-    author: "L.D",
-    date: "26 de marzo de 2024",
-    quote:
-      "Jennifer es una excelente profesional... Buena atención y gran dedicación por su parte. Te hace sentir muy cómoda. Muy recomendable el servicio de psicología en la clínica Equilibrium.",
-  },
 ]
 
 export const faq: { question: string; answer: string; schedule?: boolean; bold?: string }[] = [

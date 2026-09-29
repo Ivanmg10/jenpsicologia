@@ -17,7 +17,7 @@ export default function Proceso() {
           {proceso.map((item, i) => (
             <div
               key={item.title}
-              className="flex flex-col rounded-2xl border border-[var(--border)] border-t-4 border-t-[var(--brand-red)] bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+              className="flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] border-t-4 border-t-[var(--brand-red)] bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
             >
               <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-red)] font-serif text-lg font-semibold text-white">
                 {i + 1}
