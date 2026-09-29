@@ -5,9 +5,13 @@ function mockRes() {
   return {
     statusCode: null as number | null,
     body: null as unknown,
+    headers: {} as Record<string, string>,
     status(code: number) {
       this.statusCode = code
       return this
+    },
+    setHeader(name: string, value: string) {
+      this.headers[name.toLowerCase()] = value
     },
     json(body: unknown) {
       this.body = body
@@ -32,6 +36,28 @@ describe("api/contact", () => {
     const res = mockRes()
     await handler({ method: "GET" }, res)
     expect(res.statusCode).toBe(405)
+    expect(res.headers.allow).toBe("POST")
+    expect(res.body).toMatchObject({ ok: false, error: { code: "METHOD_NOT_ALLOWED" } })
+  })
+
+  it("rejects non-JSON requests with a stable error shape", async () => {
+    const res = mockRes()
+    await handler({ method: "POST", headers: { "content-type": "text/plain" }, body: "hello" }, res)
+    expect(res.statusCode).toBe(415)
+    expect(res.body).toMatchObject({ ok: false, error: { code: "UNSUPPORTED_MEDIA_TYPE" } })
+  })
+
+  it("rejects oversized request bodies before sending email", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    const res = mockRes()
+    await handler(
+      { method: "POST", headers: { "content-length": "33000" }, body: {} },
+      res,
+    )
+    expect(res.statusCode).toBe(413)
+    expect(res.body).toMatchObject({ ok: false, error: { code: "PAYLOAD_TOO_LARGE" } })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it("rejects missing fields", async () => {
@@ -177,7 +203,90 @@ describe("api/contact", () => {
       res,
     )
     expect(res.statusCode).toBe(400)
-    expect(res.body).toMatchObject({ errors: { email: expect.any(String) } })
+    expect(res.body).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_ERROR", fields: { email: expect.any(String) } },
+    })
+  })
+
+  it("keeps the contact form working in production when Turnstile is not configured", async () => {
+    process.env.NODE_ENV = "production"
+    delete process.env.TURNSTILE_SECRET_KEY
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
+      res,
+    )
+
+    expect(res.statusCode).toBe(200)
+    expect(fetchMock).toHaveBeenCalledWith("https://api.resend.com/emails", expect.any(Object))
+  })
+
+  it("requires a Turnstile token when server-side verification is configured", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret"
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler(
+      { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
+      res,
+    )
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({ ok: false, error: { code: "BOT_CHECK_REQUIRED" } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("verifies Turnstile before sending the contact email", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret"
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) })
+      .mockResolvedValueOnce({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler({
+      method: "POST",
+      body: {
+        name: "Ana",
+        email: "ana@test.com",
+        message: "Hola, quería pedir cita",
+        "cf-turnstile-response": "valid-token",
+      },
+    }, res)
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      expect.objectContaining({ method: "POST" }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "https://api.resend.com/emails", expect.any(Object))
+    expect(res.statusCode).toBe(200)
+  })
+
+  it("does not send email when Turnstile rejects the token", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret"
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: false }) })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler({
+      method: "POST",
+      body: {
+        name: "Ana",
+        email: "ana@test.com",
+        message: "Hola, quería pedir cita",
+        "cf-turnstile-response": "invalid-token",
+      },
+    }, res)
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({ ok: false, error: { code: "BOT_CHECK_FAILED" } })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it("puts the name and phone in the subject", async () => {
@@ -305,7 +414,7 @@ describe("api/contact", () => {
     expect(res.statusCode).toBe(502)
   })
 
-  it("returns 500 when the fetch call throws", async () => {
+  it("returns 502 when the fetch call throws", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")))
 
     const res = mockRes()
@@ -313,7 +422,7 @@ describe("api/contact", () => {
       { method: "POST", body: { name: "Ana", email: "ana@test.com", message: "Hola, quería pedir cita" } },
       res,
     )
-    expect(res.statusCode).toBe(500)
+    expect(res.statusCode).toBe(502)
   })
 
   it("does not leak the Resend API key in any response body", async () => {

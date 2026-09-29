@@ -28,10 +28,9 @@ describe("Contact", () => {
 
   it("shows contact info fields", () => {
     render(<Contact />)
-    expect(screen.getByRole("link", { name: siteInfo.email })).toHaveAttribute(
-      "href",
-      `mailto:${siteInfo.email}`,
-    )
+    for (const emailLink of screen.getAllByRole("link", { name: siteInfo.email })) {
+      expect(emailLink).toHaveAttribute("href", `mailto:${siteInfo.email}`)
+    }
     expect(screen.getByText(siteInfo.direccionPresencial)).toBeInTheDocument()
   })
 
@@ -80,6 +79,7 @@ describe("Contact", () => {
         screen.getByText("¡Gracias! Tu mensaje fue enviado, te responderé a la brevedad."),
       ).toBeInTheDocument(),
     )
+    expect(screen.getByRole("status")).toHaveTextContent("¡Gracias!")
   })
 
   it("shows an error message when the request fails", async () => {
@@ -95,6 +95,7 @@ describe("Contact", () => {
     await waitFor(() =>
       expect(screen.getByText(/Hubo un problema al enviar el mensaje/)).toBeInTheDocument(),
     )
+    expect(screen.getByRole("alert")).toHaveTextContent("Hubo un problema")
   })
 
   it("shows an error message when the request throws (network failure)", async () => {

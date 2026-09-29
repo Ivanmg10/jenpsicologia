@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useState } from "react"
+import { type FormEvent, type ReactNode, useCallback, useState } from "react"
 import {
   type ContactErrors,
   type ContactFields,
@@ -8,13 +8,15 @@ import {
 import { bio, horario, siteInfo } from "../data/site"
 import WhatsAppButton from "./WhatsAppButton"
 import Reveal from "./Reveal"
+import TurnstileWidget from "./TurnstileWidget"
 
 type Status = "idle" | "sending" | "sent" | "error"
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
 const FIELD_ORDER: (keyof ContactFields)[] = ["name", "email", "phone", "message"]
 
 const inputBase =
-  "w-full rounded-lg border bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+  "w-full rounded-[var(--radius-control)] border bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
 
 function readFields(form: HTMLFormElement): ContactFields {
   const data = new FormData(form)
@@ -57,6 +59,15 @@ function Field({ id, label, error, children }: FieldProps) {
 export default function Contact() {
   const [status, setStatus] = useState<Status>("idle")
   const [errors, setErrors] = useState<ContactErrors>({})
+  const [turnstileToken, setTurnstileToken] = useState("")
+  const [turnstileGeneration, setTurnstileGeneration] = useState(0)
+  const [turnstileError, setTurnstileError] = useState(false)
+
+  const handleTurnstileError = useCallback(() => setTurnstileError(true), [])
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token)
+    if (token) setTurnstileError(false)
+  }, [])
 
   // Props comunes de accesibilidad y estilo para cada campo según su error.
   function fieldProps(id: keyof ContactFields) {
@@ -107,6 +118,7 @@ export default function Contact() {
     }
 
     const data = Object.fromEntries(new FormData(form).entries())
+    if (TURNSTILE_SITE_KEY) data["cf-turnstile-response"] = turnstileToken
 
     setStatus("sending")
     try {
@@ -120,6 +132,12 @@ export default function Contact() {
       form.reset()
     } catch {
       setStatus("error")
+    } finally {
+      if (TURNSTILE_SITE_KEY) {
+        setTurnstileToken("")
+        setTurnstileGeneration((generation) => generation + 1)
+        setTurnstileError(false)
+      }
     }
   }
 
@@ -190,7 +208,9 @@ export default function Contact() {
           onSubmit={handleSubmit}
           onInput={handleInput}
           onBlur={handleBlur}
-          className="space-y-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
+          aria-describedby="contact-privacy-note"
+          aria-busy={status === "sending"}
+          className="space-y-4 rounded-[var(--radius-feature)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
         >
           <Field id="name" label="Nombre" error={errors.name}>
             <input
@@ -231,6 +251,36 @@ export default function Contact() {
             />
           </Field>
 
+          <details id="contact-privacy-note" className="text-sm text-[var(--text-muted)]">
+            <summary className="cursor-pointer font-medium text-[var(--text)]">Privacidad y uso del formulario</summary>
+            <p className="mt-2">
+              Jennifer Márquez García usará tu nombre, email, teléfono opcional y mensaje para responder a
+              esta consulta. El formulario se aloja en Vercel y el email se entrega mediante Resend. Evita
+              incluir información clínica o de salud; la verificación antispam la presta Cloudflare Turnstile.
+              No es un canal de urgencias. Para consultas sobre tus datos: {" "}
+              <a href={`mailto:${siteInfo.email}`}>{siteInfo.email}</a>.
+            </p>
+          </details>
+
+          {TURNSTILE_SITE_KEY && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-[var(--text)]">Verificación antispam</p>
+              <TurnstileWidget
+                key={turnstileGeneration}
+                siteKey={TURNSTILE_SITE_KEY}
+                resetKey={turnstileGeneration}
+                onToken={handleTurnstileToken}
+                onError={handleTurnstileError}
+              />
+            </div>
+          )}
+
+          {turnstileError && (
+            <p role="alert" className="text-sm text-[var(--brand-red)]">
+              No se pudo cargar la verificación antispam. Recarga la página o escribe a {siteInfo.email}.
+            </p>
+          )}
+
           {/* Honeypot anti-spam: invisible para personas, los bots de formularios
               suelen completarlo igual. Si llega con contenido, el backend
               descarta el envío sin decírselo al bot. */}
@@ -241,19 +291,19 @@ export default function Contact() {
 
           <button
             type="submit"
-            disabled={status === "sending"}
+            disabled={status === "sending" || (!!TURNSTILE_SITE_KEY && !turnstileToken)}
             className="w-full rounded-full bg-[var(--brand-green)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-green-hover)] disabled:opacity-60"
           >
             {status === "sending" ? "Enviando…" : "Enviar mensaje"}
           </button>
 
           {status === "sent" && (
-            <p className="text-sm text-[var(--accent-2)]">
+            <p role="status" aria-live="polite" className="text-sm text-[var(--accent-2)]">
               ¡Gracias! Tu mensaje fue enviado, te responderé a la brevedad.
             </p>
           )}
           {status === "error" && (
-            <p className="text-sm text-[var(--brand-red)]">
+            <p role="alert" className="text-sm text-[var(--brand-red)]">
               Hubo un problema al enviar el mensaje. Prueba de nuevo o escríbeme directamente a{" "}
               {siteInfo.email}.
             </p>

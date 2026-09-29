@@ -3,11 +3,66 @@ import { validateContact } from "./_validation.js"
 interface ApiRequest {
   method?: string
   body?: unknown
+  headers?: Record<string, string | string[] | undefined>
 }
 
 interface ApiResponse {
   status(code: number): ApiResponse
   json(body: unknown): void
+  setHeader?(name: string, value: string): void
+}
+
+interface ContactApiError {
+  ok: false
+  error: {
+    code: string
+    message: string
+    fields?: Record<string, string>
+  }
+}
+
+const MAX_REQUEST_BYTES = 32 * 1024
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+
+function sendError(
+  res: ApiResponse,
+  status: number,
+  code: string,
+  message: string,
+  fields?: Record<string, string>,
+) {
+  const body: ContactApiError = {
+    ok: false,
+    error: { code, message, ...(fields ? { fields } : {}) },
+  }
+  res.status(status).json(body)
+}
+
+function requestSize(body: unknown) {
+  try {
+    return Buffer.byteLength(typeof body === "string" ? body : JSON.stringify(body) ?? "", "utf8")
+  } catch {
+    return Number.POSITIVE_INFINITY
+  }
+}
+
+function readHeader(req: ApiRequest, name: string) {
+  const value = req.headers?.[name.toLowerCase()] ?? req.headers?.[name]
+  return Array.isArray(value) ? value[0] : value
+}
+
+async function verifyTurnstile(token: string, secret: string) {
+  const body = new URLSearchParams({ secret, response: token })
+  const response = await fetch(TURNSTILE_VERIFY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+    signal: AbortSignal.timeout(5_000),
+  })
+  if (!response.ok) return false
+
+  const result = (await response.json()) as { success?: unknown }
+  return result.success === true
 }
 
 // Quita saltos de línea y caracteres de control para evitar cualquier intento
@@ -19,11 +74,33 @@ function sanitizeSingleLine(value: string) {
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
-    res.status(405).json({ error: "Método no permitido" })
+    res.setHeader?.("Allow", "POST")
+    sendError(res, 405, "METHOD_NOT_ALLOWED", "Método no permitido")
     return
   }
 
-  const body = (req.body ?? {}) as Record<string, unknown>
+  const contentType = readHeader(req, "content-type")
+  if (contentType && !/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    sendError(res, 415, "UNSUPPORTED_MEDIA_TYPE", "El contenido debe enviarse como JSON")
+    return
+  }
+
+  const contentLength = Number(readHeader(req, "content-length"))
+  const requestBody = req.body ?? {}
+  if (
+    (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) ||
+    requestSize(requestBody) > MAX_REQUEST_BYTES
+  ) {
+    sendError(res, 413, "PAYLOAD_TOO_LARGE", "El formulario supera el tamaño permitido")
+    return
+  }
+
+  if (typeof requestBody !== "object" || requestBody === null || Array.isArray(requestBody)) {
+    sendError(res, 400, "INVALID_REQUEST", "El cuerpo debe ser un objeto JSON")
+    return
+  }
+
+  const body = requestBody as Record<string, unknown>
   const { name, email, phone, message, company } = body
 
   // Honeypot: campo oculto que un usuario real nunca completa, pero que los
@@ -40,7 +117,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     typeof message !== "string" ||
     (phone !== undefined && typeof phone !== "string")
   ) {
-    res.status(400).json({ error: "Faltan campos obligatorios" })
+    sendError(res, 400, "INVALID_REQUEST", "Faltan campos obligatorios")
     return
   }
 
@@ -59,7 +136,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   })
   const firstError = Object.values(errors)[0]
   if (firstError) {
-    res.status(400).json({ error: firstError, errors })
+    sendError(res, 400, "VALIDATION_ERROR", firstError, errors)
     return
   }
 
@@ -68,8 +145,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (!apiKey || !toEmail) {
     console.error("Faltan RESEND_API_KEY o CONTACT_TO_EMAIL en las variables de entorno")
-    res.status(500).json({ error: "El servidor no está configurado correctamente" })
+    sendError(res, 500, "SERVICE_MISCONFIGURED", "El servidor no está configurado correctamente")
     return
+  }
+
+  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY
+  if (turnstileSecret) {
+    const token = body["cf-turnstile-response"]
+    if (typeof token !== "string" || !token) {
+      sendError(res, 400, "BOT_CHECK_REQUIRED", "Completa la verificación antispam")
+      return
+    }
+
+    try {
+      if (!(await verifyTurnstile(token, turnstileSecret))) {
+        sendError(res, 400, "BOT_CHECK_FAILED", "No se pudo verificar la solicitud")
+        return
+      }
+    } catch {
+      sendError(res, 503, "BOT_CHECK_UNAVAILABLE", "La verificación no está disponible; inténtalo de nuevo")
+      return
+    }
   }
 
   try {
@@ -86,18 +182,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         subject: `Nuevo mensaje en Eden Psicología: ${cleanName}${cleanPhone ? ` - ${cleanPhone}` : ""}`,
         text: `Nombre: ${cleanName}\nEmail: ${cleanEmail}${cleanPhone ? `\nTeléfono: ${cleanPhone}` : ""}\n\nMensaje:\n${cleanMessage}`,
       }),
+      signal: AbortSignal.timeout(10_000),
     })
 
     if (!response.ok) {
       const errorBody = await response.text()
       console.error("Resend error:", response.status, errorBody)
-      res.status(502).json({ error: "No se pudo enviar el mensaje" })
+      sendError(res, 502, "EMAIL_PROVIDER_FAILED", "No se pudo enviar el mensaje")
       return
     }
 
     res.status(200).json({ ok: true })
   } catch (error) {
     console.error("Error enviando el mensaje de contacto:", error)
-    res.status(500).json({ error: "Error inesperado" })
+    sendError(res, 502, "EMAIL_PROVIDER_UNAVAILABLE", "No se pudo enviar el mensaje; inténtalo de nuevo")
   }
 }
