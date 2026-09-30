@@ -24,4 +24,13 @@ describe("WhatsAppButton", () => {
     expect(link).toHaveTextContent(PHONE)
     expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
   })
+
+  it("can render as a fixed circular shortcut with the same accessible WhatsApp link", () => {
+    render(<WhatsAppButton phone={PHONE} floating />)
+    const link = screen.getByRole("link", { name: `Escribir por WhatsApp al ${PHONE}` })
+
+    expect(link).toHaveAttribute("href", "https://wa.me/34692989129")
+    expect(link).toHaveClass("fixed", "right-4", "bottom-4", "h-14", "w-14", "rounded-full")
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+  })
 })

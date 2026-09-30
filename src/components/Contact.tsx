@@ -167,16 +167,16 @@ export default function Contact() {
           </div>
 
           <div className="grid gap-6 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Email</p>
               <a
                 href={`mailto:${siteInfo.email}`}
-                className="text-[var(--text-muted)] hover:text-[var(--accent)]"
+                className="block break-words text-[var(--text-muted)] hover:text-[var(--accent)]"
               >
                 {siteInfo.email}
               </a>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Modalidad</p>
               <p className="text-[var(--text-muted)]">Online y presencial — 60€ / 55 min</p>
             </div>

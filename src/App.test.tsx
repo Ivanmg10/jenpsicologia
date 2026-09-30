@@ -2,6 +2,7 @@ import { render } from "@testing-library/react"
 import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import App from "./App"
+import { siteInfo } from "./data/site"
 
 class NoopObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null
@@ -61,6 +62,18 @@ describe("App", () => {
     })
     expect(container.querySelectorAll("header")).toHaveLength(1)
     expect(container.querySelectorAll("footer")).toHaveLength(1)
+  })
+
+  it("adds a fixed WhatsApp shortcut without replacing the contact button", () => {
+    const { container } = render(<App />)
+    act(() => {
+      vi.runOnlyPendingTimers()
+    })
+
+    const digits = siteInfo.telefono.replace(/\D/g, "")
+    const links = container.querySelectorAll(`a[href="https://wa.me/${digits}"]`)
+    expect(links).toHaveLength(2)
+    expect(Array.from(links).filter((link) => link.classList.contains("fixed"))).toHaveLength(1)
   })
 
 })

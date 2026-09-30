@@ -1,5 +1,4 @@
 import { useEffect } from "react"
-import { Analytics } from "@vercel/analytics/react"
 import Contact from "./components/Contact"
 import Cuotas from "./components/Cuotas"
 import Enfoque from "./components/Enfoque"
@@ -10,6 +9,9 @@ import Navbar from "./components/Navbar"
 import Proceso from "./components/Proceso"
 import Reviews from "./components/Reviews"
 import ScrollVines from "./components/ScrollVines"
+import GoogleAnalyticsConsent from "./components/GoogleAnalyticsConsent"
+import WhatsAppButton from "./components/WhatsAppButton"
+import { siteInfo } from "./data/site"
 
 function App() {
   useEffect(() => {
@@ -44,7 +46,8 @@ function App() {
         </main>
       </div>
       <Footer />
-      <Analytics />
+      <WhatsAppButton phone={siteInfo.telefono} floating />
+      <GoogleAnalyticsConsent />
     </div>
   )
 }

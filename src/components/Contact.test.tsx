@@ -28,9 +28,12 @@ describe("Contact", () => {
 
   it("shows contact info fields", () => {
     render(<Contact />)
-    for (const emailLink of screen.getAllByRole("link", { name: siteInfo.email })) {
+    const emailLinks = screen.getAllByRole("link", { name: siteInfo.email })
+    for (const emailLink of emailLinks) {
       expect(emailLink).toHaveAttribute("href", `mailto:${siteInfo.email}`)
     }
+    expect(emailLinks[0]).toHaveClass("break-words")
+    expect(emailLinks[0].parentElement).toHaveClass("min-w-0")
     expect(screen.getByText(siteInfo.direccionPresencial)).toBeInTheDocument()
   })
 

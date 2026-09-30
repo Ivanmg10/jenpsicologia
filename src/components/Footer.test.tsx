@@ -19,4 +19,9 @@ describe("Footer", () => {
     expect(link).toHaveAttribute("target", "_blank")
     expect(link).toHaveAttribute("rel", "noreferrer")
   })
+
+  it("provides a control to reopen analytics preferences", () => {
+    render(<Footer />)
+    expect(screen.getByRole("button", { name: "Preferencias de analítica" })).toBeInTheDocument()
+  })
 })

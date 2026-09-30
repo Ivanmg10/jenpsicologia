@@ -1,4 +1,5 @@
 import { siteInfo } from "../data/site"
+import { OPEN_ANALYTICS_PREFERENCES_EVENT } from "../analytics/googleAnalytics"
 
 export default function Footer() {
   return (
@@ -8,14 +9,23 @@ export default function Footer() {
           © {new Date().getFullYear()} {siteInfo.brandName} — {siteInfo.fullName}. Colegiada{" "}
           {siteInfo.colegiado} ({siteInfo.colegio}).
         </p>
-        <a
-          href={siteInfo.doctoralia}
-          target="_blank"
-          rel="noreferrer"
-          className="hover:text-[var(--accent)]"
-        >
-          Doctoralia
-        </a>
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_ANALYTICS_PREFERENCES_EVENT))}
+            className="hover:text-[var(--accent)]"
+          >
+            Preferencias de analítica
+          </button>
+          <a
+            href={siteInfo.doctoralia}
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-[var(--accent)]"
+          >
+            Doctoralia
+          </a>
+        </div>
       </div>
     </footer>
   )
