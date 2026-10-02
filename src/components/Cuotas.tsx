@@ -1,4 +1,4 @@
-import { cuotas, cuotasIntro } from "../data/site"
+import { cuotas, cuotasIntro, siteInfo } from "../data/site"
 import Reveal from "./Reveal"
 
 function ModeIcon({ mode }: { mode: "online" | "presencial" }) {
@@ -52,7 +52,18 @@ export default function Cuotas() {
                 </span>
                 <span className="text-sm text-[var(--text-muted)]">/ {item.duration}</span>
               </p>
-              <p className="text-sm text-[var(--text-muted)]">{item.description}</p>
+              {item.mode === "presencial" ? (
+                <a
+                  href={siteInfo.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent)]"
+                >
+                  {item.description}
+                </a>
+              ) : (
+                <p className="text-sm text-[var(--text-muted)]">{item.description}</p>
+              )}
             </div>
           ))}
         </div>

@@ -32,15 +32,15 @@ export default function Faq() {
 
   return (
     <section id="faq">
-      <Reveal direction="right" className="mx-auto w-full max-w-3xl px-6 py-16">
-        <div className="mb-10 text-center">
-          <p className="mb-3 font-medium text-[var(--accent)]">Preguntas frecuentes</p>
+      <Reveal direction="right" className="mx-auto w-full max-w-3xl px-6 py-16 max-md:py-10">
+        <div className="mb-10 text-center max-md:mb-6">
+          <p className="mb-3 font-medium text-[var(--accent)] max-md:hidden">Preguntas frecuentes</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">
             ¿Tienes dudas?
           </h2>
         </div>
 
-        <div className="space-y-4">
+        <div className="max-md:divide-y max-md:divide-[var(--border)] max-md:rounded-[var(--radius-card)] max-md:border max-md:border-[var(--border)] max-md:bg-[var(--surface)] md:space-y-4">
           {faq.map((item, i) => {
             const isOpen = openIndexes.has(i)
             const panelId = `faq-panel-${i}`
@@ -48,8 +48,8 @@ export default function Faq() {
             return (
               <div
                 key={item.question}
-                className={`rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] transition-shadow duration-300 ${
-                  isOpen ? "shadow-sm" : ""
+                className={`transition-shadow duration-300 md:rounded-[var(--radius-card)] md:border md:border-[var(--border)] md:bg-[var(--surface)] ${
+                  isOpen ? "md:shadow-sm" : ""
                 }`}
               >
                 <button
@@ -57,7 +57,7 @@ export default function Faq() {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggle(i)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 p-6 text-left font-medium text-[var(--text)]"
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 p-6 text-left max-md:px-5 max-md:py-4 font-medium text-[var(--text)]"
                 >
                   {item.question}
                   <svg
@@ -79,11 +79,16 @@ export default function Faq() {
                 <div
                   id={panelId}
                   aria-hidden={!isOpen}
+                  inert={!isOpen}
                   className="grid transition-[grid-template-rows] duration-300 ease-in-out"
                   style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                 >
                   <div className="overflow-hidden">
-                    <div className="px-6 pb-6 text-sm text-[var(--text-muted)]">
+                    <div
+                      className={`px-6 pb-6 text-sm text-[var(--text-muted)] transition-[opacity,translate] duration-200 ease-out max-md:px-5 max-md:pb-4 ${
+                        isOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+                      }`}
+                    >
                       <p>{renderAnswer(item.answer, item.bold)}</p>
                       {item.schedule && (
                         <ul className="mt-3">

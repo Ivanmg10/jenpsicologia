@@ -12,8 +12,9 @@
       content="Psicóloga en Murcia y online. Terapia ACT para adultos y adolescentes: ansiedad, autoestima, duelo y más. Un espacio de escucha para ti. Reserva tu primera cita"
     />
     <link rel="canonical" href="https://edenpsicologia.com/" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/poppins-300-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="preload" href="/fonts/poppins-300-latin.woff2" as="font" type="font/woff2" media="(min-width: 768px)" crossorigin />
+    <link rel="preload" href="/fonts/poppins-400-latin.woff2" as="font" type="font/woff2" media="(max-width: 767.98px)" crossorigin />
     <link rel="preload" href="/fonts/lora-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
 
     <title>Eden Psicología | Jennifer Márquez García – Psicóloga en Murcia</title>
@@ -23,7 +24,7 @@
     <meta property="og:locale" content="es_ES" />
     <meta property="og:site_name" content="Eden Psicología" />
     <meta property="og:url" content="https://edenpsicologia.com/" />
-    <meta property="og:title" content="Eden Psicología | Jennifer Márquez García – Psicóloga en Murcia" />
+    <meta property="og:title" content="Eden Psicología | Psicóloga en Murcia" />
     <meta
       property="og:description"
       content="Psicóloga en Murcia, online y presencial. Terapia de Aceptación y Compromiso (ACT) para adultos y adolescentes — Jennifer Márquez García, colegiada MU05251."
@@ -41,43 +42,127 @@
     <meta name="twitter:image" content="https://edenpsicologia.com/og-image.jpg" />
 
     <!--
-      Datos estructurados (schema.org Psychologist). Mantener en sync a mano con
-      src/data/site.ts (horario, dirección, teléfono, email, colegiado, reseñas
-      de Doctoralia) si esos datos cambian — este bloque no se genera desde ahí.
+      Datos estructurados (schema.org MedicalBusiness + Person). Mantener en sync
+      a mano con src/data/site.ts (horario, dirección, mapa, teléfono, email,
+      colegiado) si esos datos cambian — este bloque no se genera desde ahí.
     -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Psychologist",
-        "@id": "https://edenpsicologia.com/#consulta",
-        "name": "Eden Psicología",
-        "alternateName": ["Eden Psicologia", "Eden Psicología Murcia"],
-        "image": "https://edenpsicologia.com/og-image.jpg",
-        "url": "https://edenpsicologia.com/",
-        "telephone": "+34 692 98 91 29",
-        "email": "jenmarquezpsicologia@gmail.com",
-        "founder": {
-          "@type": "Person",
-          "name": "Jennifer Márquez García",
-          "jobTitle": "Psicóloga Clínica",
-          "identifier": "Colegiada MU05251 — Colegio de Psicólogos de Murcia"
-        },
-        "description": "Psicóloga clínica especializada en Terapia de Aceptación y Compromiso (ACT), atención a adultos y adolescentes. Sesiones online y presenciales en Murcia.",
-        "priceRange": "60€",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Söma, Salud y Bienestar, Calle Dr. Alonso de Espejo, 10",
-          "addressLocality": "Murcia",
-          "postalCode": "30007",
-          "addressCountry": "ES"
-        },
-        "areaServed": "Murcia",
-        "sameAs": ["https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia"],
-        "openingHoursSpecification": [
-          { "@type": "OpeningHoursSpecification", "dayOfWeek": "Monday", "opens": "16:00", "closes": "20:00" },
-          { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday", "Wednesday", "Thursday"], "opens": "10:00", "closes": "13:00" },
-          { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday", "Wednesday", "Thursday"], "opens": "16:00", "closes": "20:00" },
-          { "@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "10:00", "closes": "13:00" }
+        "@graph": [
+          {
+            "@type": [
+              "MedicalBusiness",
+              "LocalBusiness"
+            ],
+            "@id": "https://edenpsicologia.com/#consulta",
+            "name": "Eden Psicología",
+            "description": "Consulta de psicología en Murcia y online. Terapia de Aceptación y Compromiso para adultos y adolescentes.",
+            "url": "https://edenpsicologia.com/",
+            "image": "https://edenpsicologia.com/og-image.jpg",
+            "priceRange": "60€",
+            "telephone": "+34692989129",
+            "email": "jenmarquezpsicologia@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Calle Dr. Alonso de Espejo, 10",
+              "addressLocality": "Murcia",
+              "addressRegion": "Región de Murcia",
+              "postalCode": "30007",
+              "addressCountry": "ES"
+            },
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": 37.996557178538126,
+              "longitude": -1.129221975212499
+            },
+            "hasMap": "https://www.google.com/maps?q=37.996557178538126,-1.129221975212499",
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": "Monday",
+                "opens": "16:00",
+                "closes": "20:00"
+              },
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": [
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday"
+                ],
+                "opens": "10:00",
+                "closes": "13:00"
+              },
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": [
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday"
+                ],
+                "opens": "16:00",
+                "closes": "20:00"
+              },
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": "Friday",
+                "opens": "10:00",
+                "closes": "13:00"
+              }
+            ],
+            "areaServed": [
+              {
+                "@type": "City",
+                "name": "Murcia"
+              },
+              {
+                "@type": "Country",
+                "name": "España"
+              }
+            ],
+            "availableService": [
+              {
+                "@type": "MedicalTherapy",
+                "name": "Terapia psicológica presencial"
+              },
+              {
+                "@type": "MedicalTherapy",
+                "name": "Terapia psicológica online"
+              }
+            ],
+            "employee": {
+              "@id": "https://edenpsicologia.com/#jennifer"
+            },
+            "sameAs": [
+              "https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia"
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://edenpsicologia.com/#jennifer",
+            "name": "Jennifer Márquez García",
+            "jobTitle": "Psicóloga",
+            "worksFor": {
+              "@id": "https://edenpsicologia.com/#consulta"
+            },
+            "identifier": {
+              "@type": "PropertyValue",
+              "name": "Número de colegiada (Colegio Oficial de la Psicología de la Región de Murcia)",
+              "value": "MU05251"
+            },
+            "knowsAbout": [
+              "Terapia de Aceptación y Compromiso",
+              "Psicología de adolescentes",
+              "Ansiedad",
+              "Dependencia emocional",
+              "Duelo"
+            ],
+            "sameAs": [
+              "https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia",
+              "https://es.linkedin.com/in/jenmarquez"
+            ]
+          }
         ]
       }
     </script>

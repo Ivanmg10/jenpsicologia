@@ -17,6 +17,7 @@ describe("Hero", () => {
     render(<Hero />)
     expect(screen.getByText(siteInfo.title)).toBeInTheDocument()
     expect(screen.getByText(bio.intro)).toBeInTheDocument()
+    expect(screen.getByText(bio.story)).toBeInTheDocument()
   })
 
   it("exposes the full tagline via aria-label even before typing finishes", () => {

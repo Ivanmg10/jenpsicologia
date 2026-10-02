@@ -23,4 +23,13 @@ describe("Proceso", () => {
     const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
     expect(titles).toEqual(proceso.map((item) => item.title))
   })
+
+  it("lets each description span the whole card width on mobile", () => {
+    render(<Proceso />)
+    // el colspan tiene que caer en el panel desplegable, que es el elemento que
+    // se coloca dentro de la card; en el <p> de dentro no posiciona nada y el
+    // texto se queda encajonado en la columna del número
+    const panel = screen.getByText(proceso[0].description).closest("[data-expanded]")
+    expect(panel).toHaveClass("col-span-2")
+  })
 })

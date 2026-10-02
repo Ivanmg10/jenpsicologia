@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
-import { doctoraliaStats, reviews, siteInfo } from "../data/site"
+import { doctoraliaStats, reviews } from "../data/site"
 import Reviews from "./Reviews"
 
 describe("Reviews", () => {
@@ -28,11 +28,9 @@ describe("Reviews", () => {
     expect(document.querySelector('[data-role="marquee-copy"]')).toHaveAttribute("aria-hidden", "true")
   })
 
-  it("links to the Doctoralia profile", () => {
+  it("does not add a separate link to all Doctoralia reviews", () => {
     render(<Reviews />)
-    const link = screen.getByRole("link", { name: "Ver todas las reseñas en Doctoralia" })
-    expect(link).toHaveAttribute("href", siteInfo.doctoralia)
-    expect(link).toHaveAttribute("target", "_blank")
+    expect(screen.queryByRole("link", { name: "Ver todas las reseñas en Doctoralia" })).not.toBeInTheDocument()
   })
 
   it("provides a keyboard-accessible control to pause and resume the moving reviews", async () => {
