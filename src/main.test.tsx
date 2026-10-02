@@ -26,6 +26,7 @@ describe("main.tsx entry point", () => {
     }
     window.history.replaceState(null, "", "/")
     window.history.scrollRestoration = "auto"
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true })
   })
 
   it("preserves a deep link and scrolls to its section after mounting", async () => {
@@ -48,14 +49,27 @@ describe("main.tsx entry point", () => {
     expect(window.location.hash).toBe("#contacto")
   })
 
-  it("leaves browser scroll restoration enabled", async () => {
+  it("starts at the top on load, ignoring the position the browser restored", async () => {
+    window.history.replaceState(null, "", "/")
+    // lo que el navegador restituye al recargar una página scrolleada
+    Object.defineProperty(window, "scrollY", { value: 4200, configurable: true })
+    const scrollToSpy = vi.spyOn(window, "scrollTo")
+
+    await act(async () => {
+      await import("./main")
+    })
+
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: "auto" })
+  })
+
+  it("turns off browser scroll restoration so a reload never lands mid-page", async () => {
     window.history.scrollRestoration = "auto"
 
     await act(async () => {
       await import("./main")
     })
 
-    expect(window.history.scrollRestoration).toBe("auto")
+    expect(window.history.scrollRestoration).toBe("manual")
   })
 
   it("mounts the app into #root", async () => {

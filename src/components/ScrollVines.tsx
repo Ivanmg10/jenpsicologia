@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react"
+import { type CSSProperties, useEffect, useState } from "react"
+import referenceLeftVine from "../assets/enredadera-referencia-izquierda.png"
+import referenceRightVine from "../assets/enredadera-referencia-derecha.png"
 import { useScrollProgress } from "../hooks/useScrollProgress"
 
 const WIDE_SCREEN_QUERY = "(min-width: 1700px)"
@@ -218,10 +220,11 @@ const RIGHT_BRANCHES = [
   makeBranch(RIGHT_STEM, 7, 34, 56, -6),
 ]
 
-/** Una florecita a lo largo del tallo (no solo al final): se apoya justo al
- * lado del punto donde termina un giro, con un pequeño desvío para no quedar
- * tapada por la línea del tallo. */
-function makeFlowerNode(stem: StemResult, turnIndex: number, xOffset: number, scale: number) {
+/** Un punto rojo a lo largo del tallo (no solo al final): se apoya justo al
+ *  lado del punto donde termina un giro, con un pequeño desvío para no quedar
+ *  tapado por la línea del tallo. Es un disco llano, como las bayas redondas de
+ *  la ilustración de referencia, no una flor de pétalos. */
+function makeBerryNode(stem: StemResult, turnIndex: number, xOffset: number, scale: number) {
   const b = stem.turnBoundaries[turnIndex]
   return {
     x: 50 + xOffset,
@@ -231,25 +234,27 @@ function makeFlowerNode(stem: StemResult, turnIndex: number, xOffset: number, sc
   }
 }
 
-const LEFT_FLOWERS = [
-  makeFlowerNode(LEFT_STEM, 3, 10, 0.75),
-  makeFlowerNode(LEFT_STEM, 7, -10, 0.85),
-  makeFlowerNode(LEFT_STEM, 10, 10, 0.75),
+const LEFT_BERRIES = [
+  makeBerryNode(LEFT_STEM, 3, 10, 0.75),
+  makeBerryNode(LEFT_STEM, 7, -10, 0.85),
+  makeBerryNode(LEFT_STEM, 10, 10, 0.75),
   // sube un poco respecto del final real del tallo: si quedara justo en el
-  // borde, el viewBox del SVG recortaría la mitad de los pétalos
+  // borde, el viewBox del SVG recortaría la mitad de la baya
   { x: 50, y: LEFT_STEM.allBoundaries.at(-1)!.y - 15, scale: 1.1, threshold: 1 },
 ]
 
-const RIGHT_FLOWERS = [
-  makeFlowerNode(RIGHT_STEM, 2, -10, 0.8),
-  makeFlowerNode(RIGHT_STEM, 6, 10, 0.75),
-  makeFlowerNode(RIGHT_STEM, 9, -10, 0.85),
+const RIGHT_BERRIES = [
+  makeBerryNode(RIGHT_STEM, 2, -10, 0.8),
+  makeBerryNode(RIGHT_STEM, 6, 10, 0.75),
+  makeBerryNode(RIGHT_STEM, 9, -10, 0.85),
   { x: 50, y: RIGHT_STEM.allBoundaries.at(-1)!.y - 15, scale: 1.1, threshold: 1 },
 ]
 
-/** Hoja alargada y puntiaguda (tipo rosal), con una vena central. */
-const LEAF_PATH = "M0,0 Q17,-19 36,0 Q17,11 0,0 Z"
-const LEAF_VEIN = "M2,-1.5 Q17,-6 33,-1.5"
+/** Hoja ancha y puntiaguda (almendrada), como las de la guirnalda de
+ *  referencia: 28 de largo por 22 de alto, con la vena central marcada en el
+ *  verde profundo. */
+const LEAF_PATH = "M0,0 C8,-11 20,-11 28,0 C20,11 8,11 0,0 Z"
+const LEAF_VEIN = "M3,0 Q15,-1.5 25,0"
 
 const LEFT_PATTERN = {
   viewBoxHeight: LEFT_STEM.allBoundaries.at(-1)!.y,
@@ -258,7 +263,7 @@ const LEFT_PATTERN = {
   leafArrangement: "paired" as const,
   leafScale: 1,
   branches: LEFT_BRANCHES,
-  flowers: LEFT_FLOWERS,
+  berries: LEFT_BERRIES,
 }
 
 const RIGHT_PATTERN = {
@@ -266,9 +271,9 @@ const RIGHT_PATTERN = {
   stemPath: RIGHT_STEM.path,
   nodes: leafNodesFromStem(RIGHT_STEM, 10),
   leafArrangement: "alternating" as const,
-  leafScale: 1.25,
+  leafScale: 1.1,
   branches: RIGHT_BRANCHES,
-  flowers: RIGHT_FLOWERS,
+  berries: RIGHT_BERRIES,
 }
 
 function Leaf({
@@ -302,11 +307,11 @@ function Leaf({
         <path
           d={LEAF_PATH}
           fill="var(--brand-green)"
-          stroke="var(--brand-green-hover)"
+          stroke="var(--brand-green-deep)"
           strokeWidth={1}
           strokeLinejoin="round"
         />
-        <path d={LEAF_VEIN} fill="none" stroke="var(--brand-green-hover)" strokeWidth={1} strokeLinecap="round" />
+        <path d={LEAF_VEIN} fill="none" stroke="var(--brand-green-deep)" strokeWidth={1} strokeLinecap="round" />
       </g>
     </g>
   )
@@ -342,47 +347,43 @@ function AlternatingLeaf({
   return <Leaf x={50} y={y} rotate={(toRight ? -22 : 202) + jitterRotate} grown={grown} scale={jitterScale} />
 }
 
-function Flower({
-  x,
-  y,
-  grown,
-  scale = 1,
-  stemX,
+/** Baya: un disco rojo llano, como las bayas redondas de la ilustración de
+ *  referencia (unos 12 puntos de ancho de enredadera, pegadas a la planta).
+ *  Se dibuja en HTML y no dentro del SVG a propósito: el viewBox del tallo se
+ *  estira en vertical (preserveAspectRatio="none"), así que un círculo SVG se
+ *  vería como un óvalo (medido: 29×54 px). Como div con `aspect-square` el
+ *  punto sale redondo a cualquier tamaño de ventana. */
+const BERRY_SIZE = "12%"
+
+function BerryLayer({
+  pattern,
+  progress,
 }: {
-  x: number
-  y: number
-  grown: boolean
-  scale?: number
-  stemX?: number
+  pattern: typeof LEFT_PATTERN | typeof RIGHT_PATTERN
+  progress: number
 }) {
-  const petals = [0, 72, 144, 216, 288]
   return (
-    <g
-      style={{
-        opacity: grown ? 1 : 0,
-        transform: grown ? `scale(${scale})` : `scale(${scale * 0.3})`,
-        transformOrigin: `${x}px ${y}px`,
-        transformBox: "fill-box",
-        transition: "opacity 650ms ease-out, transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1)",
-      }}
-    >
-      {stemX !== undefined && stemX !== x && (
-        <line x1={stemX} y1={y} x2={x} y2={y} stroke="var(--brand-green-hover)" strokeWidth={1.5} strokeLinecap="round" />
-      )}
-      {petals.map((angle) => {
-        const rad = (angle * Math.PI) / 180
+    <>
+      {pattern.berries.map((berry, i) => {
+        const grown = progress >= berry.threshold
         return (
-          <circle
-            key={angle}
-            cx={x + Math.cos(rad) * 7}
-            cy={y + Math.sin(rad) * 7}
-            r={6.5}
-            fill="var(--brand-red)"
+          <span
+            key={i}
+            data-role="berry"
+            className="absolute aspect-square rounded-full"
+            style={{
+              left: `${berry.x}%`,
+              top: `${(berry.y / pattern.viewBoxHeight) * 100}%`,
+              width: BERRY_SIZE,
+              backgroundColor: "var(--brand-red)",
+              opacity: grown ? 1 : 0,
+              transform: `translate(-50%, -50%) scale(${grown ? berry.scale : berry.scale * 0.3})`,
+              transition: "opacity 650ms ease-out, transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1)",
+            }}
           />
         )
       })}
-      <circle cx={x} cy={y} r={5} fill="var(--brand-red-hover)" />
-    </g>
+    </>
   )
 }
 
@@ -398,7 +399,7 @@ function BranchPath({ branch, progress }: { branch: Branch; progress: number }) 
       <path
         d={branch.path}
         fill="none"
-        stroke="var(--brand-green)"
+        stroke="var(--brand-green-deep)"
         strokeWidth={2.2}
         strokeLinecap="round"
         pathLength={1}
@@ -423,7 +424,7 @@ function Vine({ pattern, progress }: { pattern: typeof LEFT_PATTERN | typeof RIG
       <path
         d={pattern.stemPath}
         fill="none"
-        stroke="var(--brand-green-hover)"
+        stroke="var(--brand-green-deep)"
         strokeWidth={3.2}
         strokeLinecap="round"
         pathLength={1}
@@ -450,16 +451,6 @@ function Vine({ pattern, progress }: { pattern: typeof LEFT_PATTERN | typeof RIG
           />
         ),
       )}
-      {pattern.flowers.map((flower, i) => (
-        <Flower
-          key={i}
-          x={flower.x}
-          y={flower.y}
-          scale={flower.scale}
-          grown={progress >= flower.threshold}
-          stemX={50}
-        />
-      ))}
     </svg>
   )
 }
@@ -499,11 +490,54 @@ function VineCanvas({ progress }: { progress: number }) {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
       <div className="absolute top-0 left-0 h-full w-[18vw] max-w-[440px] min-w-32">
-        <Vine pattern={LEFT_PATTERN} progress={progress} />
+        <ReferenceVineLayer side="left" src={referenceLeftVine} progress={progress} />
+        <div className="absolute inset-0 opacity-10">
+          <Vine pattern={LEFT_PATTERN} progress={progress} />
+          <BerryLayer pattern={LEFT_PATTERN} progress={progress} />
+        </div>
       </div>
       <div className="absolute top-0 right-0 h-full w-[18vw] max-w-[440px] min-w-32">
-        <Vine pattern={RIGHT_PATTERN} progress={progress} />
+        <ReferenceVineLayer side="right" src={referenceRightVine} progress={progress} />
+        <div className="absolute inset-0 opacity-10">
+          <Vine pattern={RIGHT_PATTERN} progress={progress} />
+          <BerryLayer pattern={RIGHT_PATTERN} progress={progress} />
+        </div>
       </div>
     </div>
+  )
+}
+
+function ReferenceVineLayer({
+  side,
+  src,
+  progress,
+}: {
+  side: "left" | "right"
+  src: string
+  progress: number
+}) {
+  // La ilustración de referencia es un PNG, así que no se puede "dibujar"
+  // trazo a trazo como el SVG. Lo que sí se puede es revelarla con una
+  // máscara de borde degradado (--vine-front): el frente va subiendo con el
+  // scroll y la enredadera entra de forma continua, sin el corte seco que
+  // dejaba el clip-path. El degradado vive en index.css (.reference-vine).
+  const front = `${Math.round(progress * 1000) / 10}%`
+
+  return (
+    <div
+      data-role={`reference-vine-${side}`}
+      data-progress={progress}
+      data-front={front}
+      className="reference-vine absolute inset-0"
+      style={
+        {
+          "--vine-front": front,
+          backgroundImage: `url(${src})`,
+          backgroundPosition: "top center",
+          backgroundRepeat: "repeat-y",
+          backgroundSize: "100% 2200px",
+        } as CSSProperties
+      }
+    />
   )
 }

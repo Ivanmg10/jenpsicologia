@@ -9,6 +9,7 @@ export const siteInfo = {
   colegiado: "MU05251",
   colegio: "Colegio de Psicólogos de Murcia",
   direccionPresencial: "Söma, Salud y Bienestar — Calle Dr. Alonso de Espejo, 10, 30007 Murcia",
+  mapsUrl: "https://www.google.com/maps?q=37.996557178538126,-1.129221975212499",
 }
 
 export const horario = [
@@ -29,7 +30,10 @@ export const navLinks = [
 
 export const bio = {
   intro:
-    "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes. Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
+    "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes.",
+  // segunda parte de la presentación — en móvil se oculta para acortar el hero
+  story:
+    "Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
   closing:
     "Si tienes alguna duda, o estás interesado/a en empezar a trabajar conmigo, ¡no dudes en ponerte en contacto! Espero poder ayudar en todo lo necesario y acompañarte en este camino que deseas empezar.",
 }

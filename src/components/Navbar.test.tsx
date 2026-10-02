@@ -11,6 +11,18 @@ describe("Navbar", () => {
     expect(brand).toHaveAttribute("href", "#inicio")
   })
 
+  it("uses the rótulo image as the brand on mobile and desktop", () => {
+    render(<Navbar />)
+    const brand = screen.getByRole("link", { name: siteInfo.brandName })
+    const logos = brand.querySelectorAll("img")
+
+    expect(logos).toHaveLength(1)
+    expect(logos[0]).toHaveAttribute("alt", "")
+    // centrado en la barra: sin el desplazamiento de +1rem que lo colgaba
+    expect(logos[0]).toHaveClass("h-12", "md:h-14", "top-1/2", "-translate-y-1/2")
+    expect(logos[0].className).not.toMatch(/calc\(50%\s*\+/)
+  })
+
   it("renders every nav link with the correct href, twice (desktop + mobile menu)", () => {
     render(<Navbar />)
     for (const link of navLinks) {

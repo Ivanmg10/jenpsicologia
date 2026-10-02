@@ -68,8 +68,12 @@
   /* colores de marca — fijos, se usan en fondos sólidos (botones, badges) */
   --brand-red: #a42a2e;
   --brand-red-hover: #9e1528;
+  --brand-teal: #007c68;
+  --brand-teal-hover: #006b5a;
   --brand-green: #626b3b;
   --brand-green-hover: #5d653a;
+  /* verde profundo de la ilustración de enredaderas: venas y contornos */
+  --brand-green-deep: #4e5730;
 
   /* mismos colores de marca, pero pensados para usarse como texto/enlaces */
   --accent: #a42a2e;
@@ -94,6 +98,141 @@ html {
 
 section[id] {
   scroll-margin-top: var(--navbar-height, 4.5rem);
+}
+
+/* Modal de contacto en móvil: entra saliendo desde abajo y con escala, y sale al
+   revés. La transición vive en el estado cerrado (es el que se aplica al abrir y
+   también al cerrar) y el estado abierto solo cambia los valores; allow-discrete
+   en display y overlay es lo que mantiene el diálogo y su fondo en pantalla
+   durante el cierre, en lugar de desaparecer de golpe. */
+.contact-form-dialog {
+  scale: 0.92;
+  opacity: 0;
+  transform: translateY(1.25rem);
+  transition:
+    opacity 300ms ease,
+    scale 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    display 300ms ease allow-discrete,
+    overlay 300ms ease allow-discrete;
+}
+
+.contact-form-dialog[open] {
+  scale: 1;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@starting-style {
+  .contact-form-dialog:modal {
+    scale: 0.92;
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+.contact-form-dialog::backdrop {
+  background: transparent;
+  transition:
+    display 300ms ease allow-discrete,
+    overlay 300ms ease allow-discrete,
+    background-color 300ms ease;
+}
+
+.contact-form-dialog:modal::backdrop {
+  background: rgb(42 33 27 / 62%);
+}
+
+@starting-style {
+  .contact-form-dialog:modal::backdrop {
+    background: transparent;
+  }
+}
+
+@media (min-width: 768px) {
+  .contact-form-dialog[open] {
+    scale: 1;
+    opacity: 1;
+    transition: none;
+  }
+
+  .contact-form-dialog::backdrop {
+    background: transparent;
+  }
+}
+
+.para-mi-extra-tags {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-0.35rem);
+  transition:
+    max-height 280ms ease,
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.para-mi-extra-tags[data-expanded="true"] {
+  max-height: 32rem;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.para-mi-extra-tags > span {
+  opacity: 0;
+  transform: translateY(0.35rem);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.para-mi-extra-tags[data-expanded="true"] > span {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Enredaderas de referencia (PNG): el componente fija --vine-front con el
+   progreso del scroll y esta máscara revela la ilustración con un frente
+   degradado, de modo que la planta aparece de forma continua en vez de
+   cortarse de golpe.
+
+   El degradado va POR ENCIMA del frente (visible hasta front - feather y
+   apagándose justo en front). Si el plumón quedara por debajo, con
+   --vine-front: 0% se vería el tramo superior del arte — follaje en la parte
+   alta de la página —, que es justo lo que queremos evitar al abrir.
+
+   La capa que lleva esta máscara ocupa toda la página (ver ScrollVines), así
+   que los porcentajes son de la altura del documento. */
+.reference-vine {
+  --vine-feather: 6%;
+
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(var(--vine-front, 0%) - var(--vine-feather)),
+    #0000 var(--vine-front, 0%)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(var(--vine-front, 0%) - var(--vine-feather)),
+    #0000 var(--vine-front, 0%)
+  );
+}
+
+@media (min-width: 768px) {
+  .para-mi-extra-tags {
+    display: contents;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 :focus-visible {
@@ -129,9 +268,20 @@ body {
   }
 }
 
-.animate-marquee {
-  animation: marquee 100s linear infinite;
-  will-change: transform;
+/* en móvil las reseñas se deslizan con el dedo; el carrusel automático
+   solo corre desde md */
+@media (width >= 48rem) {
+  .animate-marquee {
+    animation: marquee 100s linear infinite;
+    will-change: transform;
+  }
+}
+
+/* Poppins 300 a 14–16 px se lee mal en pantallas pequeñas */
+@media (width < 48rem) {
+  body {
+    font-weight: 400;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,5 +301,11 @@ body {
 
   .marquee-toggle {
     display: none;
+  }
+
+  /* sin animación de revelado: la enredadera de referencia se ve entera */
+  .reference-vine {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ANALYTICS_CONSENT_STORAGE_KEY,
   disableGoogleAnalytics,
@@ -40,6 +40,25 @@ export default function GoogleAnalyticsConsent() {
     return () => window.removeEventListener(OPEN_ANALYTICS_PREFERENCES_EVENT, openPreferences)
   }, [])
 
+  // Publica el alto del aviso para que el botón flotante de WhatsApp se
+  // coloque encima en vez de quedar tapado (mismo patrón que --navbar-height).
+  const bannerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const banner = bannerRef.current
+    if (!banner) return
+
+    const root = document.documentElement
+    const updateOffset = () => root.style.setProperty("--consent-offset", `${banner.offsetHeight + 16}px`)
+
+    updateOffset()
+    const observer = new ResizeObserver(updateOffset)
+    observer.observe(banner)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty("--consent-offset")
+    }
+  }, [open])
+
   function selectChoice(nextChoice: Exclude<ConsentChoice, null>) {
     saveConsent(nextChoice)
     setChoice(nextChoice)
@@ -50,6 +69,7 @@ export default function GoogleAnalyticsConsent() {
 
   return (
     <div
+      ref={bannerRef}
       role="region"
       aria-label="Preferencias de analítica"
       className="fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl"

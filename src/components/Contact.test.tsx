@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import indexCss from "../index.css?raw"
 import { bio, horario, siteInfo } from "../data/site"
 import Contact from "./Contact"
 
@@ -17,6 +18,12 @@ describe("Contact", () => {
     expect(screen.getByText(bio.closing)).toBeInTheDocument()
     const link = screen.getByRole("link", { name: "Reservar cita en Doctoralia" })
     expect(link).toHaveAttribute("href", siteInfo.doctoralia)
+    expect(link).toHaveClass("bg-[var(--brand-teal)]", "text-white")
+    expect(screen.getByRole("button", { name: "Contáctame por correo" })).toHaveClass(
+      "bg-[var(--brand-red)]",
+      "text-white",
+      "md:hidden",
+    )
   })
 
   it("shows a WhatsApp link with the clinic phone next to the booking link", () => {
@@ -24,6 +31,61 @@ describe("Contact", () => {
     expect(
       screen.getByRole("link", { name: `Escribir por WhatsApp al ${siteInfo.telefono}` }),
     ).toHaveAttribute("href", "https://wa.me/34692989129")
+  })
+
+  it("opens the contact form from the mobile email button between Doctoralia and WhatsApp", async () => {
+    const user = userEvent.setup()
+    const originalMatchMedia = window.matchMedia
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn().mockReturnValue({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    })
+
+    try {
+      const { container } = render(<Contact />)
+      const dialog = container.querySelector("dialog")!
+      Object.defineProperty(dialog, "showModal", {
+        configurable: true,
+        value: vi.fn(function (this: HTMLDialogElement) {
+          this.setAttribute("open", "")
+        }),
+      })
+      Object.defineProperty(dialog, "close", {
+        configurable: true,
+        value: vi.fn(function (this: HTMLDialogElement) {
+          this.removeAttribute("open")
+          this.dispatchEvent(new Event("close"))
+        }),
+      })
+
+      const doctoralia = screen.getByRole("link", { name: "Reservar cita en Doctoralia" })
+      const emailButton = screen.getByRole("button", { name: "Contáctame por correo" })
+      const whatsapp = screen.getByRole("link", {
+        name: `Escribir por WhatsApp al ${siteInfo.telefono}`,
+      })
+      expect(doctoralia.compareDocumentPosition(emailButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(emailButton.compareDocumentPosition(whatsapp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(emailButton).toHaveClass("md:hidden")
+
+      await user.click(emailButton)
+
+      expect(dialog.showModal).toHaveBeenCalledOnce()
+      expect(screen.getByRole("dialog", { name: "Formulario de contacto" })).toBeInTheDocument()
+      expect(screen.getByLabelText("Email")).toBeInTheDocument()
+
+      await user.click(screen.getByRole("button", { name: "Cerrar formulario" }))
+      expect(dialog.close).toHaveBeenCalledOnce()
+    } finally {
+      if (originalMatchMedia) {
+        Object.defineProperty(window, "matchMedia", { configurable: true, value: originalMatchMedia })
+      } else {
+        Reflect.deleteProperty(window, "matchMedia")
+      }
+    }
   })
 
   it("shows contact info fields", () => {
@@ -34,7 +96,10 @@ describe("Contact", () => {
     }
     expect(emailLinks[0]).toHaveClass("break-words")
     expect(emailLinks[0].parentElement).toHaveClass("min-w-0")
-    expect(screen.getByText(siteInfo.direccionPresencial)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: siteInfo.direccionPresencial })).toHaveAttribute(
+      "href",
+      siteInfo.mapsUrl,
+    )
   })
 
   it("shows the real weekly schedule", () => {
@@ -50,6 +115,15 @@ describe("Contact", () => {
     expect(screen.getByLabelText("Email")).toBeRequired()
     expect(screen.getByLabelText("Mensaje")).toBeRequired()
     expect(screen.getByLabelText("Teléfono móvil")).not.toBeRequired()
+  })
+
+  it("keeps the send button green on mobile and switches it to red on desktop", () => {
+    render(<Contact />)
+    expect(screen.getByRole("button", { name: "Enviar mensaje" })).toHaveClass(
+      "bg-[var(--brand-green)]",
+      "md:bg-[var(--brand-red)]",
+      "md:hover:bg-[var(--brand-red-hover)]",
+    )
   })
 
   it("submits the form to /api/contact and shows a success message", async () => {
@@ -147,6 +221,23 @@ describe("Contact", () => {
 
     resolveFetch!({ ok: true } as Response)
     await waitFor(() => expect(screen.getByRole("button", { name: "Enviar mensaje" })).toBeEnabled())
+  })
+
+  it("animates the mobile dialog in and out instead of popping it", () => {
+    // jsdom no resuelve transiciones ni @starting-style, así que se comprueba el
+    // CSS: allow-discrete en display/overlay es lo que mantiene el diálogo y su
+    // fondo en pantalla durante el cierre, y el estado inicial es lo que hace que
+    // la apertura se vea (si no, el diálogo aparece ya en su sitio final).
+    const desdeDialogo = indexCss.slice(indexCss.indexOf(".contact-form-dialog {"))
+    const cerrado = desdeDialogo.slice(0, desdeDialogo.indexOf("}"))
+    expect(cerrado).toMatch(/transform:\s*translateY\(/)
+    expect(cerrado.match(/allow-discrete/g)).toHaveLength(2)
+
+    const abierto = desdeDialogo.slice(desdeDialogo.indexOf("[open]"))
+    expect(abierto.slice(0, abierto.indexOf("}"))).toMatch(/opacity:\s*1/)
+
+    const arranque = desdeDialogo.slice(desdeDialogo.indexOf("@starting-style"))
+    expect(arranque.slice(0, 200)).toMatch(/\.contact-form-dialog:modal[\s\S]*opacity:\s*0/)
   })
 
   describe("validation", () => {

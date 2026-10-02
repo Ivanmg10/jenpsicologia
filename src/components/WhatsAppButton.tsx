@@ -19,7 +19,7 @@ function WhatsAppIcon({ size = 20 }: { size?: number }) {
 
 export default function WhatsAppButton({ phone, className = "", floating = false }: WhatsAppButtonProps) {
   const layoutClass = floating
-    ? "fixed right-4 bottom-4 z-40 flex h-14 w-14 items-center justify-center rounded-full p-0 shadow-lg md:right-6 md:bottom-6"
+    ? "fixed right-4 bottom-[calc(var(--consent-offset,0px)+1rem)] z-40 flex h-16 w-16 items-center justify-center rounded-full p-0 shadow-lg md:right-6 lg:bottom-6"
     : "inline-flex w-fit items-center gap-2 rounded-full px-6 py-3"
 
   return (
@@ -29,7 +29,7 @@ export default function WhatsAppButton({ phone, className = "", floating = false
       rel="noreferrer"
       className={`${layoutClass} bg-[var(--brand-green)] font-medium text-white transition-colors hover:bg-[var(--brand-green-hover)] ${className}`}
     >
-      <WhatsAppIcon size={floating ? 24 : 20} />
+      <WhatsAppIcon size={floating ? 34 : 20} />
       <span className={floating ? "sr-only" : ""}>
         <span className="sr-only">Escribir por WhatsApp al</span> {phone}
       </span>

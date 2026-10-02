@@ -13,7 +13,7 @@ export default function Footer() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_ANALYTICS_PREFERENCES_EVENT))}
-            className="hover:text-[var(--accent)]"
+            className="hover:text-[var(--accent)] max-md:py-3"
           >
             Preferencias de analítica
           </button>
@@ -21,7 +21,7 @@ export default function Footer() {
             href={siteInfo.doctoralia}
             target="_blank"
             rel="noreferrer"
-            className="hover:text-[var(--accent)]"
+            className="hover:text-[var(--accent)] max-md:py-3"
           >
             Doctoralia
           </a>

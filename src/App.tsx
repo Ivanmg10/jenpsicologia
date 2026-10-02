@@ -15,9 +15,18 @@ import { siteInfo } from "./data/site"
 
 function App() {
   useEffect(() => {
-    if (!window.location.hash) return
+    const hash = window.location.hash
 
-    const id = decodeURIComponent(window.location.hash.slice(1))
+    // Al recargar, el navegador restituye la posición de scroll: si refrescabas
+    // en el final de la página, la página se abría abajo del todo. Sin enlace
+    // profundo (#seccion) siempre se entra por arriba; con hash manda la
+    // sección, que es lo que el usuario pidió.
+    if (!hash) {
+      window.scrollTo({ top: 0, behavior: "auto" })
+      return
+    }
+
+    const id = decodeURIComponent(hash.slice(1))
     const frame = window.requestAnimationFrame(() => {
       const target = document.getElementById(id)
       if (!target) return

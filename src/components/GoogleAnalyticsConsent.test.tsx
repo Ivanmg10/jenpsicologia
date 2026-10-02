@@ -53,6 +53,16 @@ describe("GoogleAnalyticsConsent", () => {
     expect(document.head.querySelector(SCRIPT_SELECTOR)).toBeNull()
   })
 
+  it("publishes its height while open so the floating WhatsApp button sits above it", async () => {
+    const user = userEvent.setup()
+    render(<GoogleAnalyticsConsent />)
+    expect(document.documentElement.style.getPropertyValue("--consent-offset")).toBe("16px")
+
+    await user.click(screen.getByRole("button", { name: "Rechazar analítica" }))
+
+    expect(document.documentElement.style.getPropertyValue("--consent-offset")).toBe("")
+  })
+
   it("lets the visitor reopen analytics preferences from the footer", async () => {
     const user = userEvent.setup()
     render(

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import rotulo from "../assets/eden-rotulo-transparente.png"
 import { navLinks, siteInfo } from "../data/site"
 
 export default function Navbar() {
@@ -36,13 +37,26 @@ export default function Navbar() {
       className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)]"
     >
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <a href="#inicio" className="font-serif text-xl text-[var(--text)]">
-          {siteInfo.brandName}
+        <a
+          href="#inicio"
+          aria-label={siteInfo.brandName}
+          className="relative z-10 flex h-8 w-[104px] items-center md:w-[120px]"
+        >
+          {/* El rótulo va centrado dentro de la barra, no colgando por debajo.
+              La caja del PNG es 900x419 (proporción 2,15), así que a 48px de
+              alto ocupa 104 y a 56px ocupa 120: de ahí los anchos del enlace. */}
+          <img
+            src={rotulo}
+            alt=""
+            width={900}
+            height={419}
+            className="absolute left-0 top-1/2 h-12 w-auto max-w-none -translate-y-1/2 object-contain object-left md:h-14"
+          />
         </a>
 
         <button
           type="button"
-          className="text-[var(--text)] md:hidden"
+          className="-m-2 p-2 text-[var(--text)] md:hidden"
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
