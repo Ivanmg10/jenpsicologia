@@ -5,13 +5,14 @@ import Enfoque from "./components/Enfoque"
 import Faq from "./components/Faq"
 import Footer from "./components/Footer"
 import Hero from "./components/Hero"
+import LegalPage from "./components/Legal"
 import Navbar from "./components/Navbar"
 import Proceso from "./components/Proceso"
 import Reviews from "./components/Reviews"
 import ScrollVines from "./components/ScrollVines"
 import GoogleAnalyticsConsent from "./components/GoogleAnalyticsConsent"
 import WhatsAppButton from "./components/WhatsAppButton"
-import { siteInfo } from "./data/site"
+import { isLegalPath, siteInfo } from "./data/site"
 
 function App() {
   useEffect(() => {
@@ -38,6 +39,17 @@ function App() {
 
     return () => window.cancelAnimationFrame(frame)
   }, [])
+
+  // Vercel reescribe cualquier ruta a index.html; las legales tienen su propia vista.
+  const path = window.location.pathname
+  if (isLegalPath(path)) {
+    return (
+      <>
+        <LegalPage path={path} />
+        <GoogleAnalyticsConsent />
+      </>
+    )
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

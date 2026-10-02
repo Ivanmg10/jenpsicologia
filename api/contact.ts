@@ -23,6 +23,9 @@ interface ContactApiError {
 
 const MAX_REQUEST_BYTES = 32 * 1024
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+// En producción el token debe venir de nuestro dominio: evita reutilizar tokens
+// resueltos en otra web con la misma site key. Previews y local usan otros hosts.
+const PRODUCTION_HOSTNAMES = ["edenpsicologia.com", "www.edenpsicologia.com"]
 
 function sendError(
   res: ApiResponse,
@@ -61,8 +64,10 @@ async function verifyTurnstile(token: string, secret: string) {
   })
   if (!response.ok) return false
 
-  const result = (await response.json()) as { success?: unknown }
-  return result.success === true
+  const result = (await response.json()) as { success?: unknown; hostname?: unknown }
+  if (result.success !== true) return false
+  if (process.env.VERCEL_ENV !== "production") return true
+  return typeof result.hostname === "string" && PRODUCTION_HOSTNAMES.includes(result.hostname)
 }
 
 // Quita saltos de línea y caracteres de control para evitar cualquier intento
@@ -179,7 +184,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         from: "Eden Psicología <contacto@edenpsicologia.com>",
         to: [toEmail],
         reply_to: cleanEmail,
-        subject: `Nuevo mensaje en Eden Psicología: ${cleanName}${cleanPhone ? ` - ${cleanPhone}` : ""}`,
+        // El teléfono va solo en el cuerpo: el asunto se ve en notificaciones y vistas previas.
+        subject: `Nuevo mensaje en Eden Psicología: ${cleanName}`,
         text: `Nombre: ${cleanName}\nEmail: ${cleanEmail}${cleanPhone ? `\nTeléfono: ${cleanPhone}` : ""}\n\nMensaje:\n${cleanMessage}`,
       }),
       signal: AbortSignal.timeout(10_000),

@@ -339,8 +339,11 @@ export default function Contact() {
                 Jennifer Márquez García usará tu nombre, email, teléfono opcional y mensaje para responder a
                 esta consulta. El formulario se aloja en Vercel y el email se entrega mediante Resend. Evita
                 incluir información clínica o de salud; la verificación antispam la presta Cloudflare Turnstile.
-                No es un canal de urgencias. Para consultas sobre tus datos: {" "}
-                <a href={`mailto:${siteInfo.email}`}>{siteInfo.email}</a>.
+                No es un canal de urgencias. Más información, incluidos tus derechos, en la{" "}
+                <a href="/privacidad" className="underline underline-offset-2">
+                  política de privacidad
+                </a>
+                .
               </p>
             </details>
 

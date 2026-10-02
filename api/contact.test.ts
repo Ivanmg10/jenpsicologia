@@ -289,7 +289,55 @@ describe("api/contact", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it("puts the name and phone in the subject", async () => {
+  it("rejects Turnstile tokens solved on another hostname in production", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret"
+    process.env.VERCEL_ENV = "production"
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, hostname: "evil.example" }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler({
+      method: "POST",
+      body: {
+        name: "Ana",
+        email: "ana@test.com",
+        message: "Hola, quería pedir cita",
+        "cf-turnstile-response": "foreign-token",
+      },
+    }, res)
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({ ok: false, error: { code: "BOT_CHECK_FAILED" } })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("accepts Turnstile tokens from the production domain in production", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "test-turnstile-secret"
+    process.env.VERCEL_ENV = "production"
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true, hostname: "edenpsicologia.com" }) })
+      .mockResolvedValueOnce({ ok: true })
+    vi.stubGlobal("fetch", fetchMock)
+
+    const res = mockRes()
+    await handler({
+      method: "POST",
+      body: {
+        name: "Ana",
+        email: "ana@test.com",
+        message: "Hola, quería pedir cita",
+        "cf-turnstile-response": "valid-token",
+      },
+    }, res)
+
+    expect(res.statusCode).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("keeps the phone out of the subject but in the body", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal("fetch", fetchMock)
 
@@ -303,10 +351,11 @@ describe("api/contact", () => {
     )
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
-    expect(body.subject).toBe("Nuevo mensaje en Eden Psicología: Ana - 600 123 456")
+    expect(body.subject).toBe("Nuevo mensaje en Eden Psicología: Ana")
+    expect(body.text).toContain("Teléfono: 600 123 456")
   })
 
-  it("leaves the phone out of the subject when it wasn't provided", async () => {
+  it("uses only the name in the subject when no phone was provided", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal("fetch", fetchMock)
 

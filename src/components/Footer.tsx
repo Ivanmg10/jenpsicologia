@@ -9,7 +9,13 @@ export default function Footer() {
           © {new Date().getFullYear()} {siteInfo.brandName} — {siteInfo.fullName}. Colegiada{" "}
           {siteInfo.colegiado} ({siteInfo.colegio}).
         </p>
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <a href="/aviso-legal" className="hover:text-[var(--accent)] max-md:py-3">
+            Aviso legal
+          </a>
+          <a href="/privacidad" className="hover:text-[var(--accent)] max-md:py-3">
+            Privacidad y cookies
+          </a>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_ANALYTICS_PREFERENCES_EVENT))}

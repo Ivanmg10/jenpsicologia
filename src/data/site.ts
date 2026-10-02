@@ -12,6 +12,23 @@ export const siteInfo = {
   mapsUrl: "https://www.google.com/maps?q=37.996557178538126,-1.129221975212499",
 }
 
+// Datos que exige el aviso legal (LSSI art. 10) y la política de privacidad.
+// TODO: rellenar antes de publicar: son datos personales que solo conoce la titular.
+export const legal = {
+  nif: "[NIF pendiente]",
+  titulacion: "[Titulación pendiente, p. ej. Grado en Psicología y Máster en Psicología General Sanitaria, expedidos en España]",
+  // Plazo en que se borran los mensajes de contacto que no acaban en consulta.
+  retencionContacto: "12 meses",
+  actualizado: "2 de octubre de 2026",
+}
+
+const LEGAL_PATHS = ["/aviso-legal", "/privacidad"] as const
+export type LegalPath = (typeof LEGAL_PATHS)[number]
+
+export function isLegalPath(path: string): path is LegalPath {
+  return (LEGAL_PATHS as readonly string[]).includes(path)
+}
+
 export const horario = [
   { dia: "Lunes", horas: "16:00 – 20:00" },
   { dia: "Martes, miércoles y jueves", horas: "10:00 – 13:00 y 16:00 – 20:00" },

@@ -24,4 +24,10 @@ describe("Footer", () => {
     render(<Footer />)
     expect(screen.getByRole("button", { name: "Preferencias de analítica" })).toBeInTheDocument()
   })
+
+  it("links to the aviso legal and the privacy policy", () => {
+    render(<Footer />)
+    expect(screen.getByRole("link", { name: "Aviso legal" })).toHaveAttribute("href", "/aviso-legal")
+    expect(screen.getByRole("link", { name: "Privacidad y cookies" })).toHaveAttribute("href", "/privacidad")
+  })
 })

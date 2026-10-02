@@ -78,7 +78,11 @@ export default function GoogleAnalyticsConsent() {
       <p className="mb-4 text-sm text-[var(--text-muted)]">
         Google Analytics ayuda a medir el uso de esta web. Solo cargaremos la etiqueta de Google si aceptas;
         Google puede recibir datos de navegación y utilizar cookies de analítica. Puedes cambiar tu elección
-        desde «Preferencias de analítica» en el pie. Consulta la{" "}
+        desde «Preferencias de analítica» en el pie. Más detalles en nuestra{" "}
+        <a href="/privacidad" className="underline underline-offset-2">
+          política de cookies
+        </a>{" "}
+        y en la{" "}
         <a
           href="https://policies.google.com/privacy?hl=es"
           target="_blank"
