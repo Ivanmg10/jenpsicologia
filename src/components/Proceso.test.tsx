@@ -24,12 +24,16 @@ describe("Proceso", () => {
     expect(titles).toEqual(proceso.map((item) => item.title))
   })
 
-  it("lets each description span the whole card width on mobile", () => {
+  it("aligns each description with its title, beside the timeline", () => {
     render(<Proceso />)
-    // el colspan tiene que caer en el panel desplegable, que es el elemento que
-    // se coloca dentro de la card; en el <p> de dentro no posiciona nada y el
-    // texto se queda encajonado en la columna del número
+    // la columna tiene que caer en el panel desplegable, que es el elemento que
+    // se coloca dentro del paso; en el <p> de dentro no posiciona nada
     const panel = screen.getByText(proceso[0].description).closest("[data-expanded]")
-    expect(panel).toHaveClass("col-span-2")
+    expect(panel).toHaveClass("col-start-2")
+  })
+
+  it("renders the phases as an ordered list", () => {
+    render(<Proceso />)
+    expect(screen.getAllByRole("listitem")).toHaveLength(proceso.length)
   })
 })

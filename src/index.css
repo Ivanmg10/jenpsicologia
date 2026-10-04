@@ -1,8 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Poppins", system-ui, sans-serif;
+  --font-sans: "Figtree", system-ui, sans-serif;
   --font-serif: "Lora", Georgia, serif;
+}
+
+@font-face {
+  font-family: "Figtree";
+  src: url("/fonts/figtree-latin-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
 }
 
 @font-face {
@@ -10,46 +18,6 @@
   src: url("/fonts/lora-latin-variable.woff2") format("woff2");
   font-style: normal;
   font-weight: 400 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Poppins";
-  src: url("/fonts/poppins-300-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Poppins";
-  src: url("/fonts/poppins-400-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Poppins";
-  src: url("/fonts/poppins-500-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Poppins";
-  src: url("/fonts/poppins-600-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Poppins";
-  src: url("/fonts/poppins-700-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
   font-display: swap;
 }
 
@@ -247,18 +215,6 @@ body {
   font-weight: 300;
 }
 
-.typing-cursor::after {
-  content: "|";
-  margin-left: 2px;
-  animation: blink 1s step-start infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -277,7 +233,7 @@ body {
   }
 }
 
-/* Poppins 300 a 14–16 px se lee mal en pantallas pequeñas */
+/* el peso 300 a 14–16 px se lee mal en pantallas pequeñas */
 @media (width < 48rem) {
   body {
     font-weight: 400;
@@ -291,7 +247,9 @@ body {
 
   * {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 
   .animate-marquee {

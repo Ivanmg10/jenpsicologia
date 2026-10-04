@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { doctoraliaStats, reviews } from "../data/site"
-import Reveal from "./Reveal"
 
 function ReviewCard({
   review,
@@ -13,7 +12,7 @@ function ReviewCard({
     <div
       onMouseEnter={() => onHoverChange(true)}
       onMouseLeave={() => onHoverChange(false)}
-      className="w-[300px] shrink-0 rounded-[var(--radius-card)] max-md:snap-start border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[320px]"
+      className="w-[300px] shrink-0 rounded-[var(--radius-card)] max-md:snap-start border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm sm:w-[320px]"
     >
       <div className="mb-3 text-lg text-[var(--brand-red)]" aria-hidden="true">
         ★★★★★
@@ -25,6 +24,9 @@ function ReviewCard({
   )
 }
 
+// La más reciente va destacada en grande; el resto sigue en el carrusel.
+const [featured, ...carousel] = reviews
+
 export default function Reviews() {
   const [hoverPaused, setHoverPaused] = useState(false)
   const [manualPaused, setManualPaused] = useState(false)
@@ -32,14 +34,25 @@ export default function Reviews() {
 
   return (
     <section id="reviews" className="bg-[var(--bg-alt)]">
-      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-14 text-center max-md:py-10">
-        <p className="mb-2 font-medium text-[var(--accent)] max-md:hidden">Reseñas</p>
+      <div className="mx-auto w-full max-w-6xl px-6 py-14 text-center max-md:py-10">
         <h2 className="mb-2 font-serif text-3xl text-[var(--text)] md:text-4xl">
           Lo que dicen mis pacientes
         </h2>
         <p className="mb-8 text-sm text-[var(--text-muted)] max-md:mb-5">
           {doctoraliaStats.count} reseñas · {doctoraliaStats.average.toFixed(1)} en Doctoralia
         </p>
+
+        <figure className="mx-auto mb-12 max-w-3xl max-md:mb-8">
+          <div className="mb-4 text-xl tracking-widest text-[var(--brand-red)]" aria-hidden="true">
+            ★★★★★
+          </div>
+          <blockquote className="font-serif text-2xl leading-snug text-[var(--text)] italic text-balance md:text-4xl">
+            «{featured.quote}»
+          </blockquote>
+          <figcaption className="mt-5 text-sm text-[var(--text-muted)]">
+            <span className="font-medium text-[var(--accent-2)]">{featured.author}</span> · {featured.date}
+          </figcaption>
+        </figure>
 
         <button
           type="button"
@@ -55,18 +68,18 @@ export default function Reviews() {
             className="animate-marquee flex w-max gap-6 max-md:gap-4"
             style={{ animationPlayState: paused ? "paused" : "running" }}
           >
-            {reviews.map((review, i) => (
+            {carousel.map((review, i) => (
               <ReviewCard key={`review-${i}`} review={review} onHoverChange={setHoverPaused} />
             ))}
             <div data-role="marquee-copy" aria-hidden="true" className="contents max-md:hidden">
-              {reviews.map((review, i) => (
+              {carousel.map((review, i) => (
                 <ReviewCard key={`copy-${i}`} review={review} onHoverChange={setHoverPaused} />
               ))}
             </div>
           </div>
         </div>
 
-      </Reveal>
+      </div>
     </section>
   )
 }

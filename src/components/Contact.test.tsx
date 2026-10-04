@@ -8,7 +8,7 @@ import Contact from "./Contact"
 describe("Contact", () => {
   // No usamos vi.unstubAllGlobals() en el afterEach: borraría también el mock
   // global de IntersectionObserver que setup.ts deja stubbeado para todo el
-  // archivo (Reveal lo necesita en cada sección).
+  // archivo (Reveal lo necesita en el hero).
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn())
   })
@@ -19,9 +19,10 @@ describe("Contact", () => {
     const link = screen.getByRole("link", { name: "Reservar cita en Doctoralia" })
     expect(link).toHaveAttribute("href", siteInfo.doctoralia)
     expect(link).toHaveClass("bg-[var(--brand-teal)]", "text-white")
+    // secundario: con borde, para no poner tres botones rellenos seguidos
     expect(screen.getByRole("button", { name: "Contáctame por correo" })).toHaveClass(
-      "bg-[var(--brand-red)]",
-      "text-white",
+      "border-[var(--brand-red)]",
+      "text-[var(--brand-red)]",
       "md:hidden",
     )
   })

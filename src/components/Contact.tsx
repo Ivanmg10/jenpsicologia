@@ -8,7 +8,6 @@ import {
 import { bio, horario, siteInfo } from "../data/site"
 import guirnalda from "../assets/enredadera-guirnalda-transparente.png"
 import WhatsAppButton from "./WhatsAppButton"
-import Reveal from "./Reveal"
 import TurnstileWidget from "./TurnstileWidget"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -178,8 +177,7 @@ export default function Contact() {
 
   return (
     <section id="contacto" className="bg-[var(--bg-alt)]">
-      <Reveal
-        direction="right"
+      <div
         className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 max-md:gap-8 max-md:py-10 md:grid-cols-2"
       >
         <div>
@@ -191,7 +189,6 @@ export default function Contact() {
             loading="lazy"
             className="mb-4 w-full md:hidden"
           />
-          <p className="mb-2 font-medium text-[var(--accent)] max-md:hidden">Contacto</p>
           <h2 className="mb-4 font-serif text-3xl text-[var(--text)] md:text-4xl">
             Escríbeme para agendar tu consulta
           </h2>
@@ -209,7 +206,7 @@ export default function Contact() {
             <button
               type="button"
               onClick={openContactDialog}
-              className="inline-flex w-fit items-center justify-center rounded-full bg-[var(--brand-red)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)] md:hidden"
+              className="inline-flex w-fit items-center justify-center rounded-full border border-[var(--brand-red)] px-6 py-3 font-medium text-[var(--brand-red)] transition-colors hover:bg-[var(--brand-red)] hover:text-white md:hidden"
             >
               Contáctame por correo
             </button>
@@ -395,7 +392,7 @@ export default function Contact() {
             )}
           </form>
         </dialog>
-      </Reveal>
+      </div>
     </section>
   )
 }
