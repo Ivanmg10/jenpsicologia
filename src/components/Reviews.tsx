@@ -24,6 +24,9 @@ function ReviewCard({
   )
 }
 
+// La más reciente va destacada en grande; el resto sigue en el carrusel.
+const [featured, ...carousel] = reviews
+
 export default function Reviews() {
   const [hoverPaused, setHoverPaused] = useState(false)
   const [manualPaused, setManualPaused] = useState(false)
@@ -39,6 +42,18 @@ export default function Reviews() {
           {doctoraliaStats.count} reseñas · {doctoraliaStats.average.toFixed(1)} en Doctoralia
         </p>
 
+        <figure className="mx-auto mb-12 max-w-3xl max-md:mb-8">
+          <div className="mb-4 text-xl tracking-widest text-[var(--brand-red)]" aria-hidden="true">
+            ★★★★★
+          </div>
+          <blockquote className="font-serif text-2xl leading-snug text-[var(--text)] italic text-balance md:text-4xl">
+            «{featured.quote}»
+          </blockquote>
+          <figcaption className="mt-5 text-sm text-[var(--text-muted)]">
+            <span className="font-medium text-[var(--accent-2)]">{featured.author}</span> · {featured.date}
+          </figcaption>
+        </figure>
+
         <button
           type="button"
           aria-pressed={manualPaused}
@@ -53,11 +68,11 @@ export default function Reviews() {
             className="animate-marquee flex w-max gap-6 max-md:gap-4"
             style={{ animationPlayState: paused ? "paused" : "running" }}
           >
-            {reviews.map((review, i) => (
+            {carousel.map((review, i) => (
               <ReviewCard key={`review-${i}`} review={review} onHoverChange={setHoverPaused} />
             ))}
             <div data-role="marquee-copy" aria-hidden="true" className="contents max-md:hidden">
-              {reviews.map((review, i) => (
+              {carousel.map((review, i) => (
                 <ReviewCard key={`copy-${i}`} review={review} onHoverChange={setHoverPaused} />
               ))}
             </div>
