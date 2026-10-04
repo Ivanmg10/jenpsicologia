@@ -69,7 +69,7 @@ export default function Proceso() {
             return (
               <li
                 key={item.title}
-                className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 pb-8 last:pb-0 md:block md:pb-0 md:text-center md:[&_h3_button]:justify-center max-md:[&:not(:last-child)]:after:absolute max-md:[&:not(:last-child)]:after:top-12 max-md:[&:not(:last-child)]:after:bottom-1 max-md:[&:not(:last-child)]:after:left-[1.375rem] max-md:[&:not(:last-child)]:after:w-0.5 max-md:[&:not(:last-child)]:after:bg-[var(--brand-green)]/40"
+                className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 pb-12 last:pb-0 md:block md:pb-0 md:text-center md:[&_h3_button]:justify-center"
               >
                 <div className="mx-auto mb-2 hidden w-fit md:block">
                   <GrowthStage stage={i} grown={inView} />
@@ -97,6 +97,23 @@ export default function Proceso() {
                     </svg>
                   )}
                 </div>
+                {!isLast && (
+                  <span aria-hidden="true" className="absolute top-12 bottom-1 left-[1.375rem] w-4 -translate-x-1/2 md:hidden">
+                    <svg viewBox="0 0 16 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                      <path
+                        d="M8,0 C3,25 13,50 8,75 S7,95 8,100"
+                        pathLength={1}
+                        fill="none"
+                        stroke="var(--brand-green)"
+                        strokeWidth={1.5}
+                        style={drawn(inView, i * STAGE_DELAY_MS + 400)}
+                      />
+                    </svg>
+                    <svg viewBox="0 0 24 24" className="absolute top-1/2 left-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 overflow-visible">
+                      <Leaf x={12} y={12} rotate={i % 2 ? 200 : -20} scale={0.5} grown={inView} delay={i * STAGE_DELAY_MS + 900} />
+                    </svg>
+                  </span>
+                )}
                 <Disclosure title={item.title} className="col-start-2 md:mx-auto md:max-w-xs">
                   {item.description}
                 </Disclosure>

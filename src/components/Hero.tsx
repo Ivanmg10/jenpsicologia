@@ -47,7 +47,7 @@ function HeroVine() {
       viewBox="0 0 40 200"
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-10 -left-10 hidden h-[75%] w-20 overflow-visible md:block"
+      className="pointer-events-none absolute -bottom-2 -left-4 h-[85%] w-12 overflow-visible md:bottom-10 md:-left-10 md:h-[75%] md:w-20"
     >
       <path
         d="M20,200 C4,175 36,150 20,125 S4,75 20,50 S30,20 22,10"

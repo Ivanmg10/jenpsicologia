@@ -25,7 +25,7 @@ export default function Footer() {
           </a>
         </div>
 
-        <nav aria-label="Secciones">
+        <nav aria-label="Secciones" className="max-md:hidden">
           <p className={columnTitle}>La consulta</p>
           <ul className="space-y-2 max-md:space-y-0">
             {sectionLinks.map((link) => (
@@ -38,7 +38,7 @@ export default function Footer() {
           </ul>
         </nav>
 
-        <div>
+        <div className="max-md:hidden">
           <p className={columnTitle}>Contacto</p>
           <ul className="space-y-2 max-md:space-y-0">
             <li>
