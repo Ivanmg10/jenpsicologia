@@ -12,21 +12,24 @@ export default function Proceso() {
           <p className="text-[var(--text-muted)] max-md:hidden">{procesoIntro}</p>
         </div>
 
-        <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-3 md:gap-8">
+        {/* Línea de tiempo: en móvil vertical y en escritorio horizontal. Cada
+            paso dibuja el tramo que lo une con el siguiente (::after), así el
+            último no necesita caso especial. */}
+        <ol className="mx-auto grid max-w-5xl md:grid-cols-3 md:gap-10">
           {proceso.map((item, i) => (
-            <div
+            <li
               key={item.title}
-              className="grid grid-cols-[auto_1fr] items-center gap-x-4 rounded-[var(--radius-card)] border border-[var(--border)] border-t-4 border-t-[var(--brand-red)] bg-[var(--surface)] p-5 shadow-sm md:flex md:flex-col md:items-stretch md:p-8"
+              className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 pb-8 last:pb-0 md:block md:pb-0 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:bg-[var(--border)] max-md:[&:not(:last-child)]:after:top-12 max-md:[&:not(:last-child)]:after:bottom-1 max-md:[&:not(:last-child)]:after:left-[1.375rem] max-md:[&:not(:last-child)]:after:w-0.5 md:[&:not(:last-child)]:after:top-[1.375rem] md:[&:not(:last-child)]:after:left-16 md:[&:not(:last-child)]:after:-right-8 md:[&:not(:last-child)]:after:h-0.5"
             >
-              <span className="flex h-11 w-11 md:mb-4 items-center justify-center rounded-full bg-[var(--brand-red)] font-serif text-lg font-semibold text-white">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-red)] font-serif text-lg font-semibold text-white ring-8 ring-[var(--bg)] md:mb-6">
                 {i + 1}
               </span>
-              <Disclosure title={item.title} className="col-span-2">
+              <Disclosure title={item.title} className="col-start-2 md:max-w-xs">
                 {item.description}
               </Disclosure>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )
