@@ -19,12 +19,12 @@ export default function Proceso() {
           {proceso.map((item, i) => (
             <li
               key={item.title}
-              className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 pb-8 last:pb-0 md:block md:pb-0 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:bg-[var(--border)] max-md:[&:not(:last-child)]:after:top-12 max-md:[&:not(:last-child)]:after:bottom-1 max-md:[&:not(:last-child)]:after:left-[1.375rem] max-md:[&:not(:last-child)]:after:w-0.5 md:[&:not(:last-child)]:after:top-[1.375rem] md:[&:not(:last-child)]:after:left-16 md:[&:not(:last-child)]:after:-right-8 md:[&:not(:last-child)]:after:h-0.5"
+              className="relative grid grid-cols-[auto_1fr] items-center gap-x-4 pb-8 last:pb-0 md:block md:pb-0 md:text-center md:[&_h3_button]:justify-center [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:bg-[var(--border)] max-md:[&:not(:last-child)]:after:top-12 max-md:[&:not(:last-child)]:after:bottom-1 max-md:[&:not(:last-child)]:after:left-[1.375rem] max-md:[&:not(:last-child)]:after:w-0.5 md:[&:not(:last-child)]:after:top-[1.375rem] md:[&:not(:last-child)]:after:left-[calc(50%+2.25rem)] md:[&:not(:last-child)]:after:-right-[calc(50%+0.25rem)] md:[&:not(:last-child)]:after:h-0.5"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-red)] font-serif text-lg font-semibold text-white ring-8 ring-[var(--bg)] md:mb-6">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-red)] font-serif text-lg font-semibold text-white ring-8 ring-[var(--bg)] md:mx-auto md:mb-6">
                 {i + 1}
               </span>
-              <Disclosure title={item.title} className="col-start-2 md:max-w-xs">
+              <Disclosure title={item.title} className="col-start-2 md:mx-auto md:max-w-xs">
                 {item.description}
               </Disclosure>
             </li>
