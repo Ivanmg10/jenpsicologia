@@ -1,7 +1,8 @@
 import jenniferPhoto from "../assets/jennifer-hero.jpg"
 import { bio, doctoraliaStats, highlights, siteInfo } from "../data/site"
 import { useEffect, useState } from "react"
-import { BrandLeaf, drawnStroke } from "./BrandLeaf"
+import { BrandLeaf } from "./BrandLeaf"
+import { drawnStroke } from "./leafShape"
 import Reveal from "./Reveal"
 
 const STEM_START_MS = 400

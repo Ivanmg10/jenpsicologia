@@ -1,12 +1,5 @@
 import { LEAF_PATH, LEAF_VEIN } from "./leafShape"
 
-/** Estilo para "dibujar" un trazo con pathLength={1}: va de oculto a completo. */
-export const drawnStroke = (grown: boolean, delay: number, duration = 700) => ({
-  strokeDasharray: 1,
-  strokeDashoffset: grown ? 0 : 1,
-  transition: `stroke-dashoffset ${duration}ms ease-out ${delay}ms`,
-})
-
 /** Hoja de marca que brota (escala + opacidad) a partir de `delay`. */
 export function BrandLeaf({
   x,

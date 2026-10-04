@@ -1,7 +1,8 @@
 import { proceso, procesoIntro } from "../data/site"
 import { useInView } from "../hooks/useInView"
 import Disclosure from "./Disclosure"
-import { BrandLeaf as Leaf, drawnStroke as drawn } from "./BrandLeaf"
+import { BrandLeaf as Leaf } from "./BrandLeaf"
+import { drawnStroke as drawn } from "./leafShape"
 
 // Cada fase "brota" un poco después de la anterior: es la única animación
 // de la sección y se dispara una sola vez al entrar en pantalla.
