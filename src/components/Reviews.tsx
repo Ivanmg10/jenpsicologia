@@ -13,7 +13,7 @@ function ReviewCard({
     <div
       onMouseEnter={() => onHoverChange(true)}
       onMouseLeave={() => onHoverChange(false)}
-      className="w-[300px] shrink-0 rounded-[var(--radius-card)] max-md:snap-start border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[320px]"
+      className="w-[300px] shrink-0 rounded-[var(--radius-card)] max-md:snap-start border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm sm:w-[320px]"
     >
       <div className="mb-3 text-lg text-[var(--brand-red)]" aria-hidden="true">
         ★★★★★
@@ -33,7 +33,6 @@ export default function Reviews() {
   return (
     <section id="reviews" className="bg-[var(--bg-alt)]">
       <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-14 text-center max-md:py-10">
-        <p className="mb-2 font-medium text-[var(--accent)] max-md:hidden">Reseñas</p>
         <h2 className="mb-2 font-serif text-3xl text-[var(--text)] md:text-4xl">
           Lo que dicen mis pacientes
         </h2>

@@ -191,7 +191,6 @@ export default function Contact() {
             loading="lazy"
             className="mb-4 w-full md:hidden"
           />
-          <p className="mb-2 font-medium text-[var(--accent)] max-md:hidden">Contacto</p>
           <h2 className="mb-4 font-serif text-3xl text-[var(--text)] md:text-4xl">
             Escríbeme para agendar tu consulta
           </h2>

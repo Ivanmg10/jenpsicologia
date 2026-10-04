@@ -34,7 +34,6 @@ export default function Faq() {
     <section id="faq">
       <Reveal direction="right" className="mx-auto w-full max-w-3xl px-6 py-16 max-md:py-10">
         <div className="mb-10 text-center max-md:mb-6">
-          <p className="mb-3 font-medium text-[var(--accent)] max-md:hidden">Preguntas frecuentes</p>
           <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">
             ¿Tienes dudas?
           </h2>

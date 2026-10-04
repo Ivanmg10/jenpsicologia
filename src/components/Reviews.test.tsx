@@ -12,9 +12,9 @@ describe("Reviews", () => {
     ).toBeInTheDocument()
   })
 
-  it("uses Spanish for the section label", () => {
+  it("uses Spanish for the section heading", () => {
     render(<Reviews />)
-    expect(screen.getByText("Reseñas")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Lo que dicen mis pacientes" })).toBeInTheDocument()
   })
 
   it("keeps the visual marquee copy hidden from assistive technology", () => {

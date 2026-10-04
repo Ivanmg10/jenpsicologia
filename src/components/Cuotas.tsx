@@ -23,7 +23,6 @@ export default function Cuotas() {
     <section id="cuotas">
       <Reveal direction="right" className="mx-auto w-full max-w-6xl px-6 py-16">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="mb-3 font-medium text-[var(--accent)]">Cuotas</p>
           <h2 className="mb-3 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Valor de las sesiones
           </h2>
@@ -34,7 +33,7 @@ export default function Cuotas() {
           {cuotas.map((item) => (
             <div
               key={item.title}
-              className={`flex flex-col rounded-[var(--radius-card)] border bg-[var(--surface)] p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+              className={`flex flex-col rounded-[var(--radius-card)] border bg-[var(--surface)] p-8 shadow-sm ${
                 item.highlighted
                   ? "border-2 border-[var(--brand-red)]"
                   : "border-[var(--border)]"
@@ -64,6 +63,18 @@ export default function Cuotas() {
               ) : (
                 <p className="text-sm text-[var(--text-muted)]">{item.description}</p>
               )}
+              <div className="mt-auto pt-6">
+                <a
+                  href="#contacto"
+                  className={`inline-block rounded-full px-6 py-3 font-medium transition-colors ${
+                    item.highlighted
+                      ? "bg-[var(--brand-red)] text-white hover:bg-[var(--brand-red-hover)]"
+                      : "border border-[var(--brand-red)] text-[var(--brand-red)] hover:bg-[var(--brand-red)] hover:text-white"
+                  }`}
+                >
+                  Reservar {item.title.toLowerCase()}
+                </a>
+              </div>
             </div>
           ))}
         </div>
