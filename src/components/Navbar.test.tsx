@@ -34,18 +34,23 @@ describe("Navbar", () => {
     }
   })
 
+  it("renders the contact link as the primary call to action", () => {
+    render(<Navbar />)
+    expect(screen.getByRole("link", { name: "Pedir cita" })).toHaveAttribute("href", "#contacto")
+  })
+
   it("toggles the mobile menu open and closed", async () => {
     const user = userEvent.setup()
     render(<Navbar />)
 
     // mobile menu links aren't in the accessibility tree twice until opened;
     // opening should reveal a second instance of each label
-    const initialInicioLinks = screen.getAllByRole("link", { name: "Inicio" })
+    const initialEnfoqueLinks = screen.getAllByRole("link", { name: "Enfoque" })
 
     await user.click(screen.getByRole("button", { name: "Abrir menú" }))
 
-    const afterOpenInicioLinks = screen.getAllByRole("link", { name: "Inicio" })
-    expect(afterOpenInicioLinks.length).toBeGreaterThan(initialInicioLinks.length)
+    const afterOpenEnfoqueLinks = screen.getAllByRole("link", { name: "Enfoque" })
+    expect(afterOpenEnfoqueLinks.length).toBeGreaterThan(initialEnfoqueLinks.length)
     expect(screen.getByRole("button", { name: "Cerrar menú" })).toHaveAttribute("aria-expanded", "true")
   })
 
@@ -54,12 +59,12 @@ describe("Navbar", () => {
     render(<Navbar />)
 
     await user.click(screen.getByRole("button", { name: "Abrir menú" }))
-    const contactoLinks = screen.getAllByRole("link", { name: "Contacto" })
+    const citaLinks = screen.getAllByRole("link", { name: "Pedir cita" })
     // the last one rendered is the mobile-menu one (conditionally rendered block)
-    await user.click(contactoLinks[contactoLinks.length - 1])
+    await user.click(citaLinks[citaLinks.length - 1])
 
-    const afterCloseInicioLinks = screen.getAllByRole("link", { name: "Inicio" })
-    expect(afterCloseInicioLinks).toHaveLength(1)
+    const afterCloseEnfoqueLinks = screen.getAllByRole("link", { name: "Enfoque" })
+    expect(afterCloseEnfoqueLinks).toHaveLength(1)
   })
 
   it("closes the mobile menu with Escape and keeps its state accessible", async () => {

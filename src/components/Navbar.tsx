@@ -2,8 +2,19 @@ import { useEffect, useRef, useState } from "react"
 import rotulo from "../assets/eden-rotulo-transparente.png"
 import { navLinks, siteInfo } from "../data/site"
 
+// El último enlace (#contacto) se pinta como botón: es la acción principal.
+const sectionLinks = navLinks.slice(0, -1)
+const ctaLink = navLinks[navLinks.length - 1]
+
+const linkUnderline =
+  "relative py-1 text-[var(--text)] transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-[var(--accent)] after:transition-transform hover:text-[var(--accent)] hover:after:scale-x-100 aria-[current]:text-[var(--accent)] aria-[current]:after:scale-x-100"
+
+const ctaClasses =
+  "rounded-full bg-[var(--brand-red)] px-5 py-2.5 font-medium text-white transition-colors hover:bg-[var(--brand-red-hover)]"
+
 export default function Navbar() {
   const [open, setOpen] = useState(false)
+  const [active, setActive] = useState("")
   const headerRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -17,6 +28,23 @@ export default function Navbar() {
     updateHeight()
     const observer = new ResizeObserver(updateHeight)
     observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
+
+  // Marca la sección que cruza la mitad de la pantalla.
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(`#${entry.target.id}`)
+        }
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    )
+    for (const link of navLinks) {
+      const section = document.getElementById(link.href.slice(1))
+      if (section) observer.observe(section)
+    }
     return () => observer.disconnect()
   }, [])
 
@@ -34,7 +62,7 @@ export default function Navbar() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--surface)]"
+      className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md"
     >
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <a
@@ -71,33 +99,52 @@ export default function Navbar() {
           </svg>
         </button>
 
-        <ul className="hidden items-center gap-8 text-sm font-medium text-[var(--text-muted)] md:flex">
-          {navLinks.map((link) => (
+        <ul className="hidden items-center gap-7 text-sm font-medium md:flex">
+          {sectionLinks.map((link) => (
             <li key={link.href}>
-              <a href={link.href} className="transition-colors hover:text-[var(--accent)]">
+              <a
+                href={link.href}
+                aria-current={active === link.href ? "location" : undefined}
+                className={linkUnderline}
+              >
                 {link.label}
               </a>
             </li>
           ))}
+          <li className="ml-2">
+            <a href={ctaLink.href} className={ctaClasses}>
+              {ctaLink.label}
+            </a>
+          </li>
         </ul>
       </nav>
 
       <ul
         id="mobile-navigation"
         hidden={!open}
-        className="flex flex-col gap-4 px-6 pb-6 text-[var(--text-muted)] md:hidden"
+        className="flex flex-col px-6 pb-6 font-medium text-[var(--text)] md:hidden"
       >
-        {navLinks.map((link) => (
-          <li key={link.href}>
+        {sectionLinks.map((link) => (
+          <li key={link.href} className="border-b border-[var(--border)]">
             <a
               href={link.href}
-              className="block hover:text-[var(--accent)]"
+              aria-current={active === link.href ? "location" : undefined}
+              className="block py-3 hover:text-[var(--accent)] aria-[current]:text-[var(--accent)]"
               onClick={() => setOpen(false)}
             >
               {link.label}
             </a>
           </li>
         ))}
+        <li className="pt-5">
+          <a
+            href={ctaLink.href}
+            className={`block text-center ${ctaClasses}`}
+            onClick={() => setOpen(false)}
+          >
+            {ctaLink.label}
+          </a>
+        </li>
       </ul>
     </header>
   )

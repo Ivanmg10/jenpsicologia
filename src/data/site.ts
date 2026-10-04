@@ -36,13 +36,12 @@ export const horario = [
 ]
 
 export const navLinks = [
-  { label: "Inicio", href: "#inicio" },
   { label: "Enfoque", href: "#enfoque" },
   { label: "Proceso", href: "#proceso" },
   { label: "Cuotas", href: "#cuotas" },
-  { label: "Reviews", href: "#reviews" },
+  { label: "Opiniones", href: "#reviews" },
   { label: "FAQ", href: "#faq" },
-  { label: "Contacto", href: "#contacto" },
+  { label: "Pedir cita", href: "#contacto" },
 ]
 
 export const bio = {
