@@ -1,12 +1,11 @@
 import { enfoque, enfoqueIntro } from "../data/site"
 import Disclosure from "./Disclosure"
 import ParaMi from "./ParaMi"
-import Reveal from "./Reveal"
 
 export default function Enfoque() {
   return (
     <section id="enfoque" className="bg-[var(--bg-alt)]">
-      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-10 md:py-16">
+      <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-16">
         <div className="mx-auto mb-6 max-w-2xl text-center md:mb-10">
           <h2 className="mb-3 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Formación y enfoque terapéutico
@@ -26,7 +25,7 @@ export default function Enfoque() {
         </div>
 
         <ParaMi />
-      </Reveal>
+      </div>
     </section>
   )
 }

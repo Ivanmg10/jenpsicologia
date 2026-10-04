@@ -1,5 +1,4 @@
 import { cuotas, cuotasIntro, siteInfo } from "../data/site"
-import Reveal from "./Reveal"
 
 function ModeIcon({ mode }: { mode: "online" | "presencial" }) {
   if (mode === "online") {
@@ -21,7 +20,7 @@ function ModeIcon({ mode }: { mode: "online" | "presencial" }) {
 export default function Cuotas() {
   return (
     <section id="cuotas">
-      <Reveal direction="right" className="mx-auto w-full max-w-6xl px-6 py-16">
+      <div className="mx-auto w-full max-w-6xl px-6 py-16">
         <div className="mx-auto mb-10 max-w-2xl text-center">
           <h2 className="mb-3 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
             Valor de las sesiones
@@ -78,7 +77,7 @@ export default function Cuotas() {
             </div>
           ))}
         </div>
-      </Reveal>
+      </div>
     </section>
   )
 }

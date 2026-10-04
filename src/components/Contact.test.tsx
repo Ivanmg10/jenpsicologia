@@ -8,7 +8,7 @@ import Contact from "./Contact"
 describe("Contact", () => {
   // No usamos vi.unstubAllGlobals() en el afterEach: borraría también el mock
   // global de IntersectionObserver que setup.ts deja stubbeado para todo el
-  // archivo (Reveal lo necesita en cada sección).
+  // archivo (Reveal lo necesita en el hero).
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn())
   })

@@ -8,7 +8,6 @@ import {
 import { bio, horario, siteInfo } from "../data/site"
 import guirnalda from "../assets/enredadera-guirnalda-transparente.png"
 import WhatsAppButton from "./WhatsAppButton"
-import Reveal from "./Reveal"
 import TurnstileWidget from "./TurnstileWidget"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -178,8 +177,7 @@ export default function Contact() {
 
   return (
     <section id="contacto" className="bg-[var(--bg-alt)]">
-      <Reveal
-        direction="right"
+      <div
         className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 max-md:gap-8 max-md:py-10 md:grid-cols-2"
       >
         <div>
@@ -394,7 +392,7 @@ export default function Contact() {
             )}
           </form>
         </dialog>
-      </Reveal>
+      </div>
     </section>
   )
 }

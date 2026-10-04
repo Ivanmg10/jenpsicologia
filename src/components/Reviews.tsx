@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { doctoraliaStats, reviews } from "../data/site"
-import Reveal from "./Reveal"
 
 function ReviewCard({
   review,
@@ -32,7 +31,7 @@ export default function Reviews() {
 
   return (
     <section id="reviews" className="bg-[var(--bg-alt)]">
-      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-14 text-center max-md:py-10">
+      <div className="mx-auto w-full max-w-6xl px-6 py-14 text-center max-md:py-10">
         <h2 className="mb-2 font-serif text-3xl text-[var(--text)] md:text-4xl">
           Lo que dicen mis pacientes
         </h2>
@@ -65,7 +64,7 @@ export default function Reviews() {
           </div>
         </div>
 
-      </Reveal>
+      </div>
     </section>
   )
 }
