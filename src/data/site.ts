@@ -90,12 +90,12 @@ export const enfoque = [
   {
     title: "Terapia de Aceptación y Compromiso",
     description:
-      "Sigo principalmente un enfoque desde la terapia de aceptación y compromiso, utilizando herramientas de todas las diferentes esferas de la psicología que más se adapten a la problemática y al propio cliente, ya que dos personas nunca serán iguales y sus procesos vitales tampoco. Es importante para mí que las personas que acudan a consulta se sientan escuchadas y seguras, que reconozcan que nunca hay procesos terapéuticos buenos o malos; simplemente diferentes.",
+      "Trabajo principalmente desde la terapia de aceptación y compromiso, combinando herramientas de otras corrientes según la problemática y la persona, porque no hay dos procesos vitales iguales. Me importa que quienes acuden a consulta se sientan escuchados y seguros, y que sepan que no hay procesos terapéuticos buenos o malos; simplemente diferentes.",
   },
   {
     title: "Especialización en adolescentes",
     description:
-      "Aunque trabajo de forma habitual con población adulta, también me he especializado tanto en mis estudios como en mi práctica clínica en los adolescentes, cuyo sufrimiento parece muchas veces olvidado o invalidado. Muchos jóvenes hoy en día sienten que no se les escucha y creo que es importante trabajar sus problemas con la misma relevancia con la que se trabaja los problemas en los que ya somos adultos.",
+      "Aunque trabajo sobre todo con adultos, también me he especializado en adolescentes, cuyo sufrimiento muchas veces se olvida o se invalida. Muchos jóvenes sienten que no se les escucha, y creo que sus problemas merecen la misma relevancia que los de un adulto.",
   },
 ]
 
@@ -105,17 +105,17 @@ export const proceso = [
   {
     title: "Evaluación",
     description:
-      "Las primeras sesiones se dedican a recabar la información más relevante sobre la persona y la naturaleza de los problemas que refiere. El desahogo emocional y la escucha activa son imprescindibles en este momento, al igual que esclarecer cuáles son los objetivos del cambio.",
+      "Las primeras sesiones sirven para conocer a la persona y la naturaleza de sus problemas. Es un momento de desahogo emocional y escucha activa, en el que también se definen los objetivos del cambio.",
   },
   {
     title: "Tratamiento",
     description:
-      "La mayor parte de las sesiones del proceso terapéutico están dedicadas a trabajar entre psicóloga y cliente cómo gestionar de una manera óptima los problemas que se encuentran. Entender cómo funciona el cliente y enseñar las técnicas necesarias para afrontar y/o solucionar el problema son las bases de este trabajo.",
+      "Es la parte central del proceso: psicóloga y cliente trabajan juntos para entender cómo funciona la persona y aprender las técnicas necesarias para afrontar o solucionar sus problemas.",
   },
   {
     title: "Seguimiento",
     description:
-      "Una vez tiene lugar la mejoría de los síntomas o un aumento de eficacia en la solución de problemas, es el momento de que el cliente empiece a funcionar por sí mismo. Las sesiones de seguimiento se mantienen cada vez más separadas en el tiempo, para seguir practicando las herramientas aprendidas pero teniendo una guía en la que apoyarse cuando se necesite.",
+      "Cuando los síntomas mejoran, llega el momento de que el cliente funcione por sí mismo. Las sesiones se van espaciando para seguir practicando lo aprendido, con una guía en la que apoyarse cuando haga falta.",
   },
 ]
 
