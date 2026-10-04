@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useState } from "react"
 import referenceLeftVine from "../assets/enredadera-referencia-izquierda.png"
 import referenceRightVine from "../assets/enredadera-referencia-derecha.png"
 import { useScrollProgress } from "../hooks/useScrollProgress"
+import { LEAF_PATH, LEAF_VEIN } from "./leafShape"
 
 const WIDE_SCREEN_QUERY = "(min-width: 1700px)"
 
@@ -253,8 +254,6 @@ const RIGHT_BERRIES = [
 /** Hoja ancha y puntiaguda (almendrada), como las de la guirnalda de
  *  referencia: 28 de largo por 22 de alto, con la vena central marcada en el
  *  verde profundo. */
-const LEAF_PATH = "M0,0 C8,-11 20,-11 28,0 C20,11 8,11 0,0 Z"
-const LEAF_VEIN = "M3,0 Q15,-1.5 25,0"
 
 const LEFT_PATTERN = {
   viewBoxHeight: LEFT_STEM.allBoundaries.at(-1)!.y,
