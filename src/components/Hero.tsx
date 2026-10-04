@@ -84,9 +84,6 @@ export default function Hero() {
             {siteInfo.tagline}
           </h1>
 
-          <p className="mb-1 text-sm font-semibold tracking-wide text-[var(--accent-2)] uppercase max-md:hidden">
-            Quién soy
-          </p>
           <p className="mb-6 max-w-lg text-[var(--text-muted)]">
             {bio.intro}
             <span className="hidden md:inline"> {bio.story}</span>

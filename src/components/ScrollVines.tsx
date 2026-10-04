@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useState } from "react"
 import referenceLeftVine from "../assets/enredadera-referencia-izquierda.png"
 import referenceRightVine from "../assets/enredadera-referencia-derecha.png"
 import { useScrollProgress } from "../hooks/useScrollProgress"
-import { LEAF_PATH, LEAF_VEIN } from "./leafShape"
+import { HEART_LEAF_PATH } from "./leafShape"
 
 const WIDE_SCREEN_QUERY = "(min-width: 1700px)"
 
@@ -303,14 +303,7 @@ function Leaf({
           transition: "opacity 650ms ease-out, transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1)",
         }}
       >
-        <path
-          d={LEAF_PATH}
-          fill="var(--brand-green)"
-          stroke="var(--brand-green-deep)"
-          strokeWidth={1}
-          strokeLinejoin="round"
-        />
-        <path d={LEAF_VEIN} fill="none" stroke="var(--brand-green-deep)" strokeWidth={1} strokeLinecap="round" />
+        <path d={HEART_LEAF_PATH} fill="var(--brand-green)" fillRule="evenodd" />
       </g>
     </g>
   )

@@ -3,6 +3,7 @@ import { act } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import indexCss from "../index.css?raw"
 import ScrollVines from "./ScrollVines"
+import { HEART_LEAF_PATH } from "./leafShape"
 
 function setScrollEnv({
   scrollHeight,
@@ -134,19 +135,18 @@ describe("ScrollVines", () => {
     }
   })
 
-  it("draws the leaves with the greens of the reference art", () => {
+  it("draws the leaves as the flat, cut-out heart leaf of the reference art", () => {
     setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 0 })
     const { container } = render(<ScrollVines />)
 
     const leaves = container.querySelectorAll('svg path[fill="var(--brand-green)"]')
     expect(leaves.length).toBeGreaterThan(0)
     for (const leaf of leaves) {
-      expect(leaf).toHaveAttribute("stroke", "var(--brand-green-deep)")
+      expect(leaf).toHaveAttribute("d", HEART_LEAF_PATH)
+      // calados como huecos reales y sin contorno, igual que la ilustración
+      expect(leaf).toHaveAttribute("fill-rule", "evenodd")
+      expect(leaf).not.toHaveAttribute("stroke")
     }
-    const veins = [...container.querySelectorAll('svg path[fill="none"]')].filter((path) =>
-      (path.getAttribute("d") ?? "").startsWith("M3,0"),
-    )
-    expect(veins).toHaveLength(leaves.length)
   })
 
   it("feathers the reference mask above the front, so an idle front hides the art", () => {
