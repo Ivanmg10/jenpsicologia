@@ -1,82 +1,47 @@
 import { proceso, procesoIntro } from "../data/site"
 import { useInView } from "../hooks/useInView"
 import Disclosure from "./Disclosure"
-import { BrandLeaf as Leaf } from "./BrandLeaf"
+import { Berry, BrandLeaf as Leaf, Tendril } from "./BrandLeaf"
 import { drawnStroke as drawn } from "./leafShape"
 
 // Cada fase "brota" un poco después de la anterior: es la única animación
 // de la sección y se dispara una sola vez al entrar en pantalla.
 const STAGE_DELAY_MS = 900
 
-/** Semilla, brote y planta con fruto: el proceso terapéutico como algo que crece. */
+/** Semilla, brote y planta con bayas: el proceso terapéutico como algo que
+ * crece, dibujado con las hojas, zarcillos y bayas de la ilustración de marca. */
 function GrowthStage({ stage, grown }: { stage: number; grown: boolean }) {
   const delay = stage * STAGE_DELAY_MS
-  const stem = "var(--brand-green-deep)"
+  const stem = { fill: "none", stroke: "var(--brand-green)", strokeWidth: 1.8, strokeLinecap: "round" as const }
 
   return (
-    <svg width="64" height="75" viewBox="0 0 48 56" aria-hidden="true" className="overflow-visible">
-      <path d="M10,52 Q24,49 38,52" fill="none" stroke="var(--border)" strokeWidth={2} strokeLinecap="round" />
+    <svg width="96" height="112" viewBox="0 0 48 56" aria-hidden="true" className="overflow-visible">
+      <path d="M12,52 Q24,50 36,52" fill="none" stroke="var(--border)" strokeWidth={1.5} strokeLinecap="round" />
       {stage === 0 && (
         <>
-          <ellipse
-            cx={24}
-            cy={48}
-            rx={5}
-            ry={3.5}
-            fill="var(--pill-terracotta)"
-            style={{ opacity: grown ? 1 : 0, transition: `opacity 500ms ease-out ${delay}ms` }}
-          />
-          <path
-            d="M24,45 C24,42 25,40 28,38"
-            pathLength={1}
-            fill="none"
-            stroke={stem}
-            strokeWidth={2}
-            strokeLinecap="round"
-            style={drawn(grown, delay + 300)}
-          />
+          <Berry cx={24} cy={47.5} r={4} grown={grown} delay={delay} />
+          <Tendril d="M24,43.5 C24,39 28,36 30,38.5 C31.5,40.5 28.5,41.5 28,40" grown={grown} delay={delay + 300} />
         </>
       )}
       {stage === 1 && (
         <>
-          <path
-            d="M24,52 C24,44 23,36 24,28"
-            pathLength={1}
-            fill="none"
-            stroke={stem}
-            strokeWidth={2}
-            strokeLinecap="round"
-            style={drawn(grown, delay)}
-          />
-          <Leaf x={24} y={31} rotate={-35} grown={grown} delay={delay + 500} />
-          <Leaf x={24} y={33} rotate={215} grown={grown} delay={delay + 600} />
+          <path d="M24,52 C24,45 21,38 25,30" pathLength={1} {...stem} style={drawn(grown, delay)} />
+          <Leaf x={24} y={41} rotate={200} scale={0.42} grown={grown} delay={delay + 400} />
+          <Leaf x={25} y={31} rotate={-55} scale={0.55} grown={grown} delay={delay + 600} />
+          <Tendril d="M25,30 C25,24 20,22 18.5,24.5 C17.5,26.5 20,27 20.5,25.5" grown={grown} delay={delay + 700} />
         </>
       )}
       {stage === 2 && (
         <>
-          <path
-            d="M24,52 C22,40 26,26 24,12"
-            pathLength={1}
-            fill="none"
-            stroke={stem}
-            strokeWidth={2}
-            strokeLinecap="round"
-            style={drawn(grown, delay)}
-          />
-          <Leaf x={24} y={40} rotate={-30} grown={grown} delay={delay + 400} />
-          <Leaf x={24} y={42} rotate={210} grown={grown} delay={delay + 500} />
-          <Leaf x={24} y={26} rotate={-38} grown={grown} delay={delay + 600} />
-          <Leaf x={24} y={28} rotate={218} grown={grown} delay={delay + 700} />
-          <circle
-            cx={24}
-            cy={10}
-            r={4.5}
-            fill="var(--brand-red)"
-            style={{
-              opacity: grown ? 1 : 0,
-              transition: `opacity 500ms ease-out ${delay + 900}ms`,
-            }}
-          />
+          <path d="M24,52 C19,42 29,30 24,14" pathLength={1} {...stem} style={drawn(grown, delay)} />
+          <Leaf x={22.5} y={44} rotate={160} scale={0.5} grown={grown} delay={delay + 300} />
+          <Leaf x={26.5} y={33} rotate={25} scale={0.55} grown={grown} delay={delay + 450} />
+          <Leaf x={24} y={20} rotate={-130} scale={0.55} grown={grown} delay={delay + 600} />
+          <Tendril d="M24,14 C25,8 31,7 32,10.5 C32.5,13 29.5,13 29.5,11.5" grown={grown} delay={delay + 700} />
+          <Tendril d="M25,38 C30,38 34,42 32,44.5 C30.5,46 29,44 30.5,43.5" grown={grown} delay={delay + 500} />
+          <Berry cx={36} cy={24} r={3.2} grown={grown} delay={delay + 800} />
+          <Berry cx={12} cy={32} r={3.8} grown={grown} delay={delay + 900} />
+          <Berry cx={37} cy={47} r={2.6} grown={grown} delay={delay + 1000} />
         </>
       )}
     </svg>
@@ -125,7 +90,7 @@ export default function Proceso() {
                         pathLength={1}
                         fill="none"
                         stroke="var(--brand-green)"
-                        strokeWidth={2}
+                        strokeWidth={1.5}
                         strokeLinecap="round"
                         style={drawn(inView, i * STAGE_DELAY_MS + 400)}
                       />
