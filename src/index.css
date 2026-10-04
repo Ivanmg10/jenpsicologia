@@ -247,18 +247,6 @@ body {
   font-weight: 300;
 }
 
-.typing-cursor::after {
-  content: "|";
-  margin-left: 2px;
-  animation: blink 1s step-start infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 @keyframes marquee {
   from {
     transform: translateX(0);

@@ -1,18 +1,9 @@
 import { render, screen } from "@testing-library/react"
-import { act } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { bio, highlights, siteInfo } from "../data/site"
 import Hero from "./Hero"
 
 describe("Hero", () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it("renders the professional title and bio intro", () => {
     render(<Hero />)
     expect(screen.getByText(siteInfo.title)).toBeInTheDocument()
@@ -20,22 +11,9 @@ describe("Hero", () => {
     expect(screen.getByText(bio.story)).toBeInTheDocument()
   })
 
-  it("exposes the full tagline via aria-label even before typing finishes", () => {
+  it("renders the tagline as the main heading", () => {
     render(<Hero />)
-    expect(screen.getByLabelText(siteInfo.tagline)).toBeInTheDocument()
-  })
-
-  it("types the tagline out over time", () => {
-    render(<Hero />)
-    const heading = screen.getByLabelText(siteInfo.tagline)
-
-    expect(heading.textContent).toBe("")
-
-    act(() => {
-      vi.advanceTimersByTime(35 * siteInfo.tagline.length)
-    })
-
-    expect(heading.textContent).toBe(siteInfo.tagline)
+    expect(screen.getByRole("heading", { level: 1, name: siteInfo.tagline })).toBeInTheDocument()
   })
 
   it("renders every trust highlight", () => {

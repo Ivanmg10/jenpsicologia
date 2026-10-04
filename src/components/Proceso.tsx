@@ -1,38 +1,11 @@
 import { proceso, procesoIntro } from "../data/site"
 import { useInView } from "../hooks/useInView"
 import Disclosure from "./Disclosure"
-import { LEAF_PATH, LEAF_VEIN } from "./leafShape"
+import { BrandLeaf as Leaf, drawnStroke as drawn } from "./BrandLeaf"
 
 // Cada fase "brota" un poco después de la anterior: es la única animación
 // de la sección y se dispara una sola vez al entrar en pantalla.
 const STAGE_DELAY_MS = 900
-
-const drawn = (grown: boolean, delay: number) => ({
-  strokeDasharray: 1,
-  strokeDashoffset: grown ? 0 : 1,
-  transition: `stroke-dashoffset 700ms ease-out ${delay}ms`,
-})
-
-function Leaf({ x, y, rotate, grown, delay }: { x: number; y: number; rotate: number; grown: boolean; delay: number }) {
-  // Igual que en ScrollVines: la posición va en el atributo SVG y el
-  // crecimiento en el transform CSS del <g> interior, para que no se pisen.
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(0.45)`}>
-      <g
-        style={{
-          opacity: grown ? 1 : 0,
-          transform: grown ? "scale(1)" : "scale(0.3)",
-          transformBox: "fill-box",
-          transformOrigin: "left center",
-          transition: `opacity 500ms ease-out ${delay}ms, transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1) ${delay}ms`,
-        }}
-      >
-        <path d={LEAF_PATH} fill="var(--brand-green)" stroke="var(--brand-green-deep)" strokeWidth={1.5} />
-        <path d={LEAF_VEIN} fill="none" stroke="var(--brand-green-deep)" strokeWidth={1.5} strokeLinecap="round" />
-      </g>
-    </g>
-  )
-}
 
 /** Semilla, brote y planta con fruto: el proceso terapéutico como algo que crece. */
 function GrowthStage({ stage, grown }: { stage: number; grown: boolean }) {
