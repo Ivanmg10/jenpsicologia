@@ -1,7 +1,7 @@
 export const siteInfo = {
   brandName: "Eden Psicología",
   fullName: "Jennifer Márquez García",
-  title: "Psicóloga Clínica",
+  title: "Psicóloga General Sanitaria",
   tagline: "Un espacio de escucha para tu bienestar emocional",
   email: "jenmarquezpsicologia@gmail.com",
   telefono: "+34 692 98 91 29",
@@ -13,13 +13,12 @@ export const siteInfo = {
 }
 
 // Datos que exige el aviso legal (LSSI art. 10) y la política de privacidad.
-// TODO: rellenar antes de publicar: son datos personales que solo conoce la titular.
 export const legal = {
-  nif: "[NIF pendiente]",
-  titulacion: "[Titulación pendiente, p. ej. Grado en Psicología y Máster en Psicología General Sanitaria, expedidos en España]",
+  nif: "32894584F",
+  titulacion: "Grado en Psicología y Máster en Psicología General Sanitaria",
   // Plazo en que se borran los mensajes de contacto que no acaban en consulta.
   retencionContacto: "12 meses",
-  actualizado: "2 de octubre de 2026",
+  actualizado: "4 de octubre de 2026",
 }
 
 const LEGAL_PATHS = ["/aviso-legal", "/privacidad"] as const
@@ -46,7 +45,7 @@ export const navLinks = [
 
 export const bio = {
   intro:
-    "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes.",
+    "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga general sanitaria y terapeuta tanto de adultos como de adolescentes.",
   // segunda parte de la presentación — en móvil se oculta para acortar el hero
   story:
     "Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
