@@ -73,7 +73,7 @@ Ver `.env.example` para la referencia de las variables necesarias.
 
 - El formulario valida y sanea los campos en el servidor, limita el cuerpo a 32 KiB, y mantiene un honeypot invisible (`company`). Si Turnstile está configurado, `/api/contact` valida el token server-side; si no, mantiene el comportamiento original.
 - Las credenciales `RESEND_API_KEY` y `TURNSTILE_SECRET_KEY` viven solo en variables server-side; solo `VITE_TURNSTILE_SITE_KEY` (pública) llega al navegador. `.env` está en `.gitignore`.
-- `vercel.json` agrega cabeceras de seguridad (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) a todas las respuestas.
+- `vercel.json` agrega cabeceras de seguridad (CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) a todas las respuestas; en `/panel` la CSP la pone el propio panel, que se sirve desde su despliegue en Vercel.
 - Turnstile reduce envíos automatizados, pero **no sustituye un límite de solicitudes**. En Vercel **Security → Firewall → Custom Rules**, configura una regla `Rate Limit` para `POST` y la ruta `/api/contact`, agrupada por IP (punto de partida: ventana fija de 10 solicitudes cada 10 minutos). Revísala por falsos positivos y publícala desde el panel; no usar contadores en memoria en funciones serverless.
 - El aviso junto al formulario explica finalidad, campos y proveedores técnicos, y recomienda no enviar datos clínicos. Antes de publicar, completa la política de privacidad con la base jurídica, el plazo de conservación y la información de transferencias aplicable.
 
