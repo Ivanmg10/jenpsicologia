@@ -42,7 +42,7 @@ function AvisoLegal() {
           </li>
           <li>
             Normas profesionales aplicables: Código Deontológico de la Psicología, disponible en{" "}
-            <a href="https://www.cop.es/codigo-deontologico" target="_blank" rel="noreferrer" className={link}>
+            <a href="https://www.cop.es/index.php?page=CodigoDeontologico" target="_blank" rel="noreferrer" className={link}>
               cop.es
             </a>
             , y la Ley 44/2003, de ordenación de las profesiones sanitarias.
@@ -74,6 +74,8 @@ function AvisoLegal() {
 }
 
 function Privacidad() {
+  // Turnstile solo protege el formulario si la web se construyó con su clave; si no, no se menciona.
+  const turnstileOn = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY)
   return (
     <>
       <Section title="Responsable del tratamiento">
@@ -92,11 +94,13 @@ function Privacidad() {
             primera cita. Base legal: aplicación de medidas precontractuales a petición tuya (art. 6.1.b RGPD).
             Te pedimos que no incluyas información clínica o de salud en el formulario.
           </li>
-          <li>
-            <strong className="font-semibold text-[var(--text)]">Protección antispam:</strong> Cloudflare
-            Turnstile analiza datos técnicos del navegador (como la dirección IP) para distinguir personas de
-            bots. Base legal: interés legítimo en proteger el formulario (art. 6.1.f RGPD).
-          </li>
+          {turnstileOn && (
+            <li>
+              <strong className="font-semibold text-[var(--text)]">Protección antispam:</strong> Cloudflare
+              Turnstile analiza datos técnicos del navegador (como la dirección IP) para distinguir personas de
+              bots. Base legal: interés legítimo en proteger el formulario (art. 6.1.f RGPD).
+            </li>
+          )}
           <li>
             <strong className="font-semibold text-[var(--text)]">Analítica:</strong> solo si la aceptas, Google
             Analytics recoge datos de navegación seudonimizados para medir el uso de la web. Base legal: tu
@@ -122,7 +126,7 @@ function Privacidad() {
           <li>Vercel Inc.: alojamiento de la web y del formulario.</li>
           <li>Resend: envío del email con tu mensaje.</li>
           <li>Google: buzón de correo y, si la aceptas, Google Analytics.</li>
-          <li>Cloudflare, Inc.: verificación antispam.</li>
+          {turnstileOn && <li>Cloudflare, Inc.: verificación antispam.</li>}
         </ul>
         <p>
           Algunos de ellos pueden tratar datos en Estados Unidos. Esas transferencias se amparan en el Marco de
