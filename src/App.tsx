@@ -12,7 +12,7 @@ import Reviews from "./components/Reviews"
 import ScrollVines from "./components/ScrollVines"
 import GoogleAnalyticsConsent from "./components/GoogleAnalyticsConsent"
 import WhatsAppButton from "./components/WhatsAppButton"
-import { isLegalPath, siteInfo } from "./data/site"
+import { legalPathOf, siteInfo } from "./data/site"
 
 function App() {
   useEffect(() => {
@@ -41,11 +41,11 @@ function App() {
   }, [])
 
   // Vercel reescribe cualquier ruta a index.html; las legales tienen su propia vista.
-  const path = window.location.pathname
-  if (isLegalPath(path)) {
+  const legalPath = legalPathOf(window.location.pathname)
+  if (legalPath) {
     return (
       <>
-        <LegalPage path={path} />
+        <LegalPage path={legalPath} />
         <GoogleAnalyticsConsent />
       </>
     )

@@ -18,14 +18,16 @@ export const legal = {
   titulacion: "Grado en Psicología y Máster en Psicología General Sanitaria",
   // Plazo en que se borran los mensajes de contacto que no acaban en consulta.
   retencionContacto: "12 meses",
-  actualizado: "4 de octubre de 2026",
+  actualizado: "29 de noviembre de 2026",
 }
 
 const LEGAL_PATHS = ["/aviso-legal", "/privacidad"] as const
 export type LegalPath = (typeof LEGAL_PATHS)[number]
 
-export function isLegalPath(path: string): path is LegalPath {
-  return (LEGAL_PATHS as readonly string[]).includes(path)
+/** La página legal de una ruta, con o sin barra final ("/privacidad/"), o null. */
+export function legalPathOf(path: string): LegalPath | null {
+  const bare = path.length > 1 ? path.replace(/\/+$/, "") : path
+  return (LEGAL_PATHS as readonly string[]).includes(bare) ? (bare as LegalPath) : null
 }
 
 export const horario = [

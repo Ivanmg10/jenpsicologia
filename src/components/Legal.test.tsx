@@ -1,14 +1,35 @@
 import { render, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
-import { isLegalPath, legal, siteInfo } from "../data/site"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { legal, legalPathOf, siteInfo } from "../data/site"
 import LegalPage from "./Legal"
 
 describe("LegalPage", () => {
-  it("recognises only the legal paths", () => {
-    expect(isLegalPath("/aviso-legal")).toBe(true)
-    expect(isLegalPath("/privacidad")).toBe(true)
-    expect(isLegalPath("/")).toBe(false)
-    expect(isLegalPath("/privacidad/x")).toBe(false)
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("recognises only the legal paths, with or without a trailing slash", () => {
+    expect(legalPathOf("/aviso-legal")).toBe("/aviso-legal")
+    expect(legalPathOf("/privacidad")).toBe("/privacidad")
+    expect(legalPathOf("/privacidad/")).toBe("/privacidad")
+    expect(legalPathOf("/aviso-legal/")).toBe("/aviso-legal")
+    expect(legalPathOf("/")).toBeNull()
+    expect(legalPathOf("/privacidad/x")).toBeNull()
+  })
+
+  it("links the code of ethics to the Consejo General de la Psicología", () => {
+    render(<LegalPage path="/aviso-legal" />)
+    expect(screen.getByRole("link", { name: "cop.es" })).toHaveAttribute("href", "https://www.cop.es/index.php?page=CodigoDeontologico")
+  })
+
+  it("mentions Cloudflare Turnstile only when the site is built with its key", () => {
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "")
+    const { unmount } = render(<LegalPage path="/privacidad" />)
+    expect(screen.queryByText(/Turnstile/)).toBeNull()
+    expect(screen.queryByText(/Cloudflare/)).toBeNull()
+    unmount()
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "public-site-key")
+    render(<LegalPage path="/privacidad" />)
+    expect(screen.getByText(/Turnstile analiza/)).toBeInTheDocument()
+    expect(screen.getByText("Cloudflare, Inc.: verificación antispam.")).toBeInTheDocument()
   })
 
   it("shows the LSSI identification data in the aviso legal", () => {
