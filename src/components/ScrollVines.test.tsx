@@ -34,12 +34,12 @@ function mockAnimationFrame() {
 function setWideViewport(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
-    value: vi.fn().mockReturnValue({
-      matches,
-      media: "(min-width: 1700px)",
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(min-width: 1700px)" ? matches : false,
+      media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }),
+    })),
   })
 }
 

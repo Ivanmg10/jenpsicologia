@@ -1,71 +1,64 @@
-import { useState } from "react"
 import { doctoraliaStats, reviews } from "../data/site"
+import { MOBILE_QUERY, useMediaQuery } from "../hooks/useMediaQuery"
+import { Stars } from "./Icons"
 import Reveal from "./Reveal"
 
-function ReviewCard({
-  review,
-  onHoverChange,
-}: {
-  review: (typeof reviews)[number]
-  onHoverChange: (hovered: boolean) => void
-}) {
-  return (
-    <div
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
-      className="w-[300px] shrink-0 rounded-[var(--radius-card)] max-md:snap-start border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[320px]"
-    >
-      <div className="mb-3 text-lg text-[var(--brand-red)]" aria-hidden="true">
-        ★★★★★
-      </div>
-      <p className="mb-4 line-clamp-6 text-sm text-[var(--text)] italic">"{review.quote}"</p>
-      <p className="text-sm font-medium text-[var(--accent-2)]">{review.author}</p>
-      <p className="text-xs text-[var(--text-muted)]">{review.date}</p>
-    </div>
-  )
-}
+const rating = doctoraliaStats.average.toFixed(1).replace(".", ",")
+const [featured, ...rest] = reviews
 
+// Todas las reseñas son de 5 estrellas: se dice una vez arriba, no en cada cita.
+// Una cita grande marca el tono y el resto se lee en columnas, quieta, sin
+// carrusel que obligue a perseguir el texto.
 export default function Reviews() {
-  const [hoverPaused, setHoverPaused] = useState(false)
-  const [manualPaused, setManualPaused] = useState(false)
-  const paused = hoverPaused || manualPaused
+  const mobile = useMediaQuery(MOBILE_QUERY)
 
   return (
     <section id="reviews" className="bg-[var(--bg-alt)]">
-      <Reveal direction="left" className="mx-auto w-full max-w-6xl px-6 py-14 text-center max-md:py-10">
-        <p className="mb-2 font-medium text-[var(--accent)] max-md:hidden">Reseñas</p>
-        <h2 className="mb-2 font-serif text-3xl text-[var(--text)] md:text-4xl">
-          Lo que dicen mis pacientes
-        </h2>
-        <p className="mb-8 text-sm text-[var(--text-muted)] max-md:mb-5">
-          {doctoraliaStats.count} reseñas · {doctoraliaStats.average.toFixed(1)} en Doctoralia
-        </p>
-
-        <button
-          type="button"
-          aria-pressed={manualPaused}
-          onClick={() => setManualPaused((value) => !value)}
-          className="marquee-toggle mb-4 rounded-full max-md:hidden border border-[var(--border)] px-4 py-2 text-sm text-[var(--text)] transition-colors hover:bg-[var(--surface)] focus-visible:outline-offset-4"
-        >
-          {manualPaused ? "Reanudar reseñas" : "Pausar reseñas"}
-        </button>
-
-        <div className="relative max-md:-mx-6 max-md:snap-x max-md:snap-mandatory max-md:scroll-px-6 max-md:overflow-x-auto max-md:px-6 max-md:pb-2 md:overflow-hidden md:[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-          <div
-            className="animate-marquee flex w-max gap-6 max-md:gap-4"
-            style={{ animationPlayState: paused ? "paused" : "running" }}
-          >
-            {reviews.map((review, i) => (
-              <ReviewCard key={`review-${i}`} review={review} onHoverChange={setHoverPaused} />
-            ))}
-            <div data-role="marquee-copy" aria-hidden="true" className="contents max-md:hidden">
-              {reviews.map((review, i) => (
-                <ReviewCard key={`copy-${i}`} review={review} onHoverChange={setHoverPaused} />
-              ))}
-            </div>
-          </div>
+      <Reveal className="mx-auto w-full max-w-6xl px-6 py-12 md:py-24">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 md:mb-14">
+          <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
+            Lo que dicen mis pacientes
+          </h2>
+          <p className="flex items-center gap-2.5 text-sm text-[var(--text-muted)]">
+            <Stars />
+            <span>
+              {doctoraliaStats.count} reseñas · {rating} en Doctoralia
+            </span>
+          </p>
         </div>
 
+        <figure className="mb-10 max-w-4xl md:mb-16">
+          <blockquote className="font-serif text-2xl leading-snug text-[var(--text)] md:text-[2.5rem] md:leading-[1.2]">
+            <p>«{featured.quote}»</p>
+          </blockquote>
+          <figcaption className="mt-4 text-sm md:mt-6">
+            <span className="font-medium text-[var(--accent-2)]">{featured.author}</span>
+            <span className="text-[var(--text-muted)]"> · {featured.date}</span>
+          </figcaption>
+        </figure>
+
+        <ul
+          tabIndex={mobile ? 0 : undefined}
+          aria-label={mobile ? "Más reseñas, desliza para verlas" : undefined}
+          className="max-md:-mx-6 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:scroll-px-6 max-md:gap-4 max-md:overflow-x-auto max-md:px-6 max-md:pb-3 md:columns-2 md:gap-12 lg:columns-3"
+        >
+          {rest.map((review) => (
+            <li
+              key={`${review.author}-${review.date}`}
+              className="max-md:w-[82%] max-md:shrink-0 max-md:snap-start max-md:rounded-[var(--radius-card)] max-md:bg-[var(--surface)] max-md:p-5 md:mb-10 md:break-inside-avoid md:border-t md:border-[var(--border-strong)]/40 md:pt-5"
+            >
+              <figure>
+                <blockquote className="font-serif text-[1.05rem] leading-relaxed text-[var(--text)] italic">
+                  <p>«{review.quote}»</p>
+                </blockquote>
+                <figcaption className="mt-3 text-sm">
+                  <span className="block font-medium text-[var(--accent-2)]">{review.author}</span>
+                  <span className="text-xs text-[var(--text-muted)]">{review.date}</span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
       </Reveal>
     </section>
   )

@@ -60,6 +60,9 @@
   --bg-alt: #ded4c6;
   --surface: #ffffff;
   --border: #dccbb4;
+  /* borde de controles y separadores que deben verse: 3,46:1 sobre --bg y
+     4,46:1 sobre blanco (WCAG 1.4.11 pide 3:1 en límites de campos) */
+  --border-strong: var(--placeholder-text);
   --text: #2a211b;
   --text-muted: #5b4b3d;
   --placeholder-bg: #d8c9b3;
@@ -94,6 +97,7 @@
 
 html {
   scroll-behavior: smooth;
+  accent-color: var(--brand-red);
 }
 
 section[id] {
@@ -161,40 +165,6 @@ section[id] {
   }
 }
 
-.para-mi-extra-tags {
-  display: flex;
-  flex: 0 0 100%;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateY(-0.35rem);
-  transition:
-    max-height 280ms ease,
-    opacity 180ms ease,
-    transform 180ms ease;
-}
-
-.para-mi-extra-tags[data-expanded="true"] {
-  max-height: 32rem;
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.para-mi-extra-tags > span {
-  opacity: 0;
-  transform: translateY(0.35rem);
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
-}
-
-.para-mi-extra-tags[data-expanded="true"] > span {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 /* Enredaderas de referencia (PNG): el componente fija --vine-front con el
    progreso del scroll y esta máscara revela la ilustración con un frente
    degradado, de modo que la planta aparece de forma continua en vez de
@@ -224,20 +194,63 @@ section[id] {
   );
 }
 
-@media (min-width: 768px) {
-  .para-mi-extra-tags {
-    display: contents;
-    max-height: none;
-    overflow: visible;
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
 :focus-visible {
   outline: 3px solid var(--accent-2);
   outline-offset: 3px;
+}
+
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  blockquote {
+    text-wrap: pretty;
+  }
+}
+
+/* Superficies del navegador con la paleta de la marca, no con el azul por defecto */
+::selection {
+  background: var(--brand-green-deep);
+  color: var(--dark-heading);
+}
+
+input,
+textarea {
+  caret-color: var(--brand-red);
+}
+
+/* Fases de la terapia: cada punto es una sesión en abstracto. Aparecen de
+   izquierda a derecha cuando la línea entra en pantalla; --i lo fija el
+   componente, así el ritmo (denso, regular, espaciado) se lee como uno solo. */
+.session-dot {
+  opacity: 0;
+  scale: 0.3;
+  transition:
+    opacity 400ms ease-out,
+    scale 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 55ms);
+}
+
+[data-inview="true"] .session-dot {
+  opacity: 1;
+  scale: 1;
 }
 
 body {
@@ -259,24 +272,6 @@ body {
   }
 }
 
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* en móvil las reseñas se deslizan con el dedo; el carrusel automático
-   solo corre desde md */
-@media (width >= 48rem) {
-  .animate-marquee {
-    animation: marquee 100s linear infinite;
-    will-change: transform;
-  }
-}
-
 /* Poppins 300 a 14–16 px se lee mal en pantallas pequeñas */
 @media (width < 48rem) {
   body {
@@ -294,13 +289,8 @@ body {
     transition-duration: 0.01ms !important;
   }
 
-  .animate-marquee {
-    animation: none !important;
-    will-change: auto;
-  }
-
-  .marquee-toggle {
-    display: none;
+  .session-dot {
+    transition-delay: 0s !important;
   }
 
   /* sin animación de revelado: la enredadera de referencia se ve entera */

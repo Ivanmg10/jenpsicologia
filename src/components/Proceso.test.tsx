@@ -9,27 +9,28 @@ describe("Proceso", () => {
     expect(screen.getByText(procesoIntro)).toBeInTheDocument()
   })
 
-  it("renders every phase with its title, description and step number", () => {
+  it("renders every phase with its title and description", () => {
     render(<Proceso />)
-    proceso.forEach((item, i) => {
+    for (const item of proceso) {
       expect(screen.getByText(item.title)).toBeInTheDocument()
       expect(screen.getByText(item.description)).toBeInTheDocument()
-      expect(screen.getByText(String(i + 1))).toBeInTheDocument()
-    })
+    }
   })
 
-  it("renders the phases in order (Evaluación, Tratamiento, Seguimiento)", () => {
+  it("renders the phases as an ordered list (Evaluación, Tratamiento, Seguimiento)", () => {
     render(<Proceso />)
+    const list = screen.getByRole("list")
+    expect(list.tagName).toBe("OL")
     const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
     expect(titles).toEqual(proceso.map((item) => item.title))
   })
 
-  it("lets each description span the whole card width on mobile", () => {
+  it("keeps the session rhythm illustration out of the accessibility tree", () => {
     render(<Proceso />)
-    // el colspan tiene que caer en el panel desplegable, que es el elemento que
-    // se coloca dentro de la card; en el <p> de dentro no posiciona nada y el
-    // texto se queda encajonado en la columna del número
-    const panel = screen.getByText(proceso[0].description).closest("[data-expanded]")
-    expect(panel).toHaveClass("col-span-2")
+    const dots = document.querySelectorAll(".session-dot")
+    expect(dots.length).toBeGreaterThan(proceso.length)
+    for (const dot of dots) {
+      expect(dot.closest("[aria-hidden='true']")).not.toBeNull()
+    }
   })
 })

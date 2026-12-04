@@ -56,13 +56,13 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="-m-2 p-2 text-[var(--text)] md:hidden"
+          className="-m-2 flex h-11 w-11 items-center justify-center text-[var(--text)] md:hidden"
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
           aria-controls="mobile-navigation"
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
             <path
               strokeLinecap="round"
               strokeWidth="2"
@@ -74,7 +74,7 @@ export default function Navbar() {
         <ul className="hidden items-center gap-8 text-sm font-medium text-[var(--text-muted)] md:flex">
           {navLinks.map((link) => (
             <li key={link.href}>
-              <a href={link.href} className="transition-colors hover:text-[var(--accent)]">
+              <a href={link.href} className="py-2 transition-colors hover:text-[var(--accent)]">
                 {link.label}
               </a>
             </li>
@@ -85,13 +85,13 @@ export default function Navbar() {
       <ul
         id="mobile-navigation"
         hidden={!open}
-        className="flex flex-col gap-4 px-6 pb-6 text-[var(--text-muted)] md:hidden"
+        className="flex flex-col px-6 pb-4 text-[var(--text-muted)] md:hidden"
       >
         {navLinks.map((link) => (
           <li key={link.href}>
             <a
               href={link.href}
-              className="block hover:text-[var(--accent)]"
+              className="flex min-h-11 items-center hover:text-[var(--accent)]"
               onClick={() => setOpen(false)}
             >
               {link.label}

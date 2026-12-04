@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { cuotas, cuotasIntro } from "../data/site"
+import { cuotas, cuotasIntro, siteInfo } from "../data/site"
 import Cuotas from "./Cuotas"
 
 describe("Cuotas", () => {
@@ -9,16 +9,21 @@ describe("Cuotas", () => {
     expect(screen.getByText(cuotasIntro)).toBeInTheDocument()
   })
 
-  it("renders every plan with its own title, price and duration", () => {
+  it("states the shared price once and lists every modality", () => {
     render(<Cuotas />)
+    const [first] = cuotas
+    // el precio se pinta con espacio fino; el normalizador lo lee como espacio
+    expect(screen.getAllByText(first.price)).toHaveLength(1)
+    expect(screen.getByText(`/ ${first.duration} por sesión`)).toBeInTheDocument()
     for (const item of cuotas) {
-      const title = screen.getByText(item.title)
-      // the h3 title's nearest ancestor div is the card itself
-      const card = title.closest("div")!
-      const scoped = within(card)
-      expect(scoped.getByText(item.price)).toBeInTheDocument()
-      expect(scoped.getByText(`/ ${item.duration}`)).toBeInTheDocument()
-      expect(scoped.getByText(item.description)).toBeInTheDocument()
+      expect(screen.getByRole("heading", { level: 3, name: item.title })).toBeInTheDocument()
+      expect(screen.getByText(item.description)).toBeInTheDocument()
     }
+  })
+
+  it("links the in-person address to the map", () => {
+    render(<Cuotas />)
+    const presencial = cuotas.find((item) => item.mode === "presencial")!
+    expect(screen.getByRole("link", { name: presencial.description })).toHaveAttribute("href", siteInfo.mapsUrl)
   })
 })

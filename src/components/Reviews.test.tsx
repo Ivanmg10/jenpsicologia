@@ -1,67 +1,34 @@
 import { render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 import { doctoraliaStats, reviews } from "../data/site"
 import Reviews from "./Reviews"
 
+const rating = doctoraliaStats.average.toFixed(1).replace(".", ",")
+
 describe("Reviews", () => {
-  it("shows the Doctoralia stats", () => {
+  it("shows the Doctoralia stats once, with a Spanish decimal comma", () => {
     render(<Reviews />)
-    expect(
-      screen.getByText(`${doctoraliaStats.count} reseñas · ${doctoraliaStats.average.toFixed(1)} en Doctoralia`),
-    ).toBeInTheDocument()
+    expect(screen.getByText(`${doctoraliaStats.count} reseñas · ${rating} en Doctoralia`)).toBeInTheDocument()
   })
 
-  it("uses Spanish for the section label", () => {
-    render(<Reviews />)
-    expect(screen.getByText("Reseñas")).toBeInTheDocument()
-  })
-
-  it("keeps the visual marquee copy hidden from assistive technology", () => {
+  it("renders every review exactly once, the first one as the featured quote", () => {
     render(<Reviews />)
     for (const review of reviews) {
-      const authorLabels = screen.getAllByText(review.author)
-      expect(authorLabels).toHaveLength(2)
-      expect(authorLabels[0].closest("[aria-hidden='true']")).toBeNull()
-      expect(authorLabels[1].closest("[aria-hidden='true']")).not.toBeNull()
+      expect(screen.getAllByText(`«${review.quote}»`)).toHaveLength(1)
+      expect(screen.getAllByText(review.author)).toHaveLength(1)
     }
-    expect(document.querySelector('[data-role="marquee-copy"]')).toHaveAttribute("aria-hidden", "true")
+    const featured = screen.getByText(`«${reviews[0].quote}»`).closest("figure")!
+    expect(featured.closest("li")).toBeNull()
+  })
+
+  it("does not move on its own (no marquee, no pause control needed)", () => {
+    render(<Reviews />)
+    expect(document.querySelector(".animate-marquee")).toBeNull()
+    expect(screen.queryByRole("button")).not.toBeInTheDocument()
   })
 
   it("does not add a separate link to all Doctoralia reviews", () => {
     render(<Reviews />)
     expect(screen.queryByRole("link", { name: "Ver todas las reseñas en Doctoralia" })).not.toBeInTheDocument()
-  })
-
-  it("provides a keyboard-accessible control to pause and resume the moving reviews", async () => {
-    const user = userEvent.setup()
-    render(<Reviews />)
-    const track = document.querySelector(".animate-marquee") as HTMLElement
-    const button = screen.getByRole("button", { name: "Pausar reseñas" })
-
-    await user.click(button)
-    expect(button).toHaveAttribute("aria-pressed", "true")
-    expect(track.style.animationPlayState).toBe("paused")
-
-    await user.click(screen.getByRole("button", { name: "Reanudar reseñas" }))
-    expect(screen.getByRole("button", { name: "Pausar reseñas" })).toHaveAttribute("aria-pressed", "false")
-    expect(track.style.animationPlayState).toBe("running")
-  })
-
-  it("pauses the marquee only while a specific card is hovered", async () => {
-    const user = userEvent.setup()
-    render(<Reviews />)
-
-    const track = document.querySelector(".animate-marquee") as HTMLElement
-    expect(track.style.animationPlayState).toBe("running")
-
-    const [firstAuthorLabel] = screen.getAllByText(reviews[0].author)
-    const card = firstAuthorLabel.closest("div")!
-
-    await user.hover(card)
-    expect(track.style.animationPlayState).toBe("paused")
-
-    await user.unhover(card)
-    expect(track.style.animationPlayState).toBe("running")
   })
 })

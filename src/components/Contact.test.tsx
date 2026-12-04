@@ -94,7 +94,7 @@ describe("Contact", () => {
     for (const emailLink of emailLinks) {
       expect(emailLink).toHaveAttribute("href", `mailto:${siteInfo.email}`)
     }
-    expect(emailLinks[0]).toHaveClass("break-words")
+    expect(emailLinks[0]).toHaveClass("[overflow-wrap:anywhere]")
     expect(emailLinks[0].parentElement).toHaveClass("min-w-0")
     expect(screen.getByRole("link", { name: siteInfo.direccionPresencial })).toHaveAttribute(
       "href",

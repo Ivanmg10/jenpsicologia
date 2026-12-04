@@ -1,6 +1,7 @@
-import { type CSSProperties, useEffect, useState } from "react"
+import type { CSSProperties } from "react"
 import referenceLeftVine from "../assets/enredadera-referencia-izquierda.png"
 import referenceRightVine from "../assets/enredadera-referencia-derecha.png"
+import { REDUCED_MOTION_QUERY, useMediaQuery } from "../hooks/useMediaQuery"
 import { useScrollProgress } from "../hooks/useScrollProgress"
 
 const WIDE_SCREEN_QUERY = "(min-width: 1700px)"
@@ -464,21 +465,13 @@ function Vine({ pattern, progress }: { pattern: typeof LEFT_PATTERN | typeof RIG
  * demasiado angosto y las ramas/flores pierden la proporción con la que
  * fueron ajustadas, así que se ocultan por completo hasta ese ancho. */
 export default function ScrollVines() {
-  const [isWideScreen, setIsWideScreen] = useState(
-    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE_SCREEN_QUERY).matches,
-  )
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return
-    const wideScreenQuery = window.matchMedia(WIDE_SCREEN_QUERY)
-    const updateWideScreen = (event: MediaQueryListEvent) => setIsWideScreen(event.matches)
-    wideScreenQuery.addEventListener("change", updateWideScreen)
-    return () => wideScreenQuery.removeEventListener("change", updateWideScreen)
-  }, [])
+  const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY)
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
 
   if (!isWideScreen) return null
 
-  return <GrowingVines />
+  // Con movimiento reducido la planta se muestra entera y no se escucha el scroll.
+  return reducedMotion ? <VineCanvas progress={1} /> : <GrowingVines />
 }
 
 function GrowingVines() {

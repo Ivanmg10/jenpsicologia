@@ -8,7 +8,7 @@ export const siteInfo = {
   doctoralia: "https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia",
   colegiado: "MU05251",
   colegio: "Colegio de Psicólogos de Murcia",
-  direccionPresencial: "Söma, Salud y Bienestar — Calle Dr. Alonso de Espejo, 10, 30007 Murcia",
+  direccionPresencial: "Söma, Salud y Bienestar (Calle Dr. Alonso de Espejo, 10, 30007 Murcia)",
   mapsUrl: "https://www.google.com/maps?q=37.996557178538126,-1.129221975212499",
 }
 
@@ -40,15 +40,15 @@ export const navLinks = [
   { label: "Enfoque", href: "#enfoque" },
   { label: "Proceso", href: "#proceso" },
   { label: "Cuotas", href: "#cuotas" },
-  { label: "Reviews", href: "#reviews" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Reseñas", href: "#reviews" },
+  { label: "Preguntas", href: "#faq" },
   { label: "Contacto", href: "#contacto" },
 ]
 
 export const bio = {
   intro:
     "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga clínica y terapeuta tanto de adultos como de adolescentes.",
-  // segunda parte de la presentación — en móvil se oculta para acortar el hero
+  // segunda parte de la presentación: en móvil se oculta para acortar el hero
   story:
     "Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
   closing:
@@ -121,7 +121,7 @@ export const proceso = [
 ]
 
 // Reseñas extraídas del perfil de Doctoralia (18 reseñas, 5.0 de media).
-// OJO: se sacaron automáticamente de la página pública — conviene revisarlas
+// OJO: se sacaron automáticamente de la página pública; conviene revisarlas
 // contra https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia
 // antes de publicar, por si algún nombre o texto no quedó exacto.
 export const doctoraliaStats = { count: 18, average: 5 }
@@ -223,7 +223,7 @@ export const cuotas = [
   {
     mode: "online" as const,
     title: "Sesión online",
-    price: "60€",
+    price: "60 €",
     duration: "55 min",
     description: "Por videollamada, con la misma calidad y confidencialidad que en consulta presencial.",
     highlighted: true,
@@ -231,7 +231,7 @@ export const cuotas = [
   {
     mode: "presencial" as const,
     title: "Sesión presencial",
-    price: "60€",
+    price: "60 €",
     duration: "55 min",
     description: `En ${siteInfo.direccionPresencial}.`,
     highlighted: false,
