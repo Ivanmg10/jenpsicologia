@@ -17,7 +17,7 @@ function SessionPrice({ price, duration, shared = false }: { price: string; dura
 export default function Cuotas() {
   return (
     <section id="cuotas">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-4 px-6 py-12 md:py-20 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-7">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-4 px-6 py-12 md:py-20 xl:grid-cols-[max-content_minmax(0,1fr)] xl:gap-12">
         <div>
           <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">Valor de las sesiones</h2>
           <p className="mt-4 max-w-md text-[var(--text-muted)]">{cuotasIntro}</p>
