@@ -16,25 +16,63 @@ describe("Contact", () => {
   it("renders the closing bio text and the Doctoralia booking link", () => {
     render(<Contact />)
     expect(screen.getByText(bio.closing)).toBeInTheDocument()
-    const link = screen.getByRole("link", { name: "Reservar cita en Doctoralia" })
+    const link = screen.getByRole("link", { name: "Reservar cita en Doctoralia doctoralia.es" })
     expect(link).toHaveAttribute("href", siteInfo.doctoralia)
-    expect(link).toHaveClass("bg-[var(--brand-teal)]", "text-white")
-    // secundario: con borde, para no poner tres botones rellenos seguidos
-    expect(screen.getByRole("button", { name: "Contáctame por correo" })).toHaveClass(
-      "border-[var(--brand-red)]",
-      "text-[var(--brand-red)]",
-      "md:hidden",
-    )
+    expect(link).toHaveAttribute("target", "_blank")
   })
 
   it("shows a WhatsApp link with the clinic phone next to the booking link", () => {
     render(<Contact />)
-    expect(
-      screen.getByRole("link", { name: `Escribir por WhatsApp al ${siteInfo.telefono}` }),
-    ).toHaveAttribute("href", "https://wa.me/34692989129")
+    const link = screen.getByRole("link", { name: `WhatsApp ${siteInfo.telefono}` })
+    expect(link).toHaveAttribute("href", "https://wa.me/34692989129")
+    expect(link).toHaveAttribute("target", "_blank")
   })
 
-  it("opens the contact form from the mobile email button between Doctoralia and WhatsApp", async () => {
+  it.each([
+    ["Copiar teléfono", siteInfo.telefono, "Teléfono copiado"],
+    ["Copiar email", siteInfo.email, "Email copiado"],
+  ])("copies and announces the result from %s", async (label, value, announcement) => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined)
+    try {
+      render(<Contact />)
+      const button = screen.getByRole("button", { name: label })
+      expect(button.closest("a")).toBeNull()
+      await user.click(button)
+      expect(writeText).toHaveBeenCalledWith(value)
+      expect(await screen.findByText(announcement)).toHaveAttribute("aria-live", "polite")
+    } finally {
+      writeText.mockRestore()
+    }
+  })
+
+  it("falls back to copying the selected text and announces a failed copy", async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error())
+    const originalExecCommand = Object.getOwnPropertyDescriptor(document, "execCommand")
+    let selectedText: string | undefined
+    const execCommand = vi.fn(() => {
+      const buffer = document.activeElement as HTMLTextAreaElement
+      selectedText = buffer.value.slice(buffer.selectionStart, buffer.selectionEnd)
+      return false
+    })
+    Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand })
+    try {
+      render(<Contact />)
+      const button = screen.getByRole("button", { name: "Copiar email" })
+      await user.click(button)
+      expect(await screen.findByText("No se pudo copiar")).toHaveAttribute("aria-live", "polite")
+      expect(execCommand).toHaveBeenCalledWith("copy")
+      expect(selectedText).toBe(siteInfo.email)
+      expect(button).toHaveFocus()
+    } finally {
+      writeText.mockRestore()
+      if (originalExecCommand) Object.defineProperty(document, "execCommand", originalExecCommand)
+      else Reflect.deleteProperty(document, "execCommand")
+    }
+  })
+
+  it("opens the contact form from the mobile email row", async () => {
     const user = userEvent.setup()
     const originalMatchMedia = window.matchMedia
     Object.defineProperty(window, "matchMedia", {
@@ -63,14 +101,11 @@ describe("Contact", () => {
         }),
       })
 
-      const doctoralia = screen.getByRole("link", { name: "Reservar cita en Doctoralia" })
       const emailButton = screen.getByRole("button", { name: "Contáctame por correo" })
-      const whatsapp = screen.getByRole("link", {
-        name: `Escribir por WhatsApp al ${siteInfo.telefono}`,
-      })
-      expect(doctoralia.compareDocumentPosition(emailButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(emailButton.compareDocumentPosition(whatsapp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(emailButton).toHaveClass("md:hidden")
+      expect(emailButton.closest("li")).toHaveClass("md:hidden")
+      for (const fact of ["Horario", "Ubicación", "Colegiada"]) {
+        expect(screen.getByText(fact, { selector: "dt" })).toBeVisible()
+      }
 
       await user.click(emailButton)
 
@@ -89,14 +124,15 @@ describe("Contact", () => {
     }
   })
 
-  it("shows contact info fields", () => {
+  it("shows the email as plain text and keeps only the schedule, location and registration facts", () => {
     render(<Contact />)
-    const emailLinks = screen.getAllByRole("link", { name: siteInfo.email })
-    for (const emailLink of emailLinks) {
-      expect(emailLink).toHaveAttribute("href", `mailto:${siteInfo.email}`)
+    expect(screen.getByText(siteInfo.email).closest("a")).toBeNull()
+    expect(screen.queryByText("Modalidad")).not.toBeInTheDocument()
+    for (const fact of ["Horario", "Ubicación", "Colegiada"]) {
+      expect(screen.getByText(fact, { selector: "dt" })).toBeInTheDocument()
     }
-    expect(emailLinks[0]).toHaveClass("[overflow-wrap:anywhere]")
-    expect(emailLinks[0].parentElement).toHaveClass("min-w-0", "sm:col-span-2")
+    expect(screen.queryByText("Email", { selector: "dt" })).not.toBeInTheDocument()
+    expect(screen.getByText(`${siteInfo.colegiado}, ${siteInfo.colegio}`)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: siteInfo.direccionPresencial })).toHaveAttribute(
       "href",
       siteInfo.mapsUrl,

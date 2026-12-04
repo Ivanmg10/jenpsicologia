@@ -8,7 +8,7 @@ import {
 import { bio, horario, siteInfo } from "../data/site"
 import guirnalda from "../assets/enredadera-guirnalda-transparente.png"
 import { MOBILE_QUERY, useMediaQuery } from "../hooks/useMediaQuery"
-import WhatsAppButton from "./WhatsAppButton"
+import ContactChannels from "./ContactChannels"
 import TurnstileWidget from "./TurnstileWidget"
 
 type Status = "idle" | "sending" | "sent" | "error"
@@ -17,6 +17,10 @@ const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 const FIELD_ORDER: (keyof ContactFields)[] = ["name", "email", "phone", "message"]
 const inputBase =
   "w-full rounded-[var(--radius-control)] border bg-[var(--bg)] px-4 py-3 text-[var(--text)]"
+const factRow =
+  "min-w-0 [overflow-wrap:anywhere] max-md:grid max-md:grid-cols-[4.3rem_minmax(0,1fr)] max-md:items-baseline max-md:gap-1.5 max-md:py-2"
+const factSeparator = "border-[var(--border)] max-md:border-t md:border-l md:pl-[1.125rem]"
+const factLabel = "font-semibold text-[var(--accent-2)] md:mb-1"
 
 function readFields(form: HTMLFormElement): ContactFields {
   const data = new FormData(form)
@@ -166,9 +170,9 @@ export default function Contact() {
   return (
     <section id="contacto" className="bg-[var(--bg-alt)]">
       <div
-        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-12 max-md:gap-8 md:grid-cols-2 md:py-24"
+        className="mx-auto grid w-full max-w-6xl items-start gap-x-12 gap-y-8 px-6 py-12 md:grid-cols-2 md:py-24"
       >
-        <div>
+        <div className="min-w-0">
           <img
             src={guirnalda}
             alt=""
@@ -177,74 +181,12 @@ export default function Contact() {
             loading="lazy"
             className="mb-4 w-full md:hidden"
           />
-          <h2 className="mb-4 font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
+          <h2 className="mb-4 text-balance font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
             Escríbeme para agendar tu consulta
           </h2>
           <p className="mb-6 max-w-md text-lg text-[var(--text-muted)] max-md:text-base">{bio.closing}</p>
 
-          <div className="mb-6 flex flex-wrap items-center gap-3">
-            <a
-              href={siteInfo.doctoralia}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-12 w-fit items-center rounded-full bg-[var(--brand-teal)] px-6 font-medium text-white transition-[background-color,scale] hover:bg-[var(--brand-teal-hover)] active:scale-[0.98]"
-            >
-              Reservar cita en Doctoralia
-            </a>
-            <button
-              type="button"
-              onClick={openContactDialog}
-              className="inline-flex min-h-12 w-fit items-center justify-center rounded-full border border-[var(--brand-red)] px-6 font-medium text-[var(--brand-red)] transition-[background-color,color,scale] hover:bg-[var(--brand-red)] hover:text-white active:scale-[0.98] md:hidden"
-            >
-              Contáctame por correo
-            </button>
-            <WhatsAppButton phone={siteInfo.telefono} />
-          </div>
-
-          <div className="grid gap-6 border-t border-[var(--border)] pt-6 max-md:gap-4 sm:grid-cols-2">
-            <div className="min-w-0 sm:col-span-2">
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Email</p>
-              <a
-                href={`mailto:${siteInfo.email}`}
-                className="inline-block text-[var(--text-muted)] [overflow-wrap:anywhere] hover:text-[var(--accent)] max-md:py-2"
-              >
-                {siteInfo.email}
-              </a>
-            </div>
-            {/* modalidad, horario y colegiación ya aparecen en Cuotas, FAQ y el pie:
-                en móvil se ocultan aquí para acortar la sección */}
-            <div className="min-w-0 max-md:hidden sm:col-span-2">
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Modalidad</p>
-              <p className="text-[var(--text-muted)]">Online y presencial · 60&nbsp;€ / 55&nbsp;min</p>
-            </div>
-            <div className="max-md:hidden sm:col-span-2">
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Horario</p>
-              <ul className="text-[var(--text-muted)] tabular-nums">
-                {horario.map((item) => (
-                  <li key={item.dia}>
-                    {item.dia}: {item.horas}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Ubicación</p>
-              <a
-                href={siteInfo.mapsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent)] max-md:inline-block max-md:py-2"
-              >
-                {siteInfo.direccionPresencial}
-              </a>
-            </div>
-            <div className="max-md:hidden">
-              <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Colegiada</p>
-              <p className="text-[var(--text-muted)]">
-                {siteInfo.colegiado}, {siteInfo.colegio}
-              </p>
-            </div>
-          </div>
+          <ContactChannels openContactDialog={openContactDialog} />
         </div>
 
         <dialog
@@ -279,25 +221,27 @@ export default function Contact() {
               </button>
             </div>
 
-            <Field id="name" label="Nombre" error={errors.name}>
-              <input
-                {...fieldProps("name")}
-                type="text"
-                autoComplete="name"
-                required
-                maxLength={LIMITS.nameMax}
-              />
-            </Field>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field id="name" label="Nombre" error={errors.name}>
+                <input
+                  {...fieldProps("name")}
+                  type="text"
+                  autoComplete="name"
+                  required
+                  maxLength={LIMITS.nameMax}
+                />
+              </Field>
 
-            <Field id="email" label="Email" error={errors.email}>
-              <input
-                {...fieldProps("email")}
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={LIMITS.emailMax}
-              />
-            </Field>
+              <Field id="email" label="Email" error={errors.email}>
+                <input
+                  {...fieldProps("email")}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  maxLength={LIMITS.emailMax}
+                />
+              </Field>
+            </div>
 
             <Field id="phone" label="Teléfono móvil" error={errors.phone}>
               <input
@@ -380,6 +324,36 @@ export default function Contact() {
             )}
           </form>
         </dialog>
+
+        <dl className="grid rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-0.5 text-sm text-[var(--text-muted)] md:col-span-2 md:grid-cols-[1.35fr_1fr_0.7fr] md:gap-x-7 md:px-5 md:py-4">
+          <div className={factRow}>
+            <dt className={factLabel}>Horario</dt>
+            <dd>
+              <ul className="tabular-nums">
+                {horario.map((item) => (
+                  <li key={item.dia}>{item.dia}: {item.horas}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+          <div className={`${factRow} ${factSeparator}`}>
+            <dt className={factLabel}>Ubicación</dt>
+            <dd>
+              <a
+                href={siteInfo.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block min-h-11 content-center underline underline-offset-4 hover:text-[var(--accent)]"
+              >
+                {siteInfo.direccionPresencial}
+              </a>
+            </dd>
+          </div>
+          <div className={`${factRow} ${factSeparator}`}>
+            <dt className={factLabel}>Colegiada</dt>
+            <dd>{siteInfo.colegiado}, {siteInfo.colegio}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   )
