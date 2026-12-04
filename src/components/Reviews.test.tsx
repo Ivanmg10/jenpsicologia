@@ -1,10 +1,12 @@
 import { render, screen, within } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { doctoraliaStats, reviews } from "../data/site"
+import { MOBILE_QUERY } from "../hooks/useMediaQuery"
 import Reviews from "./Reviews"
 
 describe("Reviews", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it("shows the Spanish heading and the Doctoralia rating once with a decimal comma", () => {
     render(<Reviews />)
     expect(screen.getByRole("heading", { name: "Lo que dicen mis pacientes" })).toBeInTheDocument()
@@ -15,17 +17,29 @@ describe("Reviews", () => {
     expect(screen.queryByText(`${average} en Doctoralia`, { exact: false })).not.toBeInTheDocument()
   })
 
-  it("alternates reviews between columns and hides each duplicate from assistive technology", () => {
+  it.each([
+    { viewport: "desktop fallback", columnCount: 3, matchMedia: undefined },
+    {
+      viewport: "mobile",
+      columnCount: 2,
+      matchMedia: (query: string) => ({
+        matches: query === MOBILE_QUERY,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    },
+  ])("alternates reviews between $columnCount columns on $viewport", ({ columnCount, matchMedia }) => {
+    vi.stubGlobal("matchMedia", matchMedia)
     render(<Reviews />)
     const columns = screen.getAllByRole("region", { name: /columna de reseñas/i })
-    expect(columns).toHaveLength(2)
+    expect(columns).toHaveLength(columnCount)
 
     for (const [index, review] of reviews.entries()) {
       const quotes = screen.getAllByText(`«${review.quote}»`)
       expect(quotes).toHaveLength(2)
-      const [original, copy] = within(columns[index % 2]).getAllByText(`«${review.quote}»`)
-      expect(original.closest("[aria-hidden='true']")).toBeNull()
-      expect(copy.closest("[aria-hidden='true']")).not.toBeNull()
+      const originals = quotes.filter((quote) => !quote.closest("[aria-hidden='true']"))
+      expect(originals).toHaveLength(1)
+      expect(columns[index % columnCount]).toContainElement(originals[0])
 
       for (const quote of quotes) {
         const card = within(quote.closest("figure")!)
@@ -35,23 +49,9 @@ describe("Reviews", () => {
     }
   })
 
-  it("pauses and resumes both columns using a keyboard-accessible toggle", async () => {
-    const user = userEvent.setup()
+  it("has no pause control", () => {
     render(<Reviews />)
-    const tracks = screen.getAllByRole("region", { name: /columna de reseñas/i })
-      .map((column) => column.querySelector<HTMLElement>(".reviews-track")!)
-    const button = screen.getByRole("button", { name: "Pausar reseñas" })
-    expect(button).toHaveAttribute("aria-pressed", "false")
-
-    await user.tab()
-    expect(button).toHaveFocus()
-    await user.keyboard(" ")
-    expect(screen.getByRole("button", { name: "Reanudar reseñas" })).toHaveAttribute("aria-pressed", "true")
-    for (const track of tracks) expect(track.style.animationPlayState).toBe("paused")
-
-    await user.keyboard(" ")
-    expect(screen.getByRole("button", { name: "Pausar reseñas" })).toHaveAttribute("aria-pressed", "false")
-    for (const track of tracks) expect(track.style.animationPlayState).toBe("")
+    expect(screen.queryByRole("button", { name: /pausar reseñas|reanudar reseñas/i })).not.toBeInTheDocument()
   })
 
   it("does not add a separate link to all Doctoralia reviews", () => {

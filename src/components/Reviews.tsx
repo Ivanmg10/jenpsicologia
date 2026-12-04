@@ -1,11 +1,8 @@
-import { useState } from "react"
 import { doctoraliaStats, reviews } from "../data/site"
+import { MOBILE_QUERY, useMediaQuery } from "../hooks/useMediaQuery"
 import { Stars } from "./Icons"
 
-const columns = ["Primera columna de reseñas", "Segunda columna de reseñas"].map((label, parity) => ({
-  label,
-  reviews: reviews.filter((_, index) => index % 2 === parity),
-}))
+const columnLabels = ["Primera columna de reseñas", "Segunda columna de reseñas", "Tercera columna de reseñas"]
 
 function ReviewCard({ review }: { review: (typeof reviews)[number] }) {
   return (
@@ -22,11 +19,12 @@ function ReviewCard({ review }: { review: (typeof reviews)[number] }) {
 }
 
 export default function Reviews() {
-  const [paused, setPaused] = useState(false)
+  const isMobile = useMediaQuery(MOBILE_QUERY)
+  const columnCount = isMobile ? 2 : 3
 
   return (
     <section id="reviews" className="bg-[var(--bg-alt)]">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-2 px-6 py-10 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.7fr)] md:gap-[clamp(20px,4vw,50px)] md:py-14">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-2 px-6 py-10 md:grid-cols-[minmax(0,0.7fr)_minmax(0,2fr)] md:gap-[clamp(20px,4vw,50px)] md:py-14">
         <div>
           <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:max-w-[8.5em] md:text-5xl">
             Lo que dicen mis pacientes
@@ -35,19 +33,13 @@ export default function Reviews() {
             <Stars size={15} className="shrink-0" />
             <span>{doctoraliaStats.count} reseñas · {doctoraliaStats.average.toFixed(1).replace(".", ",")} en Doctoralia</span>
           </p>
-          <button
-            type="button"
-            aria-pressed={paused}
-            onClick={() => setPaused((value) => !value)}
-            className="inline-grid min-h-11 min-w-11 place-items-center rounded-[var(--radius-control)] border border-[var(--border-strong)] px-3 text-sm leading-none font-semibold hover:bg-[var(--surface)] motion-reduce:hidden"
-          >
-            {paused ? "Reanudar reseñas" : "Pausar reseñas"}
-          </button>
         </div>
 
-        <div className="reviews-streams grid h-[292px] grid-cols-2 gap-2 [mask-image:linear-gradient(transparent,black_10%,black_90%,transparent)] motion-reduce:[mask-image:none] md:h-[clamp(294px,42vw,434px)] md:gap-3">
-          {columns.map(({ label, reviews: columnReviews }) => {
-            const cards = columnReviews.map((review) => <ReviewCard key={review.author} review={review} />)
+        <div className={`grid h-[292px] gap-2 [mask-image:linear-gradient(transparent,black_10%,black_90%,transparent)] motion-reduce:[mask-image:none] md:h-[clamp(294px,42vw,434px)] md:gap-3 ${isMobile ? "grid-cols-2" : "grid-cols-3"}`}>
+          {columnLabels.slice(0, columnCount).map((label, columnIndex) => {
+            const cards = reviews
+              .filter((_, index) => index % columnCount === columnIndex)
+              .map((review) => <ReviewCard key={review.author} review={review} />)
 
             return (
               <div
@@ -57,7 +49,7 @@ export default function Reviews() {
                 tabIndex={0}
                 className="reviews-window min-h-0 overflow-clip focus-visible:-outline-offset-2 motion-reduce:overflow-y-auto"
               >
-                <div className="reviews-track" style={{ animationPlayState: paused ? "paused" : undefined }}>
+                <div className={columnIndex === 2 ? "reviews-track [--reviews-duration:62s]" : "reviews-track"}>
                   <div className="grid gap-2 pb-2 md:gap-3 md:pb-3">{cards}</div>
                   <div aria-hidden="true" className="grid gap-2 pb-2 motion-reduce:hidden md:gap-3 md:pb-3">
                     {cards}
