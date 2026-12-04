@@ -97,7 +97,7 @@ export default function Contact() {
       name: id,
       "aria-invalid": error ? true : undefined,
       "aria-describedby": error ? `${id}-error` : undefined,
-      className: `${inputBase} ${error ? "border-[var(--brand-red)]" : "border-[var(--border-strong)]"}`,
+      className: `${inputBase} ${error ? "border-[var(--brand-red)]" : "border-[var(--border)]"}`,
     }
   }
 

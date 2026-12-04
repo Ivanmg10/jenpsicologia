@@ -250,6 +250,24 @@ body {
   font-weight: 300;
 }
 
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* en móvil las reseñas se deslizan con el dedo; el carrusel automático
+   solo corre desde md */
+@media (width >= 48rem) {
+  .animate-marquee {
+    animation: marquee 100s linear infinite;
+    will-change: transform;
+  }
+}
+
 /* el peso 300 a 14–16 px se lee mal en pantallas pequeñas */
 @media (width < 48rem) {
   body {
@@ -267,6 +285,15 @@ body {
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+
+  .animate-marquee {
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .marquee-toggle {
+    display: none;
   }
 
   /* sin animación de revelado: la enredadera de referencia se ve entera */

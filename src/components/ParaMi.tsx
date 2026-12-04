@@ -60,7 +60,7 @@ export default function ParaMi() {
   return (
     <div
       id="para-mi"
-      className="relative mx-auto mt-8 w-full max-w-4xl overflow-hidden rounded-[var(--radius-feature)] bg-gradient-to-br from-[var(--dark-surface)] to-[#1c140f] px-5 py-6 shadow-xl ring-1 ring-black/5 md:mt-12 md:px-14 md:py-16"
+      className="relative mx-auto mt-8 w-full overflow-hidden rounded-[var(--radius-feature)] bg-gradient-to-br from-[var(--dark-surface)] to-[#1c140f] px-5 py-6 shadow-xl ring-1 ring-black/5 md:mt-12 md:px-14 md:py-16"
     >
       <div
         className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full opacity-25 blur-3xl"
