@@ -263,36 +263,26 @@ body {
 
 @keyframes reviews-rise {
   from {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0);
   }
 }
 
 .reviews-window {
   --review-card-bg: var(--surface);
-  --reviews-duration: 70s;
 }
 
 .reviews-window:nth-child(2) {
   --review-card-bg: var(--bg);
-  --reviews-duration: 48s;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .reviews-track {
+    will-change: transform;
+    backface-visibility: hidden;
     animation: reviews-rise var(--reviews-duration) linear infinite;
-  }
-
-  .reviews-streams:focus-within .reviews-track {
-    animation-play-state: paused;
-  }
-
-  @media (hover: hover) {
-    .reviews-streams:hover .reviews-track {
-      animation-play-state: paused;
-    }
   }
 }
 

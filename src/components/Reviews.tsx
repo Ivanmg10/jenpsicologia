@@ -1,8 +1,10 @@
+import { useEffect, useRef, type ReactNode } from "react"
 import { doctoraliaStats, reviews } from "../data/site"
 import { MOBILE_QUERY, useMediaQuery } from "../hooks/useMediaQuery"
 import { Stars } from "./Icons"
 
 const columnLabels = ["Primera columna de reseñas", "Segunda columna de reseñas", "Tercera columna de reseñas"]
+const columnSpeeds = [16, 24, 19]
 
 function ReviewCard({ review }: { review: (typeof reviews)[number] }) {
   return (
@@ -15,6 +17,43 @@ function ReviewCard({ review }: { review: (typeof reviews)[number] }) {
         <span>{review.date}</span>
       </figcaption>
     </figure>
+  )
+}
+
+function ReviewColumn({ label, speed, children }: { label: string; speed: number; children: ReactNode }) {
+  const trackRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const track = trackRef.current
+    const firstCopy = track?.firstElementChild
+    if (!track || !firstCopy || typeof ResizeObserver === "undefined") return
+
+    let lastHeight = 0
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize[0].blockSize
+      if (height <= 0 || Math.abs(height - lastHeight) <= 1) return
+
+      lastHeight = height
+      track.style.setProperty("--reviews-duration", `${height / speed}s`)
+    })
+    observer.observe(firstCopy, { box: "border-box" })
+    return () => observer.disconnect()
+  }, [speed])
+
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className="reviews-window min-h-0 overflow-clip focus-visible:-outline-offset-2 motion-reduce:overflow-y-auto"
+    >
+      <div ref={trackRef} className="reviews-track">
+        <div className="grid gap-2 pb-2 md:gap-3 md:pb-3">{children}</div>
+        <div aria-hidden="true" className="grid gap-2 pb-2 motion-reduce:hidden md:gap-3 md:pb-3">
+          {children}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -42,20 +81,9 @@ export default function Reviews() {
               .map((review) => <ReviewCard key={review.author} review={review} />)
 
             return (
-              <div
-                key={label}
-                role="region"
-                aria-label={label}
-                tabIndex={0}
-                className="reviews-window min-h-0 overflow-clip focus-visible:-outline-offset-2 motion-reduce:overflow-y-auto"
-              >
-                <div className={columnIndex === 2 ? "reviews-track [--reviews-duration:62s]" : "reviews-track"}>
-                  <div className="grid gap-2 pb-2 md:gap-3 md:pb-3">{cards}</div>
-                  <div aria-hidden="true" className="grid gap-2 pb-2 motion-reduce:hidden md:gap-3 md:pb-3">
-                    {cards}
-                  </div>
-                </div>
-              </div>
+              <ReviewColumn key={label} label={label} speed={columnSpeeds[columnIndex]}>
+                {cards}
+              </ReviewColumn>
             )
           })}
         </div>
