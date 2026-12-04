@@ -100,11 +100,11 @@ export default function ContactChannels({ openContactDialog }: { openContactDial
           href={siteInfo.doctoralia}
           target="_blank"
           rel="noreferrer"
-          className="group flex min-w-0 flex-1 items-center gap-3 rounded-t-[var(--radius-control)] px-3 py-1 text-[var(--brand-teal-hover)] hover:bg-[color-mix(in_srgb,var(--brand-teal)_12%,transparent)] focus-visible:outline-offset-[-3px]"
+          className="group flex min-w-0 flex-1 items-center gap-3 rounded-t-[var(--radius-control)] px-3 py-1 text-[color-mix(in_srgb,var(--brand-teal-hover)_80%,black)] md:text-[var(--brand-teal-hover)] hover:bg-[color-mix(in_srgb,var(--brand-teal)_12%,transparent)] focus-visible:outline-offset-[-3px]"
         >
           <ChannelIcon name="calendar" />
           <span className={label}>
-            <strong className="font-serif text-xl leading-tight font-semibold">Reservar cita en Doctoralia</strong>{" "}
+            <strong className="font-serif text-[1.0625rem] md:text-xl leading-tight font-semibold">Reservar cita en Doctoralia</strong>{" "}
             <span className={detail}>doctoralia.es</span>
           </span>
           <ChannelIcon name="arrow" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-[3px]" />
