@@ -75,7 +75,6 @@ export default function Hero() {
   return (
     <section id="inicio">
       <Reveal
-        direction="left"
         className="mx-auto grid w-full max-w-6xl items-center gap-6 px-6 py-6 md:grid-cols-2 md:gap-10 md:py-14 lg:gap-16"
       >
         <div>
@@ -118,6 +117,9 @@ export default function Hero() {
         <div className="relative max-md:order-first">
           <img
             src={jenniferPhoto}
+            fetchPriority="high"
+            width={720}
+            height={1280}
             alt={`${siteInfo.fullName}, ${siteInfo.title.toLowerCase()} en Murcia`}
             className="aspect-[3/2] w-full rounded-[var(--radius-feature)] object-cover object-[50%_45%] md:aspect-[3/4] md:object-center"
           />

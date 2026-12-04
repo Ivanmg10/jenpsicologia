@@ -31,31 +31,24 @@ export default function Faq() {
 
   return (
     <section id="faq">
-      <div className="mx-auto w-full max-w-3xl px-6 py-16 max-md:py-10">
-        <div className="mb-10 text-center max-md:mb-6">
-          <h2 className="font-serif text-3xl text-[var(--text)] md:text-4xl">
-            ¿Tienes dudas?
-          </h2>
-        </div>
+      <div className="mx-auto w-full max-w-3xl px-6 py-12 md:py-24">
+        <h2 className="mb-6 text-center font-serif text-3xl leading-tight text-[var(--text)] md:mb-12 md:text-5xl">
+          ¿Tienes dudas?
+        </h2>
 
-        <div className="max-md:divide-y max-md:divide-[var(--border)] max-md:rounded-[var(--radius-card)] max-md:border max-md:border-[var(--border)] max-md:bg-[var(--surface)] md:space-y-4">
+        <div className="divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]">
           {faq.map((item, i) => {
             const isOpen = openIndexes.has(i)
             const panelId = `faq-panel-${i}`
 
             return (
-              <div
-                key={item.question}
-                className={`transition-shadow duration-300 md:rounded-[var(--radius-card)] md:border md:border-[var(--border)] md:bg-[var(--surface)] ${
-                  isOpen ? "md:shadow-sm" : ""
-                }`}
-              >
+              <div key={item.question}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggle(i)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 p-6 text-left max-md:px-5 max-md:py-4 font-medium text-[var(--text)]"
+                  className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-4 text-left font-medium text-[var(--text)] transition-colors hover:text-[var(--accent)] md:px-8 md:py-6"
                 >
                   {item.question}
                   <svg
@@ -65,6 +58,7 @@ export default function Faq() {
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
+                    focusable="false"
                     className={`shrink-0 text-[var(--accent)] transition-transform duration-300 ease-in-out ${
                       isOpen ? "rotate-180" : ""
                     }`}
@@ -83,7 +77,7 @@ export default function Faq() {
                 >
                   <div className="overflow-hidden">
                     <div
-                      className={`px-6 pb-6 text-sm text-[var(--text-muted)] transition-[opacity,translate] duration-200 ease-out max-md:px-5 max-md:pb-4 ${
+                      className={`px-5 pb-5 text-sm leading-relaxed text-[var(--text-muted)] transition-[opacity,translate] duration-200 ease-out md:px-8 md:pb-7 md:text-base ${
                         isOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
                       }`}
                     >
@@ -96,7 +90,7 @@ export default function Faq() {
                               className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-[var(--border)] py-2 last:border-b-0"
                             >
                               <span className="font-medium text-[var(--text)]">{h.dia}</span>
-                              <span>{h.horas}</span>
+                              <span className="tabular-nums">{h.horas}</span>
                             </li>
                           ))}
                         </ul>

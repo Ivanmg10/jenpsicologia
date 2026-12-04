@@ -84,13 +84,13 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="-m-2 p-2 text-[var(--text)] md:hidden"
+          className="-m-2 flex h-11 w-11 items-center justify-center text-[var(--text)] md:hidden"
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
           aria-controls="mobile-navigation"
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
             <path
               strokeLinecap="round"
               strokeWidth="2"
@@ -129,7 +129,7 @@ export default function Navbar() {
             <a
               href={link.href}
               aria-current={active === link.href ? "location" : undefined}
-              className="block py-3 hover:text-[var(--accent)] aria-[current]:text-[var(--accent)]"
+              className="flex min-h-11 items-center py-3 hover:text-[var(--accent)] aria-[current]:text-[var(--accent)]"
               onClick={() => setOpen(false)}
             >
               {link.label}
@@ -139,7 +139,7 @@ export default function Navbar() {
         <li className="pt-5">
           <a
             href={ctaLink.href}
-            className={`block text-center ${ctaClasses}`}
+            className={`flex min-h-11 items-center justify-center ${ctaClasses}`}
             onClick={() => setOpen(false)}
           >
             {ctaLink.label}

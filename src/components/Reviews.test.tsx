@@ -1,6 +1,5 @@
-import { render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { render, screen, within } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
 import { doctoraliaStats, reviews } from "../data/site"
 import Reviews from "./Reviews"
 
@@ -17,21 +16,22 @@ describe("Reviews", () => {
     expect(screen.getByRole("heading", { name: "Lo que dicen mis pacientes" })).toBeInTheDocument()
   })
 
-  it("keeps the visual marquee copy hidden from assistive technology", () => {
+  it("renders each remaining review exactly once in an accessible list", () => {
     render(<Reviews />)
+    const list = screen.getByRole("list")
+    expect(within(list).getAllByRole("listitem")).toHaveLength(reviews.length - 1)
     for (const review of reviews.slice(1)) {
-      const authorLabels = screen.getAllByText(review.author)
-      expect(authorLabels).toHaveLength(2)
-      expect(authorLabels[0].closest("[aria-hidden='true']")).toBeNull()
-      expect(authorLabels[1].closest("[aria-hidden='true']")).not.toBeNull()
+      const quote = within(list).getByText(`«${review.quote}»`)
+      expect(quote.closest("[aria-hidden='true']")).toBeNull()
+      expect(screen.getAllByText(`«${review.quote}»`)).toHaveLength(1)
     }
-    expect(document.querySelector('[data-role="marquee-copy"]')).toHaveAttribute("aria-hidden", "true")
   })
 
-  it("features the most recent review once, outside the carousel", () => {
+  it("features the most recent review once, outside the review list", () => {
     render(<Reviews />)
     const quote = screen.getByText(`«${reviews[0].quote}»`)
     expect(quote.closest("figure")).not.toBeNull()
+    expect(quote.closest("ul")).toBeNull()
     expect(screen.getAllByText(reviews[0].author)).toHaveLength(1)
   })
 
@@ -40,35 +40,29 @@ describe("Reviews", () => {
     expect(screen.queryByRole("link", { name: "Ver todas las reseñas en Doctoralia" })).not.toBeInTheDocument()
   })
 
-  it("provides a keyboard-accessible control to pause and resume the moving reviews", async () => {
-    const user = userEvent.setup()
-    render(<Reviews />)
-    const track = document.querySelector(".animate-marquee") as HTMLElement
-    const button = screen.getByRole("button", { name: "Pausar reseñas" })
-
-    await user.click(button)
-    expect(button).toHaveAttribute("aria-pressed", "true")
-    expect(track.style.animationPlayState).toBe("paused")
-
-    await user.click(screen.getByRole("button", { name: "Reanudar reseñas" }))
-    expect(screen.getByRole("button", { name: "Pausar reseñas" })).toHaveAttribute("aria-pressed", "false")
-    expect(track.style.animationPlayState).toBe("running")
+  it("shows a single set of decorative SVG stars and has no autoplay controls", () => {
+    const { container } = render(<Reviews />)
+    const stars = [...container.querySelectorAll("svg")]
+    expect(stars).toHaveLength(5)
+    for (const star of stars) {
+      expect(star).toHaveAttribute("aria-hidden", "true")
+      expect(star).toHaveAttribute("focusable", "false")
+    }
+    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    expect(container.querySelector(".animate-marquee")).toBeNull()
   })
 
-  it("pauses the marquee only while a specific card is hovered", async () => {
-    const user = userEvent.setup()
-    render(<Reviews />)
-
-    const track = document.querySelector(".animate-marquee") as HTMLElement
-    expect(track.style.animationPlayState).toBe("running")
-
-    const [firstAuthorLabel] = screen.getAllByText(reviews[1].author)
-    const card = firstAuthorLabel.closest("div")!
-
-    await user.hover(card)
-    expect(track.style.animationPlayState).toBe("paused")
-
-    await user.unhover(card)
-    expect(track.style.animationPlayState).toBe("running")
+  it("makes the horizontally scrollable review list keyboard focusable on mobile", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    try {
+      render(<Reviews />)
+      expect(screen.getByRole("list", { name: /Más reseñas/ })).toHaveAttribute("tabindex", "0")
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

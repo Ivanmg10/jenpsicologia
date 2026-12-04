@@ -7,6 +7,7 @@ import {
 } from "../../api/_validation.js"
 import { bio, horario, siteInfo } from "../data/site"
 import guirnalda from "../assets/enredadera-guirnalda-transparente.png"
+import { MOBILE_QUERY, useMediaQuery } from "../hooks/useMediaQuery"
 import WhatsAppButton from "./WhatsAppButton"
 import TurnstileWidget from "./TurnstileWidget"
 
@@ -14,12 +15,6 @@ type Status = "idle" | "sending" | "sent" | "error"
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
 const FIELD_ORDER: (keyof ContactFields)[] = ["name", "email", "phone", "message"]
-const MOBILE_QUERY = "(max-width: 767px)"
-
-function isMobileViewport() {
-  return window.matchMedia?.(MOBILE_QUERY).matches ?? false
-}
-
 const inputBase =
   "w-full rounded-[var(--radius-control)] border bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
 
@@ -64,7 +59,7 @@ function Field({ id, label, error, children }: FieldProps) {
 export default function Contact() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
-  const [mobileViewport, setMobileViewport] = useState(isMobileViewport)
+  const mobileViewport = useMediaQuery(MOBILE_QUERY)
   const [mobileDialogOpen, setMobileDialogOpen] = useState(false)
   const [status, setStatus] = useState<Status>("idle")
   const [errors, setErrors] = useState<ContactErrors>({})
@@ -76,15 +71,6 @@ export default function Contact() {
   const handleTurnstileToken = useCallback((token: string) => {
     setTurnstileToken(token)
     if (token) setTurnstileError(false)
-  }, [])
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia?.(MOBILE_QUERY)
-    if (!mediaQuery) return
-
-    const updateViewport = (event: MediaQueryListEvent) => setMobileViewport(event.matches)
-    mediaQuery.addEventListener("change", updateViewport)
-    return () => mediaQuery.removeEventListener("change", updateViewport)
   }, [])
 
   useEffect(() => {
@@ -111,7 +97,7 @@ export default function Contact() {
       name: id,
       "aria-invalid": error ? true : undefined,
       "aria-describedby": error ? `${id}-error` : undefined,
-      className: `${inputBase} ${error ? "border-[var(--brand-red)]" : "border-[var(--border)]"}`,
+      className: `${inputBase} ${error ? "border-[var(--brand-red)]" : "border-[var(--border-strong)]"}`,
     }
   }
 
@@ -124,6 +110,8 @@ export default function Contact() {
   // (y desaparece) en cada pulsación.
   function handleInput(e: FormEvent<HTMLFormElement>) {
     const target = e.target as HTMLInputElement
+    // Un "enviado" o "error" de antes no describe el mensaje nuevo que se escribe.
+    if (status === "sent" || status === "error") setStatus("idle")
     if (isContactField(target.name) && errors[target.name]) {
       updateFieldError(e.currentTarget, target.name)
     }
@@ -178,7 +166,7 @@ export default function Contact() {
   return (
     <section id="contacto" className="bg-[var(--bg-alt)]">
       <div
-        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 max-md:gap-8 max-md:py-10 md:grid-cols-2"
+        className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-12 max-md:gap-8 md:grid-cols-2 md:py-24"
       >
         <div>
           <img
@@ -189,7 +177,7 @@ export default function Contact() {
             loading="lazy"
             className="mb-4 w-full md:hidden"
           />
-          <h2 className="mb-4 font-serif text-3xl text-[var(--text)] md:text-4xl">
+          <h2 className="mb-4 font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
             Escríbeme para agendar tu consulta
           </h2>
           <p className="mb-6 max-w-md text-lg text-[var(--text-muted)] max-md:text-base">{bio.closing}</p>
@@ -199,14 +187,14 @@ export default function Contact() {
               href={siteInfo.doctoralia}
               target="_blank"
               rel="noreferrer"
-              className="inline-block w-fit rounded-full bg-[var(--brand-teal)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-teal-hover)]"
+              className="inline-flex min-h-12 w-fit items-center rounded-full bg-[var(--brand-teal)] px-6 font-medium text-white transition-[background-color,scale] hover:bg-[var(--brand-teal-hover)] active:scale-[0.98]"
             >
               Reservar cita en Doctoralia
             </a>
             <button
               type="button"
               onClick={openContactDialog}
-              className="inline-flex w-fit items-center justify-center rounded-full border border-[var(--brand-red)] px-6 py-3 font-medium text-[var(--brand-red)] transition-colors hover:bg-[var(--brand-red)] hover:text-white md:hidden"
+              className="inline-flex min-h-12 w-fit items-center justify-center rounded-full border border-[var(--brand-red)] px-6 font-medium text-[var(--brand-red)] transition-[background-color,color,scale] hover:bg-[var(--brand-red)] hover:text-white active:scale-[0.98] md:hidden"
             >
               Contáctame por correo
             </button>
@@ -214,24 +202,24 @@ export default function Contact() {
           </div>
 
           <div className="grid gap-6 border-t border-[var(--border)] pt-6 max-md:gap-4 sm:grid-cols-2">
-            <div className="min-w-0">
+            <div className="min-w-0 sm:col-span-2">
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Email</p>
               <a
                 href={`mailto:${siteInfo.email}`}
-                className="block break-words text-[var(--text-muted)] hover:text-[var(--accent)] max-md:py-2"
+                className="inline-block text-[var(--text-muted)] [overflow-wrap:anywhere] hover:text-[var(--accent)] max-md:py-2"
               >
                 {siteInfo.email}
               </a>
             </div>
             {/* modalidad, horario y colegiación ya aparecen en Cuotas, FAQ y el pie:
                 en móvil se ocultan aquí para acortar la sección */}
-            <div className="min-w-0 max-md:hidden">
+            <div className="min-w-0 max-md:hidden sm:col-span-2">
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Modalidad</p>
-              <p className="text-[var(--text-muted)]">Online y presencial — 60€ / 55 min</p>
+              <p className="text-[var(--text-muted)]">Online y presencial · 60&nbsp;€ / 55&nbsp;min</p>
             </div>
             <div className="max-md:hidden sm:col-span-2">
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Horario</p>
-              <ul className="text-[var(--text-muted)]">
+              <ul className="text-[var(--text-muted)] tabular-nums">
                 {horario.map((item) => (
                   <li key={item.dia}>
                     {item.dia}: {item.horas}
@@ -253,7 +241,7 @@ export default function Contact() {
             <div className="max-md:hidden">
               <p className="mb-1 text-sm font-semibold text-[var(--accent-2)]">Colegiada</p>
               <p className="text-[var(--text-muted)]">
-                {siteInfo.colegiado} — {siteInfo.colegio}
+                {siteInfo.colegiado}, {siteInfo.colegio}
               </p>
             </div>
           </div>
@@ -374,7 +362,7 @@ export default function Contact() {
             <button
               type="submit"
               disabled={status === "sending" || (!!TURNSTILE_SITE_KEY && !turnstileToken)}
-              className="w-full rounded-full bg-[var(--brand-green)] px-6 py-3 font-medium text-white transition-colors hover:bg-[var(--brand-green-hover)] disabled:opacity-60 md:bg-[var(--brand-red)] md:hover:bg-[var(--brand-red-hover)]"
+              className="min-h-12 w-full rounded-full bg-[var(--brand-green)] px-6 font-medium text-white transition-[background-color,scale] hover:bg-[var(--brand-green-hover)] active:scale-[0.98] disabled:bg-[var(--border-strong)] disabled:active:scale-100 md:bg-[var(--brand-red)] md:hover:bg-[var(--brand-red-hover)] md:disabled:bg-[var(--border-strong)]"
             >
               {status === "sending" ? "Enviando…" : "Enviar mensaje"}
             </button>

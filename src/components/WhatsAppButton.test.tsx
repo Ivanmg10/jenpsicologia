@@ -30,7 +30,7 @@ describe("WhatsAppButton", () => {
     const link = screen.getByRole("link", { name: `Escribir por WhatsApp al ${PHONE}` })
 
     expect(link).toHaveAttribute("href", "https://wa.me/34692989129")
-    expect(link).toHaveClass("fixed", "right-4", "h-16", "w-16", "rounded-full")
+    expect(link).toHaveClass("fixed", "right-4", "h-14", "w-14", "md:h-16", "md:w-16", "rounded-full")
     expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
   })
 })

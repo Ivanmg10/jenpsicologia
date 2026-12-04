@@ -44,7 +44,7 @@ describe("Reveal", () => {
     expect(screen.getByText("contenido")).toBeInTheDocument()
   })
 
-  it("uses a vertical reveal on mobile and offsets left only on wide screens by default", () => {
+  it("starts hidden with a short vertical offset and no sideways slide", () => {
     render(
       <Reveal>
         <p>contenido</p>
@@ -52,20 +52,9 @@ describe("Reveal", () => {
     )
     const wrapper = screen.getByText("contenido").parentElement!
     expect(wrapper.className).toContain("opacity-0")
-    expect(wrapper.className).toContain("translate-y-6")
-    expect(wrapper.className).toContain("xl:-translate-x-12")
-  })
-
-  it("uses a vertical reveal on mobile and offsets right only on wide screens", () => {
-    render(
-      <Reveal direction="right">
-        <p>contenido</p>
-      </Reveal>,
-    )
-    const wrapper = screen.getByText("contenido").parentElement!
-    expect(wrapper.className).toContain("translate-y-6")
-    expect(wrapper.className).toContain("xl:translate-x-12")
-    expect(wrapper.className).not.toContain("xl:-translate-x-12")
+    expect(wrapper.className).toContain("translate-y-4")
+    expect(wrapper.className).not.toContain("translate-x")
+    expect(wrapper.className).not.toContain("transition-all")
   })
 
   it("becomes visible once it scrolls into view", () => {
@@ -82,7 +71,6 @@ describe("Reveal", () => {
     })
 
     expect(wrapper.className).toContain("opacity-100")
-    expect(wrapper.className).toContain("translate-x-0")
     expect(wrapper.className).toContain("translate-y-0")
   })
 

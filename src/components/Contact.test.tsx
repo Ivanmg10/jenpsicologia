@@ -95,8 +95,8 @@ describe("Contact", () => {
     for (const emailLink of emailLinks) {
       expect(emailLink).toHaveAttribute("href", `mailto:${siteInfo.email}`)
     }
-    expect(emailLinks[0]).toHaveClass("break-words")
-    expect(emailLinks[0].parentElement).toHaveClass("min-w-0")
+    expect(emailLinks[0]).toHaveClass("[overflow-wrap:anywhere]")
+    expect(emailLinks[0].parentElement).toHaveClass("min-w-0", "sm:col-span-2")
     expect(screen.getByRole("link", { name: siteInfo.direccionPresencial })).toHaveAttribute(
       "href",
       siteInfo.mapsUrl,
@@ -158,6 +158,8 @@ describe("Contact", () => {
       ).toBeInTheDocument(),
     )
     expect(screen.getByRole("status")).toHaveTextContent("¡Gracias!")
+    await user.type(screen.getByLabelText("Nombre"), "Ana")
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
 
   it("shows an error message when the request fails", async () => {
@@ -174,6 +176,8 @@ describe("Contact", () => {
       expect(screen.getByText(/Hubo un problema al enviar el mensaje/)).toBeInTheDocument(),
     )
     expect(screen.getByRole("alert")).toHaveTextContent("Hubo un problema")
+    await user.type(screen.getByLabelText("Mensaje"), " de terapia")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("shows an error message when the request throws (network failure)", async () => {

@@ -35,5 +35,8 @@ describe("Hero", () => {
       name: `${siteInfo.fullName}, ${siteInfo.title.toLowerCase()} en Murcia`,
     })
     expect(img).toBeInTheDocument()
+    expect(img).toHaveAttribute("fetchpriority", "high")
+    expect(img).toHaveAttribute("width", "720")
+    expect(img).toHaveAttribute("height", "1280")
   })
 })

@@ -7,9 +7,12 @@ import Faq from "./Faq"
 describe("Faq", () => {
   it("renders every question as a collapsed, closed button by default", () => {
     render(<Faq />)
-    for (const item of faq) {
-      const button = screen.getByRole("button", { name: item.question })
+    const questions = faq.map((item) => screen.getByRole("button", { name: item.question }))
+    const panel = questions[0].parentElement?.parentElement
+    expect(panel).toHaveClass("divide-y")
+    for (const button of questions) {
       expect(button).toHaveAttribute("aria-expanded", "false")
+      expect(button.parentElement?.parentElement).toBe(panel)
     }
   })
 
