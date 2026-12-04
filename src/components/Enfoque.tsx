@@ -12,7 +12,7 @@ export default function Enfoque() {
     <section id="enfoque" className="bg-[var(--bg-alt)]">
       <div className="mx-auto w-full max-w-6xl px-6 py-12 md:py-24">
         <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
-          <div className="self-start md:sticky md:top-[calc(var(--navbar-height,4.5rem)+2rem)]">
+          <div className="self-start">
             <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
               Formación y enfoque terapéutico
             </h2>

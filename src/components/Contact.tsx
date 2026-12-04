@@ -16,7 +16,7 @@ const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
 const FIELD_ORDER: (keyof ContactFields)[] = ["name", "email", "phone", "message"]
 const inputBase =
-  "w-full rounded-[var(--radius-control)] border bg-[var(--bg)] px-4 py-3 text-[var(--text)] focus:ring-2 focus:ring-[var(--accent)] focus:outline-none"
+  "w-full rounded-[var(--radius-control)] border bg-[var(--bg)] px-4 py-3 text-[var(--text)]"
 
 function readFields(form: HTMLFormElement): ContactFields {
   const data = new FormData(form)

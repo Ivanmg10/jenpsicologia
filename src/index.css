@@ -210,6 +210,17 @@ section[id] {
   outline-offset: 3px;
 }
 
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: -1px;
+}
+
+input[aria-invalid="true"]:focus-visible,
+textarea[aria-invalid="true"]:focus-visible {
+  outline-color: var(--brand-red);
+}
+
 @layer base {
   a[href],
   button:not(:disabled),
