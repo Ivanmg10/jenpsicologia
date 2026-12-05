@@ -2,7 +2,22 @@ import { parseInvoiceNumber } from '../../domain/numbering';
 import type { Numbering } from '../../domain/types';
 import { numberingPreview, numberingYear } from '../ajustes/numberingCheck';
 
-// The first-sign-in wizard's reading of what she types: her last invoice number as she writes it, and her address.
+// The first-sign-in wizard: its steps, and its reading of what she types (her last invoice number as she writes it, and
+// her address).
+
+/** Bienvenida's steps in order; `?paso=` is the step's number. */
+export const wizardSteps = [
+  { id: 'datos', label: 'Tus datos' },
+  { id: 'numeracion', label: 'Numeración' },
+  { id: 'sesiones', label: 'Precios y horario' },
+  { id: 'pacientes', label: 'Pacientes' },
+  { id: 'calendario', label: 'Calendario' },
+  { id: 'app', label: 'App' },
+] as const;
+export type WizardStep = (typeof wizardSteps)[number]['id'];
+
+/** Bienvenida open at a step: where the pages it sends her to lead back until she finishes it. */
+export const wizardPath = (step: WizardStep): string => `/bienvenida?paso=${wizardSteps.findIndex((s) => s.id === step) + 1}`;
 
 /**
  * Her series from the last number she issued (domain/numbering.ts parseInvoiceNumber: "26-077" is a two-digit year, a

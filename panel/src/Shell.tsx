@@ -28,8 +28,8 @@ const phoneTabs: { path: string; label: string; icon: IconName; covers: string[]
 
 const gutter = 'px-[clamp(16px,4vw,48px)]';
 
-/** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes it links to. */
-const beforeOnboarding = (pathname: string) => /^\/(bienvenida|ayuda|ajustes)(\/|$)/.test(pathname);
+/** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes and Pacientes it links to. */
+export const beforeOnboarding = (pathname: string): boolean => /^\/(bienvenida|ayuda|ajustes|pacientes)(\/|$)/.test(pathname);
 
 /** Every signed-in page: sends her to Acceso when signed out and to Bienvenida until she has set the panel up. */
 export function Shell() {

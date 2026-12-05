@@ -65,4 +65,9 @@ describe('Pacientes', () => {
     expect(html).not.toContain('<table');
     expect(render('/pacientes?filtro=archivados')).toContain('Ningún paciente archivado');
   });
+
+  it('opens Nuevo paciente at once from ?nuevo, where Bienvenida sends her', () => {
+    expect(render('/pacientes?nuevo=1')).toContain('id="np-t"');
+    expect(render('/pacientes')).not.toContain('id="np-t"');
+  });
 });

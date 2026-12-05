@@ -7,6 +7,7 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { actions, newId, useData } from '../../store';
 import { Button, Chip, LinkButton, useToast } from '../../ui';
+import { BackToWizard } from '../bienvenida/Bienvenida';
 import { Choices, inputClass, ModalityChip, Sheet, SheetHeader } from '../sesiones/parts';
 import { PatientFields } from './PatientFields';
 import { applyDraft, draftErrors, isArchived, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, sortPatients, statsByPatient, type PatientOrder } from './patients';
@@ -41,7 +42,15 @@ export function Pacientes() {
     setParams(next, { replace: true });
   };
   const [query, setQuery] = useState('');
-  const [adding, setAdding] = useState(false);
+  // Bienvenida's Añadir pacientes opens the form at once (?nuevo).
+  const [adding, setAdding] = useState(() => params.has('nuevo'));
+  const closeNew = () => {
+    setAdding(false);
+    if (!params.has('nuevo')) return;
+    const next = new URLSearchParams(params);
+    next.delete('nuevo');
+    setParams(next, { replace: true });
+  };
   // The row whose menu (estado, eliminar, archivar or recuperar) is open.
   const [menu, setMenu] = useState<string | null>(null);
 
@@ -66,6 +75,7 @@ export function Pacientes() {
   if (patients.length === 0) {
     return (
       <>
+        <BackToWizard step="pacientes" />
         <PageTitle title="Pacientes" />
         <section aria-labelledby="pac-vacio" className="flex flex-col items-center gap-4 rounded-card border border-line bg-surface px-6 py-12 text-center shadow-card">
           <h2 id="pac-vacio" className="font-serif text-[22px] leading-tight font-medium text-ink">
@@ -80,13 +90,14 @@ export function Pacientes() {
             <LinkButton to="/ajustes/conexiones/notion">Importar de Notion</LinkButton>
           </div>
         </section>
-        {adding && <NewPatient onClose={() => setAdding(false)} />}
+        {adding && <NewPatient onClose={closeNew} />}
       </>
     );
   }
 
   return (
     <>
+      <BackToWizard step="pacientes" />
       <PageTitle title="Pacientes" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -229,7 +240,7 @@ export function Pacientes() {
           </>
         )}
       </section>
-      {adding && <NewPatient onClose={() => setAdding(false)} />}
+      {adding && <NewPatient onClose={closeNew} />}
     </>
   );
 }
