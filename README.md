@@ -16,6 +16,12 @@ api/
 
 Todo el contenido de texto vive en [src/data/site.ts](src/data/site.ts) para poder editarlo sin tocar los componentes.
 
+## Panel
+
+`panel/` es el panel privado de Jennifer en https://edenpsicologia.com/panel (pacientes, sesiones, facturas). Es un
+proyecto aparte, con sus propias dependencias y tests: `npm run build` construye la web y después el panel en
+`dist/panel/`. Detalles en [panel/README.md](panel/README.md).
+
 ## Desarrollo
 
 ```bash

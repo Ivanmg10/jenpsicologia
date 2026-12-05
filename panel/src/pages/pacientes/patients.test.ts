@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { samplePatients, sampleSessions } from '../../sample';
+import type { Patient } from '../../domain/types';
+import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, nextPatientNumber, removalText, sortPatients, statsByPatient } from './patients';
+
+const named = (id: string): Patient => samplePatients.find((p) => p.id === id)!;
+
+describe('patients', () => {
+  it('flags the DNI an invoice needs: the tutor\'s for a minor', () => {
+    expect(samplePatients.filter((p) => p.status === 'active' && missingDni(p)).map((p) => p.id).sort()).toEqual(['clara', 'raul']);
+    expect(missingDni(named('daniel'))).toBe(false);
+    expect(missingDni({ ...named('daniel'), tutor: { name: 'Ana', dni: null } })).toBe(true);
+  });
+
+  it('numbers a new patient after the highest number, with no gaps assumed', () => {
+    expect(nextPatientNumber(samplePatients)).toBe(samplePatients.length + 1);
+    expect(nextPatientNumber([])).toBe(1);
+    expect(nextPatientNumber([{ ...named('lucia'), number: 40 }])).toBe(41);
+  });
+
+  it('finds by name without accents, by phone without spaces, and by DNI', () => {
+    const lucia = { ...named('lucia'), phone: '600 111 222' };
+    expect(matchesPatient(lucia, 'lucia')).toBe(true);
+    expect(matchesPatient(lucia, 'FERNÁNDEZ')).toBe(true);
+    expect(matchesPatient(lucia, '600111')).toBe(true);
+    expect(matchesPatient(lucia, '11111111h')).toBe(true);
+    expect(matchesPatient(lucia, 'pablo')).toBe(false);
+    expect(matchesPatient(lucia, '  ')).toBe(true);
+  });
+
+  it('counts this month\'s sessions and every unpaid one', () => {
+    const stats = statsByPatient(sampleSessions, '2026-11');
+    const pending = [...stats.values()].reduce((t, s) => t + s.pendingCents, 0);
+    expect(pending).toBe(23_500); // the November design figure; October is fully paid
+    expect(stats.get('irene')).toBeUndefined();
+  });
+
+  it("leaves an informe out of a patient's sessions this month, and counts it in what she owes", () => {
+    const informe = { ...sampleSessions[0], id: 'inf', patientId: 'lucia', kind: 'report' as const, date: '2026-11-20', time: '', status: 'done' as const, payment: null, priceCents: 15_000 };
+    const before = statsByPatient(sampleSessions, '2026-11').get('lucia')!;
+    const after = statsByPatient([...sampleSessions, informe], '2026-11').get('lucia')!;
+    expect(after.month).toBe(before.month);
+    expect(after.pendingCents).toBe(before.pendingCents + 15_000);
+  });
+});
+
+describe('patient order', () => {
+  const p = (id: string, number: number, name: string, since: string | null = null): Patient => ({ ...named('lucia'), id, number, name, since });
+  const s = (patientId: string, date: string, kind?: 'report') => ({ ...sampleSessions[0], id: `${patientId}-${date}`, patientId, date, ...(kind && { kind }) });
+  const list = [p('ana', 1, 'Ana', '2025-01'), p('bea', 2, 'Bea', '2026-03'), p('carla', 3, 'Carla'), p('dani', 4, 'Dani'), p('eva', 5, 'Éva')];
+  const sessions = [s('ana', '2026-02-10'), s('carla', '2026-05-04'), s('carla', '2026-06-01'), s('bea', '2026-01-01', 'report'), s('bea', '2026-03-20')];
+
+  it('dates an arrival by the first session, else the month she started, else none', () => {
+    expect(Object.fromEntries(arrivals(list, sessions))).toEqual({ ana: '2026-02-10', bea: '2026-03-20', carla: '2026-05-04', dani: null, eva: null });
+  });
+
+  it('sorts by name the Spanish way, and by arrival either way, a patient with nothing booked yet as the newest', () => {
+    expect(sortPatients(list, 'nombre', sessions).map((x) => x.id)).toEqual(['ana', 'bea', 'carla', 'dani', 'eva']);
+    expect(sortPatients(list, 'antiguos', sessions).map((x) => x.id)).toEqual(['ana', 'bea', 'carla', 'dani', 'eva']);
+    expect(sortPatients(list, 'recientes', sessions).map((x) => x.id)).toEqual(['eva', 'dani', 'carla', 'bea', 'ana']);
+    // Bea's first session moves before Ana's: she is now the older arrival.
+    expect(sortPatients(list, 'antiguos', [...sessions, s('bea', '2025-12-01')]).map((x) => x.id).slice(0, 2)).toEqual(['bea', 'ana']);
+  });
+});
+
+describe('patient form', () => {
+  const valid = { ...emptyDraft, name: '  Ana   Ruiz ', price: '55', modality: 'online' as const };
+
+  it('needs a name, a modality and a price; a DNI may be empty but never wrong', () => {
+    expect(Object.keys(draftErrors(emptyDraft)).sort()).toEqual(['modality', 'name', 'price']);
+    expect(draftErrors(valid)).toEqual({});
+    expect(draftErrors({ ...valid, dni: '12345678A' }).dni).toBeDefined();
+    expect(draftErrors({ ...valid, dni: '12345678z' })).toEqual({});
+  });
+
+  it('asks for the tutor of a minor and checks the tutor DNI letter', () => {
+    expect(draftErrors({ ...valid, minor: true }).tutorName).toBeDefined();
+    expect(draftErrors({ ...valid, minor: true, tutorName: 'Luis', tutorDni: '00000000A' }).tutorDni).toBeDefined();
+    expect(draftErrors({ ...valid, minor: true, tutorName: 'Luis', tutorDni: '00000000T' })).toEqual({});
+  });
+
+  it('saves tidy values and drops the tutor when no longer a minor', () => {
+    const daniel = named('daniel');
+    const saved = applyDraft({ ...valid, dni: '12.345.678-z' }, daniel);
+    expect(saved).toMatchObject({ id: 'daniel', number: daniel.number, name: 'Ana Ruiz', dni: '12345678Z', priceCents: 5500, modality: 'online' });
+    expect(saved.tutor).toBeUndefined();
+    expect(saved.phone).toBeUndefined();
+  });
+
+  it('keeps the address lines of the patient and of the tutor, and drops empty ones', () => {
+    const typed = {
+      ...valid,
+      address: ' Calle Mayor 3 ', postalCode: '30001', city: 'Murcia', province: '',
+      minor: true, tutorName: 'Luis', tutorPhone: '600 000 000', tutorAddress: 'Plaza Nueva 1', tutorPostalCode: '30002', tutorCity: 'Molina', tutorProvince: 'Murcia',
+    };
+    const saved = applyDraft(typed, named('daniel'));
+    expect(saved).toMatchObject({ address: 'Calle Mayor 3', postalCode: '30001', city: 'Murcia' });
+    expect(saved.province).toBeUndefined();
+    expect(saved.tutor).toMatchObject({ name: 'Luis', phone: '600 000 000', address: 'Plaza Nueva 1', postalCode: '30002', city: 'Molina', province: 'Murcia' });
+    expect(draftOf(saved)).toMatchObject({ tutorAddress: 'Plaza Nueva 1', tutorProvince: 'Murcia', postalCode: '30001' });
+  });
+
+  it('writes an address on one line', () => {
+    expect(addressText({ address: 'Calle Mayor 3', postalCode: '30001', city: 'Murcia', province: 'Murcia' })).toBe('Calle Mayor 3, 30001 Murcia');
+    expect(addressText({ address: 'Plaza Nueva 1', postalCode: '30500', city: 'Molina de Segura', province: 'Murcia' })).toBe('Plaza Nueva 1, 30500 Molina de Segura (Murcia)');
+    expect(addressText({})).toBe('');
+  });
+
+  it('round-trips every patient of the sample through the form unchanged', () => {
+    for (const p of samplePatients) {
+      expect(draftErrors(draftOf(p))).toEqual({});
+      expect(applyDraft(draftOf(p), p)).toEqual(Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)));
+    }
+  });
+
+  it('says what deleting a patient takes with them, documents included', () => {
+    expect(removalText('Ana', 0, 0)).toBe('Se elimina Ana');
+    expect(removalText('Ana', 3, 0)).toBe('Se eliminan Ana y 3 sesiones');
+    expect(removalText('Ana', 1, 2)).toBe('Se eliminan Ana, 1 sesión y 2 documentos');
+    expect(removalText('Ana', 0, 1)).toBe('Se eliminan Ana y 1 documento');
+  });
+});

@@ -1,0 +1,32 @@
+{
+  "id": "/panel/",
+  "name": "Panel Edén",
+  "short_name": "Edén",
+  "description": "Pacientes, sesiones y facturas de Edén Psicología",
+  "lang": "es-ES",
+  "start_url": "/panel/",
+  "scope": "/panel/",
+  "display": "standalone",
+  "background_color": "#f6efe5",
+  "theme_color": "#fffaf3",
+  "icons": [
+    {
+      "src": "/panel/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/panel/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/panel/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

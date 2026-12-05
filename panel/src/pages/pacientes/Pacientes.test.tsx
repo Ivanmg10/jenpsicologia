@@ -1,0 +1,46 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import type { Patient, Session } from '../../domain/types';
+import { samplePatients, sampleSettings } from '../../sample';
+import type { AppData } from '../../store';
+
+// Pacientes with one patient in follow-up, rendered from a URL as she would open it. Invented patients only.
+
+const patients: Patient[] = samplePatients.map((p) => (p.id === 'elena' ? { ...p, status: 'followUp' } : p));
+const session = (patientId: string, date: string): Session => ({ id: `${patientId}-${date}`, patientId, date, time: '10:00', modality: 'online', priceCents: 6000, status: 'done', payment: 'cash', source: 'panel' });
+// Raúl arrived last, Elena first: their first sessions say so, whatever their numbers.
+const sessions = [session('raul', '2026-11-23'), session('elena', '2024-11-04'), session('lucia', '2025-03-03')];
+const data = { version: 1, patients, sessions, tasks: [], invoices: [], settings: sampleSettings, ui: { discreet: false } } as unknown as AppData;
+vi.mock('../../store', async (original) => ({ ...(await original<typeof import('../../store')>()), useData: <T,>(select: (d: AppData) => T) => select(data) }));
+
+const { Pacientes } = await import('./Pacientes');
+const render = (url: string) =>
+  renderToStaticMarkup(
+    <MemoryRouter initialEntries={[url]}>
+      <Pacientes />
+    </MemoryRouter>,
+  );
+/** Patient ids in the order the desktop table lists them. */
+const order = (html: string) => [...html.matchAll(/<a title="[^"]*" class="max-w-\[18rem\][^"]*" href="\/pacientes\/([^"]+)"/g)].map((m) => m[1]);
+
+describe('Pacientes', () => {
+  it('offers Seguimiento between Activos and Fin de tratamiento, and lists its patients', () => {
+    const html = render('/pacientes?filtro=seguimiento');
+    expect(html).toMatch(/Activos · 10.*Seguimiento · 1.*Fin de tratamiento · 1.*Todos · 12/s);
+    expect(order(html)).toEqual(['elena']);
+    expect(order(render('/pacientes')).includes('elena')).toBe(false);
+    expect(render('/pacientes?filtro=todos')).toContain('>Seguimiento</span>');
+  });
+
+  it('sorts by name by default, and by arrival from the URL, either way', () => {
+    const byName = order(render('/pacientes?filtro=todos'));
+    expect(byName).toEqual([...byName].sort((a, b) => patients.find((p) => p.id === a)!.name.localeCompare(patients.find((p) => p.id === b)!.name, 'es')));
+    const oldest = order(render('/pacientes?filtro=todos&orden=antiguos'));
+    expect(oldest.slice(0, 2)).toEqual(['elena', 'lucia']);
+    expect(order(render('/pacientes?filtro=todos&orden=recientes'))).toEqual([...oldest].reverse());
+    expect(render('/pacientes?orden=recientes')).toContain('Más recientes');
+    expect(render('/pacientes?orden=antiguos')).toContain('Más antiguos');
+    expect(render('/pacientes')).not.toContain('Más recientes');
+  });
+});
