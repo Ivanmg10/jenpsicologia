@@ -415,6 +415,7 @@ function Seguridad() {
           </AccessRow>
           {open === 'email' && (
             <EmailForm
+              onCancel={() => setOpen(null)}
               onDone={(email) => {
                 setOpen(null);
                 toast(`Enlace enviado a ${user.email} y a ${email}`);
@@ -428,6 +429,7 @@ function Seguridad() {
           </AccessRow>
           {open === 'password' && (
             <PasswordForm
+              onCancel={() => setOpen(null)}
               onDone={() => {
                 setOpen(null);
                 toast('Contraseña cambiada');
@@ -441,7 +443,7 @@ function Seguridad() {
               </Button>
             )}
           </AccessRow>
-          {open === 'google' && !linked && <LinkGoogleForm />}
+          {open === 'google' && !linked && <LinkGoogleForm onCancel={() => setOpen(null)} />}
         </ul>
       </Group>
       <Switch
@@ -493,7 +495,27 @@ function AccessRow({ label, value, hint, children }: { label: string; value: Rea
   );
 }
 
-function PasswordForm({ onDone }: { onDone: () => void }) {
+/** One of Acceso's forms, open under its row: its fields, what went wrong, its action, and Cancelar, which closes it and forgets what she typed. */
+export function AccessForm({ onSubmit, onCancel, submit, disabled, error, children }: { onSubmit: (event: FormEvent) => void; onCancel: () => void; submit: string; disabled: boolean; error: string | null; children: ReactNode }) {
+  return (
+    <li>
+      <form onSubmit={onSubmit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
+        {children}
+        {error && <Warn>{error}</Warn>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={disabled}>
+            {submit}
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </li>
+  );
+}
+
+function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [saving, setSaving] = useState(false);
@@ -508,21 +530,15 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
     else onDone();
   }
   return (
-    <li>
-      <form onSubmit={submit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
-        <PasswordField id="seg-actual" label="Contraseña actual" autoComplete="current-password" value={current} onChange={setCurrent} />
-        <PasswordField id="seg-nueva" label="Contraseña nueva" autoComplete="new-password" value={next} onChange={setNext} minLength={8} />
-        {error && <Warn>{error}</Warn>}
-        <Button type="submit" disabled={saving} className="self-start">
-          {saving ? 'Guardando…' : 'Guardar contraseña'}
-        </Button>
-      </form>
-    </li>
+    <AccessForm onSubmit={submit} onCancel={onCancel} submit={saving ? 'Guardando…' : 'Guardar contraseña'} disabled={saving} error={error}>
+      <PasswordField id="seg-actual" label="Contraseña actual" autoComplete="current-password" value={current} onChange={setCurrent} />
+      <PasswordField id="seg-nueva" label="Contraseña nueva" autoComplete="new-password" value={next} onChange={setNext} minLength={8} />
+    </AccessForm>
   );
 }
 
 /** Her password before linking Google (auth/linkGoogle): a linked account is a lasting way in. */
-function LinkGoogleForm() {
+function LinkGoogleForm({ onCancel }: { onCancel: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -536,19 +552,13 @@ function LinkGoogleForm() {
     if (problem) setError(problem);
   }
   return (
-    <li>
-      <form onSubmit={submit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
-        <PasswordField id="seg-google-clave" label="Tu contraseña, para vincular Google" autoComplete="current-password" value={password} onChange={setPassword} />
-        {error && <Warn>{error}</Warn>}
-        <Button type="submit" disabled={busy || !password} className="self-start">
-          {busy ? 'Comprobando…' : 'Vincular con Google'}
-        </Button>
-      </form>
-    </li>
+    <AccessForm onSubmit={submit} onCancel={onCancel} submit={busy ? 'Comprobando…' : 'Vincular con Google'} disabled={busy || !password} error={error}>
+      <PasswordField id="seg-google-clave" label="Tu contraseña, para vincular Google" autoComplete="current-password" value={password} onChange={setPassword} />
+    </AccessForm>
   );
 }
 
-function EmailForm({ onDone }: { onDone: (email: string) => void }) {
+function EmailForm({ onDone, onCancel }: { onDone: (email: string) => void; onCancel: () => void }) {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -562,14 +572,8 @@ function EmailForm({ onDone }: { onDone: (email: string) => void }) {
     else onDone(email.trim());
   }
   return (
-    <li>
-      <form onSubmit={submit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
-        <Field id="seg-email" label="Email nuevo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        {error && <Warn>{error}</Warn>}
-        <Button type="submit" disabled={sending} className="self-start">
-          {sending ? 'Enviando…' : 'Enviar enlace'}
-        </Button>
-      </form>
-    </li>
+    <AccessForm onSubmit={submit} onCancel={onCancel} submit={sending ? 'Enviando…' : 'Enviar enlace'} disabled={sending} error={error}>
+      <Field id="seg-email" label="Email nuevo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+    </AccessForm>
   );
 }
