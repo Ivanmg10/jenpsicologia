@@ -14,6 +14,7 @@ import { Card, Chip } from '../../ui';
 import { blockTone, ModalityChip, nameOf, OriginChip, StateChip, useNow, usePatientMap, usePaymentMethods } from '../sesiones/parts';
 import { byDateTime, clock, countText, EVERY_MONTH, mondayOf, sessionState, spansOn, weekDays } from '../sesiones/schedule';
 import { SessionEditor, useChangeSession } from '../sesiones/SessionEditor';
+import { documentName } from '../pacientes/patients';
 import { RemindersCard } from './Reminders';
 import { MyTasks, TaskRow } from './Tasks';
 import { todo, todoCount, type Todo } from './todo';
@@ -332,9 +333,9 @@ function TodoLinks({ toDo, calendar, today, id, className }: { toDo: Todo; calen
   return (
     <div id={id} className={`flex flex-col ${className}`}>
       {missing.length > 0 && (
-        <Link to={missing.length === 1 ? `/pacientes/${missing[0].id}` : '/pacientes'} className={item}>
+        <Link to={missing.length === 1 ? `/pacientes/${missing[0].id}` : '/pacientes?filtro=sindocumento'} className={item}>
           {dot('bg-miss-fg')}
-          <span className="flex-1">{missing.length === 1 ? `Falta el DNI de ${displayName(missing[0], discreet)}` : `${missing.length} pacientes sin DNI`}</span>
+          <span className="flex-1">{missing.length === 1 ? `Falta el ${documentName(missing)} de ${displayName(missing[0], discreet)}` : `${missing.length} pacientes sin ${documentName(missing)}`}</span>
           <Icon name="chevron" />
         </Link>
       )}

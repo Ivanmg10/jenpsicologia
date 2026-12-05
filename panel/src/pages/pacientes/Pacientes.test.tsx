@@ -43,4 +43,13 @@ describe('Pacientes', () => {
     expect(render('/pacientes?orden=antiguos')).toContain('Más antiguos');
     expect(render('/pacientes')).not.toContain('Más recientes');
   });
+
+  it('lists under Sin documento exactly the current patients Hoy counts as missing one', async () => {
+    const { todo } = await import('../hoy/todo');
+    const counted = todo(patients, sessions, [], '2026-11-29').missingDni.map((p) => p.id);
+    const html = render('/pacientes?filtro=sindocumento');
+    expect(counted.length).toBeGreaterThan(1);
+    expect(order(html).sort()).toEqual([...counted].sort());
+    expect(html).toContain(`Sin documento · ${counted.length}`);
+  });
 });
