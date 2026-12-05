@@ -130,7 +130,7 @@ export function SessionsStep({ onNext }: { onNext: () => void }) {
   };
   return (
     <Step title="Precios y horario" onNext={save} nextLabel="Guardar y seguir" blocked={sessionsBlocked(value)} onSkip={onNext}>
-      <SessionsFields value={value} onChange={(patch) => setValue((current) => ({ ...current, ...patch }))} />
+      <SessionsFields value={value} saved={saved.hours.days} onChange={(patch) => setValue((current) => ({ ...current, ...patch }))} />
     </Step>
   );
 }

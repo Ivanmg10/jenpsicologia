@@ -9,8 +9,13 @@ import { hoursToSave } from '../prepare';
 
 type Sessions = Pick<Settings, 'prices' | 'hours'>;
 
-/** Ranges a weekday starts with when she switches it on: those of the closest open day before it, else a morning. */
-function rangesFor(weekday: number, days: WorkingDay[]): Pick<WorkingDay, 'start' | 'end'>[] {
+/**
+ * Ranges a weekday starts with when she switches it on: its own saved hours (switched off and on again, nothing changed),
+ * else those of the closest open day before it, else a morning.
+ */
+export function rangesFor(weekday: number, days: WorkingDay[], saved: WorkingDay[]): Pick<WorkingDay, 'start' | 'end'>[] {
+  const own = saved.filter((d) => d.weekday === weekday).map(({ start, end }) => ({ start, end }));
+  if (own.length) return own;
   const open = [...new Set(days.map((d) => d.weekday))];
   const source = open.filter((d) => d < weekday).at(-1) ?? open[0];
   const ranges = days.filter((d) => d.weekday === source).map(({ start, end }) => ({ start, end }));
@@ -26,8 +31,8 @@ export function sessionsBlocked({ prices, hours }: Sessions): boolean {
   return Number.isNaN(prices.online) || Number.isNaN(prices.inPerson) || Number.isNaN(prices.report ?? 0) || !minutesOk(hours) || days.some((ranges) => dayProblem(ranges) !== null);
 }
 
-/** Her prices, the session length and the weekly hours, as fields. */
-export function SessionsFields({ value, onChange }: { value: Sessions; onChange: (patch: Partial<Sessions>) => void }) {
+/** Her prices, the session length and the weekly hours, as fields; `saved` is her saved week. */
+export function SessionsFields({ value, saved, onChange }: { value: Sessions; saved: WorkingDay[]; onChange: (patch: Partial<Sessions>) => void }) {
   const { prices, hours } = value;
   const setDay = (weekday: number, ranges: Pick<WorkingDay, 'start' | 'end'>[]) =>
     onChange({ hours: { ...hours, days: [...hours.days.filter((d) => d.weekday !== weekday), ...ranges.map((r) => ({ weekday, ...r }))] } });
@@ -71,7 +76,7 @@ export function SessionsFields({ value, onChange }: { value: Sessions; onChange:
                   id={`dia-${weekday}`}
                   label={<span className="font-semibold">{name}</span>}
                   checked={ranges.length > 0}
-                  onChange={(on) => setDay(weekday, on ? rangesFor(weekday, hours.days) : [])}
+                  onChange={(on) => setDay(weekday, on ? rangesFor(weekday, hours.days, saved) : [])}
                 />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -132,7 +137,7 @@ export function Sesiones() {
   const f = useSettingsForm('sesiones', ['prices', 'hours'], hoursToSave);
   return (
     <SectionCard id="sesiones" title="Sesiones y horario">
-      <SessionsFields value={f.value} onChange={f.set} />
+      <SessionsFields value={f.value} saved={f.settings.hours.days} onChange={f.set} />
       <SaveBar dirty={f.dirty} blocked={sessionsBlocked(f.value)} onSave={() => f.save()} />
     </SectionCard>
   );
