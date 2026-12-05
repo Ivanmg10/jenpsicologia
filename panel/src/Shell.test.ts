@@ -19,7 +19,13 @@ describe('the sync state in the header', () => {
 
 describe('the round + on a phone', () => {
   it('shows on the lists and pages, and stays off the forms it would cover', () => {
-    for (const path of ['/hoy', '/sesiones', '/pacientes', '/pacientes/p1', '/facturas', '/ingresos']) expect(showsNewSessionButton(path), path).toBe(true);
-    for (const path of ['/sesiones/nueva', '/facturas/cerrar/2026-11', '/facturas/2026-070/rectificar', '/ajustes', '/ajustes/sesiones', '/bienvenida']) expect(showsNewSessionButton(path), path).toBe(false);
+    for (const path of ['/hoy', '/sesiones', '/pacientes', '/pacientes/p1', '/facturas', '/ingresos']) expect(showsNewSessionButton(path, true), path).toBe(true);
+    for (const path of ['/sesiones/nueva', '/facturas/cerrar/2026-11', '/facturas/2026-070/rectificar', '/ajustes', '/ajustes/sesiones', '/bienvenida']) expect(showsNewSessionButton(path, true), path).toBe(false);
+  });
+});
+
+describe('Nueva sesión before Bienvenida is finished', () => {
+  it('is offered nowhere: it would send her back to Bienvenida', () => {
+    for (const path of ['/pacientes', '/ayuda']) expect(showsNewSessionButton(path, false), path).toBe(false);
   });
 });
