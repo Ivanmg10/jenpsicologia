@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { deleteAccount } from '../../scripts/account.ts';
 
 // Patient documents (supabase/migrations/20261130130000_patient_files.sql) through the Storage API the panel uses, on
 // the local stack: the bucket's limits, and its policies both ways, as she and as another account.
@@ -34,6 +35,11 @@ beforeAll(async () => {
   path = `${her.id}/paciente-1/${randomUUID()}-Consentimiento informado.pdf`;
   const { error } = await her.client.storage.from(BUCKET).upload(path, pdf, { contentType: 'application/pdf' });
   expect(error).toBeNull();
+});
+
+// Both accounts go with whatever a failed test left in their folders, so repeated runs leave nothing behind.
+afterAll(async () => {
+  await Promise.all([her, other].filter(Boolean).map((a) => deleteAccount(admin, a.id)));
 });
 
 describe('the patient-files bucket', () => {
