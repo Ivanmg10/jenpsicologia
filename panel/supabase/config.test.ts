@@ -10,8 +10,13 @@ const allowed = [...config.matchAll(/^(?:site_url|additional_redirect_urls)\s*=\
 
 describe('auth redirect URLs', () => {
   it('are read from the local block and both cloud blocks', () => {
-    expect(allowed).toContain('https://panel-eden.vercel.app/panel/**');
+    expect(allowed).toContain('http://localhost:5173/panel/**');
+    expect(config).toMatch(/\[remotes\.production\.auth\]\nsite_url = "https:\/\/edenpsicologia\.com\/panel\/"\nadditional_redirect_urls = \["https:\/\/edenpsicologia\.com\/panel\/\*\*"\]/);
     expect(config).toMatch(/\[remotes\.staging\.auth\][\s\S]*additional_redirect_urls/);
+  });
+
+  it('send no link to panel-eden.vercel.app, where the panel no longer lives', () => {
+    expect(allowed.filter((url) => url.includes('panel-eden.vercel.app'))).toEqual([]);
   });
 
   it('each name their host exactly', () => {

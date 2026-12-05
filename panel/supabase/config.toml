@@ -164,11 +164,10 @@ site_url = "http://localhost:5173/panel/"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# Every address the panel is served from: npm run dev, npm run preview, the test link and her site (the later home).
+# Every address the panel is served from: npm run dev, npm run preview and her site.
 additional_redirect_urls = [
   "http://localhost:5173/panel/**",
   "http://localhost:4173/panel/**",
-  "https://panel-eden.vercel.app/panel/**",
   "https://edenpsicologia.com/panel/**",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
@@ -483,7 +482,7 @@ max_client_conn = 200
 
 [remotes.production.auth]
 site_url = "https://edenpsicologia.com/panel/"
-additional_redirect_urls = ["https://panel-eden.vercel.app/panel/**", "https://edenpsicologia.com/panel/**"]
+additional_redirect_urls = ["https://edenpsicologia.com/panel/**"]
 
 [remotes.production.auth.email.smtp]
 enabled = true
