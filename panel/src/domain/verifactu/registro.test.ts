@@ -37,6 +37,21 @@ describe('registerInvoices', () => {
     expect(afterIt.FechaOperacion).toBe('30-11-2026');
   });
 
+  it('dates the operation on the last session\'s day when the month closed early (FechaOperacion never after the issue date)', async () => {
+    // October held until the 29th, closed on the 30th: its operations are done by the 29th, not the 31st.
+    const early = invoicesOf(buildMonthInvoices(patients, octoberSessions, '2026-10', settings, '2026-10-30'));
+    const lastSession = early[0].lines.reduce((latest, l) => (l.date! > latest ? l.date! : latest), '');
+    const { state } = await registerInvoices(initialVerifactuState, early, settings, new Date('2026-10-30T10:00:00Z'));
+    const [first] = altas(state.records);
+    expect(first.IDFactura.FechaExpedicionFactura).toBe('30-10-2026');
+    expect(first.FechaOperacion).toBe(lastSession.split('-').reverse().join('-'));
+    expect(altas(state.records).every((r) => !r.FechaOperacion || r.FechaOperacion.split('-').reverse().join('-') <= '2026-10-30')).toBe(true);
+    // A patient whose last session was on the day of issue needs no FechaOperacion.
+    const sameDay = { ...early[0], lines: early[0].lines.map((l, i) => (i === 0 ? { ...l, date: '2026-10-30' } : l)) };
+    const [onTheDay] = altas((await registerInvoices(initialVerifactuState, [sameDay], settings, new Date('2026-10-30T10:00:00Z'))).state.records);
+    expect(onTheDay).not.toHaveProperty('FechaOperacion');
+  });
+
   it('builds the registro de alta of an exempt health invoice', async () => {
     const { state } = await registerInvoices(initialVerifactuState, october.slice(0, 1), settings, now);
     const [first] = october;

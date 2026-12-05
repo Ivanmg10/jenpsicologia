@@ -74,11 +74,14 @@ const destinatario = (billTo: Invoice['billTo']): Destinatario => {
  * whose operation date is that month's last day: "Se consignará el último día del mes natural en que se hayan efectuado
  * las operaciones que documenta la factura recapitulativa" (AEAT, Preguntas frecuentes, Registro, cuestiones comunes:
  * https://sede.agenciatributaria.gob.es/Sede/impuestos-tasas/iva/iva-libros-registro-iva-traves-aeat/preguntas-frecuentes/2-registro-cuestiones-comunes.html).
- * A rectificativa keeps its original's month. A month closes from its last day, so the date is never after the issue
- * date, which Validaciones v1.2.2 section 7 refuses with ClaveRegimen 01.
+ * A rectificativa keeps its original's month. A month closed early, before its last day (closeOpensOn: every session
+ * in it already held), takes its last session's day instead: the operation date may not be after the issue date nor
+ * after today with ClaveRegimen 01 (Validaciones v1.2.2, sections 3.1.3.1 and 7).
  */
 function fechaOperacion(invoice: Invoice): Pick<RegistroAlta, 'FechaOperacion'> {
-  const done = lastDayOfMonth(invoice.month);
+  const lastDay = lastDayOfMonth(invoice.month);
+  const lastSession = invoice.lines.reduce((latest, line) => (line.date && line.date > latest ? line.date : latest), '');
+  const done = invoice.date >= lastDay ? lastDay : lastSession || invoice.date;
   return done === invoice.date ? {} : { FechaOperacion: fechaAeat(done) };
 }
 

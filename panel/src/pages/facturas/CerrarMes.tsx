@@ -64,14 +64,15 @@ function CloseMonth({ month }: { month: Month }) {
   const sessionsById = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
   // The sessions a list of invoices bills, informes apart (an informe is no session).
   const sessionsIn = (list: InvoiceDraft[]) => lineCounts(list.flatMap((i) => i.lines), sessionsById);
+  // Her date in Madrid: invoices carry the day they are issued, and the store refuses any other.
+  const today = madridDate(new Date());
   const clinic = settings.clinic?.enabled ? settings.clinic : null;
-  const offerClinic = clinic !== null && !monthInvoices.some((i) => i.kind === 'clinic');
+  // Closed early, the month issues her patients' invoices; the clinic's waits for its last day (prepareClose).
+  const offerClinic = clinic !== null && !monthInvoices.some((i) => i.kind === 'clinic') && today >= lastDayOfMonth(month);
   const skipped = settings.clinicSkipped?.includes(month) ?? false;
   const clinicChoice: ClinicWhen = skipped ? 'skip' : clinicWhen;
   const clinicLines = useMemo(() => clinic?.lines.filter((l) => l.enabled) ?? [], [clinic]);
   const quantities = useMemo(() => Object.fromEntries(clinicLines.map((l) => [l.id, quantityOf(quantityText[l.id])])), [clinicLines, quantityText]);
-  // Her date in Madrid: invoices carry the day they are issued, and the store refuses any other.
-  const today = madridDate(new Date());
   const close = useMemo(
     () => prepareClose(practice, month, offerClinic ? { include: clinicChoice === 'now', quantities } : null, today),
     [practice, month, offerClinic, clinicChoice, quantities, today],

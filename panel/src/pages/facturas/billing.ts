@@ -5,7 +5,7 @@ import { inMonth, toInvoice } from '../../domain/sessions';
 import type { Invoice, InvoiceDraft, InvoiceLine, IsoDate, Month, Patient, Problem, Session, Settings } from '../../domain/types';
 import type { VerifactuProblem } from '../../domain/verifactu';
 import { dateShort } from '../../format';
-import { addMonths } from '../sesiones/schedule';
+import { addDays, addMonths } from '../sesiones/schedule';
 
 // What the invoice screens derive from the store: which months still need invoices and what closing one would issue.
 
@@ -160,10 +160,23 @@ export function lastClinicQuantities(invoices: Invoice[], month: Month): Record<
   return Object.fromEntries((latest?.lines ?? []).flatMap((l) => (l.clinicLine ? [[l.clinicLine, l.quantity]] : [])));
 }
 
+/**
+ * The first day `month` can be closed, as its sessions stand on `today`. A monthly invoice goes out by the month's last
+ * day and bills operations already done (RD 1619/2012 art. 11 and 13.2), so the month may close early once every session
+ * in it has happened: one still to come opens it the day after (or the day she marks it held), and one dated later than
+ * today waits for its day. Never before the month starts, never after its last day.
+ */
+export function closeOpensOn(sessions: Pick<Session, 'date' | 'status'>[], month: Month, today: IsoDate): IsoDate {
+  const last = lastDayOfMonth(month);
+  const done = sessions.filter((s) => inMonth(s.date, month)).map((s) => (s.status === 'upcoming' && s.date >= today ? addDays(s.date, 1) : s.date));
+  const opens = done.reduce((latest, date) => (date > latest ? date : latest), `${month}-01`);
+  return opens < last ? opens : last;
+}
+
 export interface Close {
   /**
-   * The first day the month can be closed: its last day, the latest a monthly invoice to a person may be issued
-   * (RD 1619/2012 art. 13.2). Before it `invoices` is null.
+   * The first day the month can be closed (closeOpensOn): its last day at the latest, earlier once every session in it
+   * has happened. Before it `invoices` is null.
    */
   opensOn: IsoDate;
   /** She invoiced this month outside the panel (Settings.billedOutsideUntil): nothing is issued for it. */
@@ -182,12 +195,13 @@ export interface Close {
 /**
  * What closing `month` on `today` (her date, Madrid) issues: an invoice per patient for the sessions no invoice covers
  * yet (so a late session gets its own invoice instead of a second copy of the month), then the clinic's, which continues
- * a shared series. Every one is dated `today`, the day it is issued.
+ * a shared series. Every one is dated `today`, the day it is issued. The clinic's goes out only from the month's last day:
+ * the panel holds her patients' sessions, not the ones the clinic settles.
  */
 export function prepareClose(practice: Practice, month: Month, clinic: ClinicChoice | null, today: IsoDate): Close {
   const { patients, sessions, invoices, settings } = practice;
   const covered = invoicedIds(invoices);
-  const opensOn = lastDayOfMonth(month);
+  const opensOn = closeOpensOn(sessions, month, today);
   const none: InvoiceRun = { status: 'ready', invoices: [], warnings: [] };
   const idle = { opensOn, patients: none, clinic: null, invoices: null, blocking: [], warnings: [] };
   if (settings.billedOutsideUntil && month <= settings.billedOutsideUntil) return { ...idle, billedOutside: true, numberingError: null };
@@ -195,7 +209,7 @@ export function prepareClose(practice: Practice, month: Month, clinic: ClinicCho
     const patientRun = buildMonthInvoices(patients, sessions.filter((s) => !covered.has(s.id)), month, settings, today);
     const issuedFirst = patientRun.status === 'ready' ? patientRun.invoices : [];
     const clinicRun =
-      clinic?.include && settings.clinic
+      clinic?.include && settings.clinic && today >= lastDayOfMonth(month)
         ? buildClinicInvoice(settings.clinic, clinic.quantities, month, { ...settings, numbering: advanceNumbering(settings.numbering, issuedFirst) }, today)
         : null;
     const runs = clinicRun ? [patientRun, clinicRun] : [patientRun];
