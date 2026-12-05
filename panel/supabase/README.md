@@ -87,6 +87,10 @@ Email reminders (`20261130140000_reminders.sql`): `settings.data.reminders` (`te
 `emailAuto` on; the function marks a session with `reminders_mark_sent(owner, session, at)` (service role), which marks
 only a session not yet reminded and queues no connector sync.
 
+pg_net: Supabase itself grants the `net` schema, its queue and response tables and `http_post` to anon and authenticated
+(as supabase_admin, so no migration can revoke them); the Data API never serves `net`, and only the two wake-ups,
+security definer and run by the service role or pg_cron, call it (`tests/database/pg_net.test.sql`).
+
 Connectors (`20261125000000_connectors.sql`, `supabase/functions/README.md`): writes the connectors make themselves
 set `eden.connector_write` so they queue nothing back; the Notion import goes through `connectors_import(...)` and expects
 the columns above on `patients` and `sessions`.
