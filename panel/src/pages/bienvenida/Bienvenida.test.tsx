@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { sampleSettings } from '../../sample';
 import type { AppData } from '../../store';
 import { beforeOnboarding } from '../../Shell';
-import { wizardPath } from './wizard';
+import { wizardPath, wizardStepAt } from './wizard';
 
 // Bienvenida for a new account (an invented practice): her prices and hours as a step, and the pages it sends her to
 // reachable and leading back to it.
@@ -62,5 +62,11 @@ describe('Bienvenida', () => {
     expect(wizardPath('calendario')).toBe('/bienvenida?paso=5');
     expect(render('/pacientes', <BackToWizard step="pacientes" />)).toContain('href="/bienvenida?paso=4"');
     expect(render('/ajustes/conexiones/calendario', <BackToWizard step="calendario"><a href="/ajustes/conexiones">Ajustes · Conexiones</a></BackToWizard>)).toContain('href="/bienvenida?paso=5"');
+  });
+
+  it('opens a step it can show whatever ?paso= says: 2.5, 0, -1 and text open the first, 99 the last', () => {
+    for (const paso of ['2.5', '0', '-1', 'abc', '1e1', '']) expect(render(`/bienvenida?paso=${paso}`)).toContain('Tus datos de facturación');
+    expect(wizardStepAt('99')).toBe(6);
+    expect(wizardStepAt('3')).toBe(3);
   });
 });
