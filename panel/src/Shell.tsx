@@ -29,11 +29,13 @@ const phoneTabs: { path: string; label: string; icon: IconName; covers: string[]
 const gutter = 'px-[clamp(16px,4vw,48px)]';
 
 /**
- * Where the round + (Nueva sesión) shows on a phone: not on the new-session form, which it would cover and lead back to,
+ * Where the round + (Nueva sesión) shows on a phone (and, on a wider screen, the header's + Sesión only once she has
+ * finished Bienvenida: before that Nueva sesión sends her back to it): not on the new-session form, which it would cover and lead back to,
  * nor on screens that are a form of their own (Cerrar mes, Rectificar, Ajustes, Bienvenida), where it would sit over
  * their buttons. A plain function of the address, so the hooks Shell calls never change from one page to the next.
  */
-export const showsNewSessionButton = (pathname: string): boolean =>
+export const showsNewSessionButton = (pathname: string, onboarded: boolean): boolean =>
+  onboarded &&
   !['/sesiones/nueva', '/facturas/cerrar/:month', '/facturas/:id/rectificar', '/ajustes/*', '/bienvenida'].some((pattern) => matchPath(pattern, pathname));
 
 /** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes and Pacientes it links to. */
@@ -84,13 +86,15 @@ export function Shell() {
         <div className="flex items-center gap-3">
           <SyncState className="max-md:hidden" />
           <ThemeToggle />
-          <Link
-            to="/sesiones/nueva"
-            className="hidden h-11 items-center gap-2 rounded-control bg-accent px-[18px] font-semibold text-on-accent hover:bg-accent-hover sm:inline-flex"
-          >
-            <Icon name="plus" size={18} strokeWidth={2} />
-            Sesión
-          </Link>
+          {onboarded && (
+            <Link
+              to="/sesiones/nueva"
+              className="hidden h-11 items-center gap-2 rounded-control bg-accent px-[18px] font-semibold text-on-accent hover:bg-accent-hover sm:inline-flex"
+            >
+              <Icon name="plus" size={18} strokeWidth={2} />
+              Sesión
+            </Link>
+          )}
           <AccountMenu />
         </div>
       </header>
@@ -102,7 +106,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {showsNewSessionButton(pathname) && (
+      {showsNewSessionButton(pathname, onboarded) && (
         <Link
           to="/sesiones/nueva"
           aria-label="Nueva sesión"

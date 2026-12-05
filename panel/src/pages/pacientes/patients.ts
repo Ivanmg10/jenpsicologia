@@ -1,6 +1,7 @@
 import { idProblem, normalizeId } from '../../domain/idDocument';
 import { isReport } from '../../domain/sessions';
 import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
+import { maxPriceCents, tooHighText } from '../ajustes/fields';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
 
 /** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
@@ -161,7 +162,9 @@ export function draftErrors(d: PatientDraft): DraftErrors {
   if (!d.name.trim()) errors.name = 'Escribe el nombre';
   const id = d.dni.trim() && idProblem(d.dni, foreignOf(d.dni, d.idKind, d.idCountry));
   if (id) errors.dni = id;
-  if (parseEuros(d.price) === null) errors.price = 'Importe no válido';
+  const cents = parseEuros(d.price);
+  if (cents === null) errors.price = 'Importe no válido';
+  else if (cents > maxPriceCents) errors.price = tooHighText;
   if (!d.modality) errors.modality = 'Elige la modalidad';
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
   const tutorId = d.minor && d.tutorDni.trim() && idProblem(d.tutorDni, foreignOf(d.tutorDni, d.tutorIdKind, d.tutorIdCountry));

@@ -4,7 +4,7 @@ import type { Settings } from '../../domain/types';
 import { Icon } from '../../Icon';
 import { actions, getData, useData } from '../../store';
 import { Button, useToast } from '../../ui';
-import { centsToInput, parseEuros, parsePercent, percentToInput, sameValue } from './fields';
+import { centsToInput, parseEuros, parsePercent, percentToInput, priceProblem, sameValue } from './fields';
 
 // Ajustes forms edit a draft of their part of the settings until Guardar. Drafts live outside the components, so a
 // half-edited section survives switching sections (and the phone's list and back); leaving Ajustes asks first.
@@ -212,26 +212,33 @@ interface TypedFieldProps<Optional extends boolean> {
   hint?: ReactNode;
 }
 
-/** A field typed as text and kept as a number: NaN while the text is not one, null while an optional one is empty. */
+/**
+ * A field typed as text and kept as a number: NaN while the text is not a value `problem` accepts (it says why), null
+ * while an optional one is empty.
+ */
 function TypedField<Optional extends boolean>({
   id,
   label,
   unit,
   parse,
   show,
-  warning,
+  problem,
   optional,
   value,
   onChange,
   hint,
-}: TypedFieldProps<Optional> & { unit: string; parse: (text: string) => number; show: (value: number) => string; warning: string }) {
-  const read = (text: string) => (optional && text.trim() === '' ? null : parse(text)) as Amount<Optional>;
+}: TypedFieldProps<Optional> & { unit: string; parse: (text: string) => number; show: (value: number) => string; problem: (text: string) => string | null }) {
+  const problemIn = (text: string) => (optional && text.trim() === '' ? null : problem(text));
+  const read = (text: string) => (optional && text.trim() === '' ? null : problemIn(text) ? NaN : parse(text)) as Amount<Optional>;
   const [text, setText] = useState(() => (value === null ? '' : show(value)));
   // Follow changes made elsewhere (Deshacer, a restored copy) without rewriting what she is typing.
   useEffect(() => {
     if (!sameValue(read(text), value)) setText(value === null ? '' : show(value));
   }, [value]);
-  const invalid = Number.isNaN(read(text));
+  // An empty field she has not been to yet is not a mistake: it warns once she leaves it, or as soon as she types.
+  const [visited, setVisited] = useState(false);
+  const warning = visited || text.trim() !== '' ? problemIn(text) : null;
+  const invalid = warning !== null;
   return (
     <UnitField
       id={id}
@@ -244,6 +251,7 @@ function TypedField<Optional extends boolean>({
         setText(e.target.value);
         onChange(read(e.target.value));
       }}
+      onBlur={() => setVisited(true)}
       hint={invalid ? <Warn>{warning}</Warn> : hint}
     />
   );
@@ -251,12 +259,12 @@ function TypedField<Optional extends boolean>({
 
 /** A euro amount in cents, typed the Spanish way ("45,50"). */
 export function MoneyField<Optional extends boolean = false>({ cents, ...props }: Omit<TypedFieldProps<Optional>, 'value'> & { cents: Amount<Optional> }) {
-  return <TypedField {...props} value={cents} unit="€" parse={parseEuros} show={centsToInput} warning="Escribe un importe" />;
+  return <TypedField {...props} value={cents} unit="€" parse={parseEuros} show={centsToInput} problem={priceProblem} />;
 }
 
 /** A percentage typed the Spanish way ("15", "62,5"). */
 export function PercentField<Optional extends boolean = false>(props: TypedFieldProps<Optional>) {
-  return <TypedField {...props} unit="%" parse={parsePercent} show={percentToInput} warning="Escribe un porcentaje" />;
+  return <TypedField {...props} unit="%" parse={parsePercent} show={percentToInput} problem={(text) => (Number.isNaN(parsePercent(text)) ? 'Escribe un porcentaje' : null)} />;
 }
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {

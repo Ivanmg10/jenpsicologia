@@ -16,6 +16,12 @@ export const wizardSteps = [
 ] as const;
 export type WizardStep = (typeof wizardSteps)[number]['id'];
 
+/** The step `?paso=` asks for: digits only (2.5, 1e1 or text open the first), at least the first and at most the last. */
+export function wizardStepAt(paso: string | null): number {
+  if (!/^\d+$/.test(paso ?? '')) return 1;
+  return Math.min(Math.max(Number(paso), 1), wizardSteps.length);
+}
+
 /** Bienvenida open at a step: where the pages it sends her to lead back until she finishes it. */
 export const wizardPath = (step: WizardStep): string => `/bienvenida?paso=${wizardSteps.findIndex((s) => s.id === step) + 1}`;
 

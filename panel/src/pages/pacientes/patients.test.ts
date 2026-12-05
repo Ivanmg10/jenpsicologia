@@ -166,3 +166,13 @@ describe('Nuevo paciente: her usual price', () => {
     expect(withModality(own, 'inPerson', differ).price).toBe('45');
   });
 });
+
+describe('a patient\'s price', () => {
+  const valid = { ...emptyDraft, name: 'Ana Prueba', modality: 'online' as const };
+  it('may be 0 €, and not more than 9.999,99 € (a typo guard)', () => {
+    expect(draftErrors({ ...valid, price: '0' }).price).toBeUndefined();
+    expect(draftErrors({ ...valid, price: '9999,99' }).price).toBeUndefined();
+    expect(draftErrors({ ...valid, price: '6000' }).price).toBeUndefined();
+    expect(draftErrors({ ...valid, price: '60000' }).price).toBe('Como mucho 9.999,99 €');
+  });
+});

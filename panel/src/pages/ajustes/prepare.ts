@@ -12,9 +12,13 @@ import { sortDays } from './fields';
 export const profileShown = (settings: Settings, signInEmail: string): Profile =>
   settings.profile ?? { name: settings.fiscal.name, email: settings.fiscal.email || signInEmail, phone: settings.fiscal.phone ?? '' };
 
+/** Perfil: her name, email and phone trimmed. */
 export const profileToSave =
   (signInEmail: string) =>
-  (value: Pick<Settings, 'profile'>, settings: Settings): Pick<Settings, 'profile'> => ({ profile: value.profile ?? profileShown(settings, signInEmail) });
+  (value: Pick<Settings, 'profile'>, settings: Settings): Pick<Settings, 'profile'> => {
+    const { name, email, phone } = value.profile ?? profileShown(settings, signInEmail);
+    return { profile: { name: name.trim(), email: email.trim(), phone: phone.trim() } };
+  };
 
 type Billing = Pick<Settings, 'fiscal' | 'numbering' | 'rectificationNumbering' | 'defaultPayment' | 'billedOutsideUntil'>;
 

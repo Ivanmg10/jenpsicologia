@@ -15,7 +15,7 @@ import { BackLink } from '../ajustes/form';
 import { hoursToSave } from '../ajustes/prepare';
 import { AppMovil } from '../ajustes/sections/App';
 import { sessionsBlocked, SessionsFields } from '../ajustes/sections/Sesiones';
-import { joinAddress, numberingFor, splitAddress, wizardPath, wizardSteps, type WizardStep } from './wizard';
+import { joinAddress, numberingFor, splitAddress, wizardPath, wizardStepAt, wizardSteps, type WizardStep } from './wizard';
 
 /** /bienvenida: her first sign-in, six skippable steps; Listo marks her as onboarded. */
 export function Bienvenida() {
@@ -23,7 +23,7 @@ export function Bienvenida() {
   const navigate = useNavigate();
   const toast = useToast();
   const steps = wizardSteps.map((s) => s.label);
-  const step = Math.min(steps.length, Math.max(1, Number(params.get('paso')) || 1));
+  const step = wizardStepAt(params.get('paso'));
   const at = (id: WizardStep) => wizardSteps[step - 1].id === id;
   const go = (next: number) => setParams({ paso: String(next) });
   const finish = () => {
@@ -130,7 +130,7 @@ export function SessionsStep({ onNext }: { onNext: () => void }) {
   };
   return (
     <Step title="Precios y horario" onNext={save} nextLabel="Guardar y seguir" blocked={sessionsBlocked(value)} onSkip={onNext}>
-      <SessionsFields value={value} onChange={(patch) => setValue((current) => ({ ...current, ...patch }))} />
+      <SessionsFields value={value} saved={saved.hours.days} onChange={(patch) => setValue((current) => ({ ...current, ...patch }))} />
     </Step>
   );
 }

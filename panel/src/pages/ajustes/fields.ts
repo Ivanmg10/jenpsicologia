@@ -10,6 +10,16 @@ export function parseEuros(text: string): number {
   return Math.round(Number(clean) * 100);
 }
 
+/** The most a price takes: more is a typo (her sessions cost tens of euros). */
+export const maxPriceCents = 999_999;
+export const tooHighText = 'Como mucho 9.999,99 €';
+
+/** What is wrong with a price as she typed it (not an amount, or over 9.999,99 €), or null; 0 € is a price. */
+export function priceProblem(text: string): string | null {
+  const cents = parseEuros(text);
+  return Number.isNaN(cents) ? 'Escribe un importe' : cents > maxPriceCents ? tooHighText : null;
+}
+
 /** What she types in a percentage field ("15", "62,5", "7 %") as a number; NaN when it is not one (up to 3 digits and 2 decimals). */
 export function parsePercent(text: string): number {
   const clean = text.replace(/[\s%]/g, '').replace(',', '.');

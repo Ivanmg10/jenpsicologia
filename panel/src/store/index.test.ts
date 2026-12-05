@@ -216,6 +216,26 @@ describe('store', () => {
     expect(fake.server.sessions.map((s) => s.id)).toEqual(['s1']);
   });
 
+  it('still tries the server now and then while the browser says offline, in case the browser is wrong', async () => {
+    vi.useFakeTimers();
+    const browser = new EventTarget();
+    vi.stubGlobal('navigator', { onLine: false });
+    vi.stubGlobal('addEventListener', browser.addEventListener.bind(browser));
+    vi.stubGlobal('removeEventListener', browser.removeEventListener.bind(browser));
+    const { openStore, actions, getStatus, getPending, remote } = await load();
+    openStore(owner);
+    await settle();
+    actions.savePatient(patient('p1'));
+    await settle();
+    expect(getStatus().sync).toBe('offline');
+    expect(remote.send).not.toHaveBeenCalled();
+    // No online event ever comes: a slow try still reaches the server, which answers.
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(remote.send).toHaveBeenCalledOnce();
+    expect(getPending()).toBe(0);
+    expect(getStatus().sync).toBe('saved');
+  });
+
   it('removes a deleted patient\'s documents once Deshacer is no longer offered, after the patient, and never an archived one\'s', async () => {
     const { openStore, actions } = await load();
     fake.server.patients = [patient('p1'), patient('p2', 'Bea')];

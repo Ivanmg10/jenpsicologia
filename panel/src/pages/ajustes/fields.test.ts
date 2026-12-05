@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { spanishDniIsValid } from '../../domain/dni';
-import { addMinutes, centsToInput, dayProblem, exampleNif, parseEuros, sameValue, sortDays } from './fields';
+import { addMinutes, centsToInput, dayProblem, exampleNif, parseEuros, priceProblem, sameValue, sortDays } from './fields';
 
 describe('price fields', () => {
   it('reads what she types', () => {
@@ -19,6 +19,16 @@ describe('price fields', () => {
   });
   it('round-trips every amount', () => {
     fc.assert(fc.property(fc.nat(10_000_000), (cents) => parseEuros(centsToInput(cents)) === cents));
+  });
+});
+
+describe('price limits', () => {
+  it('takes 0 € and up to 9.999,99 €, and says why anything else is refused', () => {
+    expect(priceProblem('0')).toBeNull();
+    expect(priceProblem('9999,99')).toBeNull();
+    expect(priceProblem('10000')).toBe('Como mucho 9.999,99 €');
+    expect(priceProblem('600000')).toBe('Como mucho 9.999,99 €');
+    expect(priceProblem('abc')).toBe('Escribe un importe');
   });
 });
 

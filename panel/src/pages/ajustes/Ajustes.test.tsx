@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AccessForm } from './Ajustes';
+import { MoneyField } from './form';
 
 // Ajustes > Seguridad: each form that opens under Email, Contraseña or Google has Cancelar, which closes it.
 
@@ -25,5 +26,19 @@ describe('Seguridad forms', () => {
     cancel.props.onClick?.();
     expect(props.onCancel).toHaveBeenCalledOnce();
     expect(props.onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('price fields in Ajustes', () => {
+  it('say a price over 9.999,99 € is too high, and take 0 €', () => {
+    const field = (cents: number) => renderToStaticMarkup(<MoneyField id="p" label="Precio online" cents={cents} onChange={() => {}} />);
+    expect(field(1_000_000)).toContain('Como mucho 9.999,99 €');
+    expect(field(0)).not.toContain('role="alert"');
+  });
+
+  it('do not ask for an amount before she has been to an empty one (a new account)', () => {
+    const empty = renderToStaticMarkup(<MoneyField id="p" label="Precio online" cents={NaN} onChange={() => {}} />);
+    expect(empty).not.toContain('Escribe un importe');
+    expect(empty).toContain('aria-invalid="false"');
   });
 });
