@@ -6,7 +6,7 @@ import type { RegistroAlta, RegistroAnulacion, Unhashed } from './types';
 // The three worked examples of AEAT "Detalle de las especificaciones técnicas para generación de la huella o hash de
 // los registros de facturación" v0.1.2 (27/08/2024), section 6: input fields, the exact string and the expected hash.
 
-const sistema = sistemaInformatico([], '89890001K');
+const sistema = sistemaInformatico([], '89890001K', undefined);
 const alta = (numero: string, anterior: string | null, generado: string): Unhashed<RegistroAlta> => ({
   tipo: 'alta',
   IDVersion: '1.0',

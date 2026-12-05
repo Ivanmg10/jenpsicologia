@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { downloadInvoicePdf } from '../../documents';
 import { amountDue, retentionOf } from '../../domain/clinic';
 import { spanishDniIsValid } from '../../domain/dni';
+import { idProblem } from '../../domain/idDocument';
 import { buildRectification, correctionOf, rectifyCauses, rectifyProblems, type RectifyCause, type RectifyEdits } from '../../domain/rectify';
 import type { Invoice } from '../../domain/types';
 import { madridDate } from '../../domain/verifactu';
@@ -12,6 +13,7 @@ import { PageTitle } from '../../PageTitle';
 import { actions, useData } from '../../store';
 import { Button, Card, Field, LinkButton, useToast } from '../../ui';
 import { EurosField } from '../sesiones/parts';
+import { IdFields, type IdValue } from '../pacientes/IdFields';
 import { eurosField, parseEuros } from '../sesiones/schedule';
 import { PercentField } from '../ajustes/form';
 import { useDownload } from './useDownload';
@@ -53,7 +55,9 @@ function RectifyForm({ invoice }: { invoice: Invoice }) {
   const settings = useData((d) => d.settings);
   const toast = useToast();
   const [name, setName] = useState(invoice.billTo.name);
-  const [taxId, setTaxId] = useState(invoice.billTo.taxId);
+  // A patient's document may be a DNI or NIE or a foreign one; the clinic's is a NIF.
+  const [id, setId] = useState<IdValue>({ kind: invoice.billTo.foreignId?.type ?? 'dni', number: invoice.billTo.taxId, country: invoice.billTo.foreignId?.country ?? '' });
+  const foreignId = id.kind === 'dni' ? undefined : { type: id.kind, country: id.country };
   const [place, setPlace] = useState({ address: invoice.billTo.address ?? '', postalCode: invoice.billTo.postalCode ?? '', city: invoice.billTo.city ?? '', province: invoice.billTo.province ?? '' });
   const [lines, setLines] = useState(() => draftLines(invoice));
   // The clinic's IRPF rate, which a correction may change alone (15% where it should have been 7%).
@@ -66,7 +70,7 @@ function RectifyForm({ invoice }: { invoice: Invoice }) {
   if (issued) return <Done issued={issued} original={invoice} />;
 
   const edits: RectifyEdits = {
-    billTo: { name, taxId, ...place },
+    billTo: { name, taxId: id.number, ...(foreignId && { foreignId }), ...place },
     lines: lines.map((l) => {
       const quantity = quantityOf(l.quantity);
       const unitCents = parseEuros(l.price) ?? NaN;
@@ -128,13 +132,19 @@ function RectifyForm({ invoice }: { invoice: Invoice }) {
             <Card title="A nombre de">
               <div className="grid gap-4 px-6 pb-6 sm:grid-cols-2">
                 <Field id="rect-nombre" label="Nombre" value={name} onChange={(e) => setName(e.target.value)} />
-                <Field
-                  id="rect-dni"
-                  label="DNI o NIF"
-                  value={taxId}
-                  onChange={(e) => setTaxId(e.target.value)}
-                  hint={taxId.trim() && !spanishDniIsValid(taxId) ? <span className="font-semibold text-warn-fg">Revisa la letra</span> : undefined}
-                />
+                {invoice.kind === 'clinic' ? (
+                  <Field
+                    id="rect-dni"
+                    label="NIF"
+                    value={id.number}
+                    onChange={(e) => setId({ ...id, number: e.target.value })}
+                    hint={id.number.trim() && !spanishDniIsValid(id.number) ? <span className="font-semibold text-warn-fg">Revisa la letra</span> : undefined}
+                  />
+                ) : (
+                  <div className="sm:col-span-2">
+                    <IdFields id={(n) => `rect-${n}`} value={id} error={id.number.trim() ? (idProblem(id.number, foreignId) ?? undefined) : undefined} onChange={setId} />
+                  </div>
+                )}
                 <div className="sm:col-span-2">
                   <Field id="rect-direccion" label="Dirección" value={place.address} onChange={(e) => setPlace({ ...place, address: e.target.value })} />
                 </div>

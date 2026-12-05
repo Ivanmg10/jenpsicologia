@@ -1,0 +1,66 @@
+import { spanishDniIsValid } from './dni';
+import type { ForeignId } from './types';
+
+// The document that identifies the person billed: a Spanish DNI or NIE, or, for someone without one, another document
+// with the country that issued it. The invoice prints which it is, and its VeriFactu record carries a foreign one in
+// IDOtro (CodigoPais, IDType, ID) instead of NIF: SuministroInformacion.xsd (AEAT, tikeV1.0) PersonaFisicaJuridicaType,
+// IDOtroType and lista L7, and Validaciones v1.2.2 section 3.1.3.13.
+
+/** Lista L7 without 07 ("no censado", only for a Spanish NIF the AEAT does not know), in her words. */
+export const foreignIdTypes: { type: ForeignId['type']; label: string; printed: string }[] = [
+  { type: '03', label: 'Pasaporte', printed: 'Pasaporte' },
+  { type: '04', label: 'Documento de identidad de su país', printed: 'Documento de identidad' },
+  { type: '05', label: 'Certificado de residencia', printed: 'Certificado de residencia' },
+  { type: '02', label: 'NIF-IVA (número de IVA europeo)', printed: 'NIF-IVA' },
+  { type: '06', label: 'Otro documento', printed: 'Documento' },
+];
+
+/** CountryType2 (ISO 3166-1 alpha-2) as SuministroInformacion.xsd lists it, without its codes that name no country. */
+const countryCodes = `
+  AF AL DE AD AO AI AQ AG SA DZ AR AM AW AU AT AZ BS BH BD BB BE BZ BJ BM BY BO BA BW BV BR BN BG BF BI BT CV
+  KY KH CM CA CF CC CO KM CG CD CK KP KR CI CR HR CU TD CZ CL CN CY CW DK DM DO EC EG AE ER SK SI ES US EE ET
+  FO PH FI FJ FR GA GM GE GS GH GI GD GR GL GU GT GG GN GQ GW GY HT HM HN HK HU IN ID IR IQ IE IM IS IL IT JM
+  JP JE JO KZ KE KG KI KW LA LS LV LB LR LY LI LT LU MO MK MG MY MW MV ML MT FK MP MA MH MU MR YT UM MX FM MD
+  MC MN ME MS MZ MM NA NR CX NP NI NE NG NU NF NO NC NZ IO OM NL BQ PK PW PA PG PY PE PN PF PL PT PR QA GB RW
+  RO RU RE SB SV WS AS KN SM SX PM VC SH LC ST SN RS SC SL SG SY SO LK SZ ZA SD SS SE CH SR TH TW TZ TJ PS TF
+  TL TG TK TO TT TN TC TM TR TV UA UG UY UZ VU VA VE VN VG VI WF YE DJ ZM ZW
+`.trim().split(/\s+/);
+
+const regionNames = new Intl.DisplayNames(['es'], { type: 'region' });
+/** "Francia" for FR. */
+export const countryName = (code: string): string => regionNames.of(code) ?? code;
+
+/** Every country a document may come from, by its Spanish name. */
+export const countries: { code: string; name: string }[] = countryCodes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+/**
+ * A document number as it is stored and sent: upper case without spaces; a DNI, NIE or NIF-IVA also without the dots
+ * and hyphens people type, which are not part of them.
+ */
+export function normalizeId(value: string, foreignId: ForeignId | undefined): string {
+  const upper = value.toUpperCase().replace(/\s/g, '');
+  return !foreignId || foreignId.type === '02' ? upper.replace(/[.-]/g, '') : upper;
+}
+
+/**
+ * Why a document cannot identify the person billed, or null. A DNI or NIE needs its check letter; another document its
+ * country (one the AEAT lists), at most 20 characters (TextMax20Type), and, from Spain, only a passport (Validaciones
+ * 3.1.3.13: CodigoPais ES goes with IDType 03). A NIF-IVA begins with its country's two letters.
+ */
+export function idProblem(value: string, foreignId: ForeignId | undefined): string | null {
+  const id = normalizeId(value, foreignId);
+  if (!foreignId) return spanishDniIsValid(id) ? null : 'DNI o NIE no válido: revisa la letra';
+  if (!countryCodes.includes(foreignId.country)) return 'Elige el país que lo expidió';
+  if (foreignId.country === 'ES' && foreignId.type !== '03') return 'De España, elige DNI o NIE, o pasaporte';
+  if (!id) return 'Escribe el número';
+  if (id.length > 20) return 'Como mucho 20 caracteres';
+  if (foreignId.type === '02' && !/^[A-Z]{2}[0-9A-Z+*]{2,18}$/.test(id)) return 'El NIF-IVA empieza por las dos letras de su país';
+  return null;
+}
+
+/** The document as the invoice prints it: a DNI or NIE alone, as always; another one named, with its country. */
+export function idText(value: string, foreignId: ForeignId | undefined): string {
+  if (!foreignId) return value;
+  const { printed } = foreignIdTypes.find((t) => t.type === foreignId.type)!;
+  return foreignId.type === '02' ? `${printed} ${value}` : `${printed} ${value} (${countryName(foreignId.country)})`;
+}

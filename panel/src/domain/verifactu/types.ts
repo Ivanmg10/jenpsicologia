@@ -1,4 +1,4 @@
-import type { Rectification } from '../types';
+import type { ForeignId, Rectification } from '../types';
 
 // The AEAT's record content for her case. Property names are the XSD element names, so the hash input, the XML and
 // the spec read alike. Sources: SuministroInformacion.xsd and SuministroLR.xsd (AEAT, tikeV1.0) and "Diseño de
@@ -44,8 +44,11 @@ export interface SistemaInformatico {
   IndicadorMultiplesOT: SiNo;
 }
 
-/** PersonaFisicaJuridicaType: a Spanish NIF, or IDOtro type 06 ("otro documento probatorio", lista L7). */
-export type Destinatario = { NombreRazon: string; NIF: string } | { NombreRazon: string; IDOtro: { IDType: '06'; ID: string } };
+/**
+ * PersonaFisicaJuridicaType: a Spanish NIF, or IDOtro (IDOtroType): the issuing country (CountryType2, optional in the
+ * XSD), the kind of document (lista L7) and its number (TextMax20Type).
+ */
+export type Destinatario = { NombreRazon: string; NIF: string } | { NombreRazon: string; IDOtro: { CodigoPais?: string; IDType: ForeignId['type']; ID: string } };
 
 /** DetalleType for her services: IVA (01), general regime (01), exempt under art. 20 Ley 37/1992 (E1). */
 export interface DetalleDesglose {

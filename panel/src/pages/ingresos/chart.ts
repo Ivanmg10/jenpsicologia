@@ -1,3 +1,14 @@
+import { monthTotals } from '../../domain/totals';
+import type { Month, Session } from '../../domain/types';
+
+/** The year chart's bars: each month of `year`, what was paid and what is expected in all. */
+export const yearSeries = (sessions: Session[], year: string): { month: Month; paid: number; expected: number }[] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const month = `${year}-${String(i + 1).padStart(2, '0')}`;
+    const t = monthTotals(sessions, month);
+    return { month, paid: t.paid.cents, expected: t.expected.cents };
+  });
+
 /** Gridlines for a bar chart in cents: a round step (1, 2, 2.5 or 5 times a power of ten euros), about five of them. */
 export function axisTicks(peakCents: number): number[] {
   const raw = Math.max(peakCents / 5, 10_000);

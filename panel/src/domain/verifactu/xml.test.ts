@@ -79,7 +79,7 @@ const run = buildMonthInvoices(patients, octoberSessions, '2026-10', settings, '
 if (run.status === 'blocked') throw new Error('October is ready in the design data');
 const now = new Date('2026-11-23T16:40:00Z');
 const registered = await registerInvoices(initialVerifactuState, run.invoices.slice(0, 2), settings, now);
-const annulled = await registerAnnulment(registered.state, run.invoices[0].number, now);
+const annulled = await registerAnnulment(registered.state, run.invoices[0].number, now, undefined);
 const corrected = run.invoices[1];
 const corrective = {
   ...corrected,
@@ -167,5 +167,19 @@ describe('exportFiles', () => {
     expect(exportFiles(state.records, '2026-11-23')).toEqual([{ name: 'verifactu-registros-2026-11-23.xml', xml: regFactuXml(submissions(state.records)[0]) }]);
     const many = Array.from({ length: RECORDS_PER_SUBMISSION + 1 }, () => state.records[0]);
     expect(exportFiles(many, '2026-11-23').map((f) => f.name)).toEqual(['verifactu-registros-2026-11-23-1.xml', 'verifactu-registros-2026-11-23-2.xml']);
+  });
+});
+
+describe('a recipient with a foreign document', () => {
+  it('writes IDOtro in the XSD order: CodigoPais, IDType, ID (IDOtroType)', async () => {
+    const passport = { ...run.invoices[2], billTo: { ...run.invoices[2].billTo, taxId: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } };
+    const { state: withPassport } = await registerInvoices(initialVerifactuState, [passport], settings, now);
+    const [idOtro] = all(parse(regFactuXml(submissions(withPassport.records)[0])), 'IDOtro');
+    expectXsdOrder(idOtro, ['CodigoPais', 'IDType*', 'ID*']);
+    expect(idOtro.children.map((c) => [local(c), c.text])).toEqual([
+      ['CodigoPais', 'FR'],
+      ['IDType', '03'],
+      ['ID', 'AB1234567'],
+    ]);
   });
 });

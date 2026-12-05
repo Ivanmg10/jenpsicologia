@@ -16,7 +16,9 @@ import type { InvoiceAssets, InvoiceFonts } from './pdf';
 // release 4.101 (static/TTF), Roboto from googlefonts/roboto-3-classic release v3.015 (web/static), the release
 // google/fonts packages. Licences: the OFL-*.txt files beside them.
 // Logos: her own (cut from her template's .ods, the image with her name, colegiada number and phone she uses on it)
-// and the Edén wordmark from her site.
+// and the Edén wordmark from her site. Hers was cut from a white page with all-or-nothing transparency, which left a
+// light fringe round every letter and stray specks of the page; it is stored with real transparency instead: each edge
+// pixel takes its letter's colour, as opaque as it was dark against the white, and the specks with no ink are dropped.
 
 /** Each template font pair as files per role. Figtree has no italic, so the payment method stays upright. */
 export const fontFiles: Record<TemplateFonts, Record<keyof InvoiceFonts, string>> = {

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { InvoiceActions } from '../facturas/InvoiceActions';
 import { Link, useNavigate, useParams } from 'react-router';
 import { downloadInvoicePdf, downloadInvoicesZip } from '../../documents';
+import { idText } from '../../domain/idDocument';
 import { modalityLabel } from '../../domain/labels';
 import { patientStatuses, statusLabel } from '../../domain/patientStatus';
 import { isReport } from '../../domain/sessions';
@@ -12,8 +13,8 @@ import { PageTitle } from '../../PageTitle';
 import { actions, useData } from '../../store';
 import { Button, Card, Chip, LinkButton, useToast } from '../../ui';
 import { correctionOf } from '../../domain/rectify';
-import { Choices, ModalityChip, ReportChip, StateChip, TimeText, usePaymentMethods } from '../sesiones/parts';
-import { byDateTime, countText, isUnpaid, listTotals } from '../sesiones/schedule';
+import { Choices, ModalityChip, ReportChip, StateChip, TimeText, usePaymentMethods, useYear, YearPicker } from '../sesiones/parts';
+import { byDateTime, countText, isUnpaid, listTotals, yearsOf } from '../sesiones/schedule';
 import { SessionEditor } from '../sesiones/SessionEditor';
 import { PatientFields } from './PatientFields';
 import { Documents } from './Documentos';
@@ -42,6 +43,14 @@ export function Paciente() {
   const toast = useToast();
   const download = useDownload();
   const navigate = useNavigate();
+  // The year her sessions and the invoice download show: any with this patient's sessions or invoices, and this one.
+  const sessions = useData((d) => d.sessions);
+  const invoices = useData((d) => d.invoices);
+  const years = useMemo(
+    () => yearsOf([...sessions.filter((s) => s.patientId === id).map((s) => s.date), ...invoices.filter((i) => i.patientId === id).map((i) => i.date)], todayIso()),
+    [sessions, invoices, id],
+  );
+  const [year, setYear] = useYear(years);
 
   if (!patient) {
     return (
@@ -90,7 +99,7 @@ export function Paciente() {
           <Icon name="document" />
           Nuevo informe
         </LinkButton>
-        <YearZip patient={patient} download={download} />
+        <YearZip patient={patient} year={year} download={download} />
         {patient.phone && (
           <span className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface pr-1 pl-3">
             <span className="text-ok-fg"><Icon name="phone" size={16} /></span>
@@ -117,7 +126,7 @@ export function Paciente() {
           <Documents key={patient.id} patient={patient} />
         </div>
         <div className="flex flex-col gap-6">
-          <YearSessions patient={patient} />
+          <YearSessions patient={patient} year={year} years={years} onYear={setYear} />
           <Invoices patient={patient} download={download} />
         </div>
       </div>
@@ -127,15 +136,14 @@ export function Paciente() {
 
 type Download = ReturnType<typeof useDownload>;
 
-function YearZip({ patient, download }: { patient: Patient; download: Download }) {
+function YearZip({ patient, year, download }: { patient: Patient; year: string; download: Download }) {
   const invoices = useData((d) => d.invoices);
   const toast = useToast();
-  const year = Number(todayIso().slice(0, 4));
-  const ofYear = invoices.filter((i) => i.patientId === patient.id && i.year === year);
+  const ofYear = invoices.filter((i) => i.patientId === patient.id && i.year === Number(year));
   return (
     <Button onClick={() => (ofYear.length ? download(() => downloadInvoicesZip(ofYear, `Facturas ${year} ${patient.name}`)) : toast(`Aún no hay facturas de ${year}`))}>
       <Icon name="download" />
-      Facturas del año
+      Facturas de {year}
     </Button>
   );
 }
@@ -198,7 +206,7 @@ function Details({ patient }: { patient: Patient }) {
       <dl className="px-6">
         <Item label="Teléfono">{patient.phone}</Item>
         <Item label="Email">{patient.email}</Item>
-        <Item label="DNI">{patient.dni ?? (patient.tutor ? '' : <span className="font-semibold text-warn-fg">Falta</span>)}</Item>
+        <Item label={patient.foreignId ? 'Documento' : 'DNI'}>{patient.dni ? idText(patient.dni, patient.foreignId) : patient.tutor ? '' : <span className="font-semibold text-warn-fg">Falta</span>}</Item>
         <Item label="Dirección">{addressText(patient)}</Item>
         <Item label="Precio por sesión">{euros(patient.priceCents)}</Item>
         <Item label="Modalidad">{modalityLabel[patient.modality]}</Item>
@@ -208,7 +216,7 @@ function Details({ patient }: { patient: Patient }) {
       <h3 className="px-6 pt-4 pb-1 text-[13px] font-semibold tracking-wider text-muted uppercase">Facturar a</h3>
       <dl className="px-6 pb-4">
         <Item label={patient.tutor ? 'Tutor o tutora' : 'Nombre'}>{displayName(billTo, discreet)}</Item>
-        <Item label="DNI">{billTo.dni ?? <span className="font-semibold text-warn-fg">Falta</span>}</Item>
+        <Item label={billTo.foreignId ? 'Documento' : 'DNI'}>{billTo.dni ? idText(billTo.dni, billTo.foreignId) : <span className="font-semibold text-warn-fg">Falta</span>}</Item>
         {patient.tutor && (
           <>
             <Item label="Teléfono">{patient.tutor.phone}</Item>
@@ -248,12 +256,13 @@ function Notes({ patient }: { patient: Patient }) {
   );
 }
 
-function YearSessions({ patient }: { patient: Patient }) {
+/** A year of the patient's sessions: this month's and any ahead one by one, every earlier month as one line. */
+function YearSessions({ patient, year, years, onYear }: { patient: Patient; year: string; years: string[]; onYear: (year: string) => void }) {
   const sessions = useData((d) => d.sessions);
   const [editing, setEditing] = useState<string | null>(null);
   const today = todayIso();
-  const year = today.slice(0, 4);
   const month = today.slice(0, 7);
+  const thisYear = year === today.slice(0, 4);
   const ofYear = useMemo(() => sessions.filter((s) => s.patientId === patient.id && s.date.startsWith(year)).sort(byDateTime).reverse(), [sessions, patient.id, year]);
   // This month and anything ahead one by one; earlier months as one line each.
   const recent = ofYear.filter((s) => s.date >= `${month}-01`);
@@ -261,16 +270,28 @@ function YearSessions({ patient }: { patient: Patient }) {
   const thisMonth = ofYear.filter((s) => s.date.startsWith(month));
   const pending = listTotals(thisMonth).pendingCents;
   const reports = thisMonth.filter(isReport).length;
+  const yearTotals = listTotals(ofYear);
 
   return (
     <Card
-      title={`Sesiones ${year}`}
-      actions={
-        <span className="text-sm text-ink-2">
-          {capital(monthLong(month).split(' ')[0])}: {thisMonth.filter((s) => s.status !== 'noShow' && !isReport(s)).length}
-          {reports > 0 && ` · ${plural(reports, 'informe', 'informes')}`}
-          {pending > 0 && <> · pendiente <strong className="text-warn-fg">{euros(pending)}</strong></>}
+      title={
+        <span className="flex items-center gap-2">
+          Sesiones
+          <YearPicker years={years} value={year} onChange={onYear} />
         </span>
+      }
+      actions={
+        thisYear ? (
+          <span className="text-sm text-ink-2">
+            {capital(monthLong(month).split(' ')[0])}: {thisMonth.filter((s) => s.status !== 'noShow' && !isReport(s)).length}
+            {reports > 0 && ` · ${plural(reports, 'informe', 'informes')}`}
+            {pending > 0 && <> · pendiente <strong className="text-warn-fg">{euros(pending)}</strong></>}
+          </span>
+        ) : (
+          <span className="text-sm text-ink-2 tabular-nums">
+            {countText(yearTotals)} · {euros(yearTotals.cents)}
+          </span>
+        )
       }
     >
       <div className="flex flex-col px-3 pb-2">
@@ -296,10 +317,10 @@ function YearSessions({ patient }: { patient: Patient }) {
             </div>
           );
         })}
-        {ofYear.length === 0 && <p className="px-3 py-4 text-ink-2">Sin sesiones este año</p>}
+        {ofYear.length === 0 && <p className="px-3 py-4 text-ink-2">{thisYear ? 'Sin sesiones este año' : `Sin sesiones en ${year}`}</p>}
       </div>
       <div className="px-6 pb-5">
-        <Link to={`/sesiones?mes=${month}`} className="text-sm font-semibold">Ver en Sesiones</Link>
+        <Link to={`/sesiones?mes=${thisYear ? month : (ofYear[0]?.date.slice(0, 7) ?? `${year}-12`)}`} className="text-sm font-semibold">Ver en Sesiones</Link>
       </div>
       {editing && <SessionEditor sessionId={editing} onClose={() => setEditing(null)} />}
     </Card>

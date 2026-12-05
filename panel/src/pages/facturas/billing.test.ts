@@ -6,7 +6,7 @@ import type { Clinic, Invoice, Session } from '../../domain/types';
 import { novemberSessions, octoberSessions, samplePatients, sampleSettings } from '../../sample';
 import { initialVerifactuState, registerInvoices, verifactuProblems } from '../../domain/verifactu';
 import { chargeNoShow } from '../../domain/sessions';
-import { billedOutsideProblem, clinicDueBy, clinicPending, emitBlock, invoiceMonths, lastClinicQuantities, lineCounts, numberRanges, oldestPendingMonth, pendingInvoiceCount, prepareClose, quarterOf, reviewRows, type Practice } from './billing';
+import { billedOutsideProblem, closeOpensOn, clinicDueBy, clinicPending, emitBlock, invoiceMonths, lastClinicQuantities, lineCounts, numberRanges, oldestPendingMonth, pendingInvoiceCount, prepareClose, quarterOf, reviewRows, type Practice } from './billing';
 
 const withDni = samplePatients.map((p, i) => (p.dni || p.tutor ? p : { ...p, dni: ['12345678Z', '00000000T'][i % 2] }));
 const base: Practice = { patients: withDni, sessions: [...octoberSessions, ...novemberSessions], invoices: [], settings: sampleSettings };
@@ -86,11 +86,36 @@ describe('prepareClose', () => {
     expect(prepareClose(imported, '2026-11', null, '2026-11-30').invoices).toEqual([]);
   });
 
-  it('opens a month for closing on its last day, not before', () => {
+  it('keeps a month closed while any of its sessions is still to come, and opens it on its last day', () => {
+    // November has sessions booked on the 30th.
     const early = prepareClose(base, '2026-11', null, '2026-11-29');
     expect(early.invoices).toBeNull();
     expect(early.opensOn).toBe('2026-11-30');
     expect(prepareClose(base, '2026-11', null, '2026-11-30').invoices).toHaveLength(11);
+  });
+
+  it('closes a month early once every session in it has happened, dated the day it is issued (art. 11 and 13.2)', () => {
+    // Her last November sessions held on the 25th and nothing booked after: she closes on the 26th.
+    const held = base.sessions.filter((s) => s.date < '2026-11-26').map((s) => (s.status === 'upcoming' ? { ...s, status: 'done' as const } : s));
+    const close = prepareClose({ ...base, sessions: held }, '2026-11', null, '2026-11-26');
+    expect(close.opensOn).toBe('2026-11-25');
+    expect(close.invoices?.map((i) => i.date)).toEqual(Array.from({ length: close.invoices!.length }, () => '2026-11-26'));
+    // The numbers run on from the last invoice as on any other day.
+    expect(close.invoices?.[0].number).toBe('2026-108');
+    // Before that day's session is held the month waits; marked held, it closes the same day.
+    const today = held.map((s) => (s.date === '2026-11-25' ? { ...s, status: 'upcoming' as const } : s));
+    expect(prepareClose({ ...base, sessions: today }, '2026-11', null, '2026-11-25').invoices).toBeNull();
+    expect(prepareClose({ ...base, sessions: held }, '2026-11', null, '2026-11-25').invoices).not.toBeNull();
+    // Sessions left unmarked on days already past do not hold it back: they show as not held, as on the last day.
+    expect(prepareClose({ ...base, sessions: today }, '2026-11', null, '2026-11-26').invoices).not.toBeNull();
+  });
+
+  it('leaves the clinic invoice for the month\'s last day when the month closes early', () => {
+    const held = base.sessions.filter((s) => s.date < '2026-11-26').map((s) => (s.status === 'upcoming' ? { ...s, status: 'done' as const } : s));
+    const practice = { ...base, sessions: held, settings: { ...sampleSettings, clinic } };
+    const early = prepareClose(practice, '2026-11', { include: true, quantities: { basica: 48 } }, '2026-11-26');
+    expect([early.clinic, early.invoices?.some((i) => i.kind === 'clinic')]).toEqual([null, false]);
+    expect(prepareClose(practice, '2026-11', { include: true, quantities: { basica: 48 } }, '2026-11-30').invoices?.at(-1)?.kind).toBe('clinic');
   });
 
   it('dates the clinic invoice the day it is issued, and knows when it is late (art. 13.2: before the 16th)', () => {
@@ -244,8 +269,8 @@ describe('emitBlock', () => {
   it('waits for the last day of a month still running', () => {
     const november = prepareClose(base, '2026-11', null, '2026-11-30').invoices;
     if (!november) throw new Error('November should be ready');
-    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-23T10:00:00Z')))).toBe('Se puede emitir a partir del 30/11');
-    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-30T10:00:00Z')))).toBeNull();
+    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-23T10:00:00Z'), undefined))).toBe('Se puede emitir a partir del 30/11');
+    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-30T10:00:00Z'), undefined))).toBeNull();
   });
 
   it('names a number Hacienda would refuse and a wrong NIF', () => {
@@ -303,5 +328,20 @@ describe('lastClinicQuantities', () => {
     const corrected = clinicInvoice('2026-10', { basica: 49 }, { number: 'R-1', corrects: october.number });
     const patient = { ...clinicInvoice('2026-10', { x: 3 }), kind: 'patient' } as Invoice;
     expect(lastClinicQuantities([october, corrected, patient], '2026-11')).toEqual({ basica: 49 });
+  });
+});
+
+describe('closeOpensOn', () => {
+  const s = (date: string, status: Session['status'] = 'done') => ({ date, status });
+  it('opens on the last session held, the day after one still to come, and never past the last day or before the first', () => {
+    expect(closeOpensOn([s('2026-11-12'), s('2026-11-20')], '2026-11', '2026-11-22')).toBe('2026-11-20');
+    expect(closeOpensOn([s('2026-11-12'), s('2026-11-24', 'upcoming')], '2026-11', '2026-11-22')).toBe('2026-11-25');
+    expect(closeOpensOn([s('2026-11-22', 'upcoming')], '2026-11', '2026-11-22')).toBe('2026-11-23');
+    expect(closeOpensOn([s('2026-11-30', 'upcoming')], '2026-11', '2026-11-22')).toBe('2026-11-30');
+    // Unmarked on a day already past: it has happened.
+    expect(closeOpensOn([s('2026-11-18', 'upcoming')], '2026-11', '2026-11-22')).toBe('2026-11-18');
+    // Marked held ahead of its day: still waits for that day.
+    expect(closeOpensOn([s('2026-11-27')], '2026-11', '2026-11-22')).toBe('2026-11-27');
+    expect(closeOpensOn([s('2026-10-30'), s('2026-12-02', 'upcoming')], '2026-11', '2026-11-22')).toBe('2026-11-01');
   });
 });

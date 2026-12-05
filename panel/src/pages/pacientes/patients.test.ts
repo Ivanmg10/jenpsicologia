@@ -73,6 +73,27 @@ describe('patient form', () => {
     expect(draftErrors({ ...valid, dni: '12345678z' })).toEqual({});
   });
 
+  it('takes a foreign document with its kind and country instead of a DNI, and checks it', () => {
+    const passport = { ...valid, dni: 'ab 1234567', idKind: '03' as const, idCountry: 'FR' };
+    expect(draftErrors(passport)).toEqual({});
+    expect(draftErrors({ ...passport, idCountry: '' }).dni).toBe('Elige el país que lo expidió');
+    expect(draftErrors({ ...passport, idKind: '04', idCountry: 'ES' }).dni).toBe('De España, elige DNI o NIE, o pasaporte');
+    // Typed as a DNI, the same number is refused.
+    expect(draftErrors({ ...valid, dni: 'AB1234567' }).dni).toBe('DNI o NIE no válido: revisa la letra');
+    const saved = applyDraft(passport, named('lucia'));
+    expect(saved).toMatchObject({ dni: 'AB1234567', foreignId: { type: '03', country: 'FR' } });
+    expect(draftOf(saved)).toMatchObject({ dni: 'AB1234567', idKind: '03', idCountry: 'FR' });
+    // Back to a DNI, the foreign document goes.
+    expect(applyDraft({ ...draftOf(saved), dni: '12345678Z', idKind: 'dni' }, saved).foreignId).toBeUndefined();
+  });
+
+  it("takes a tutor's foreign document too", () => {
+    const tutor = { ...valid, minor: true, tutorName: 'Luis', tutorDni: 'T22000129', tutorIdKind: '04' as const, tutorIdCountry: 'DE' };
+    expect(draftErrors(tutor)).toEqual({});
+    expect(applyDraft(tutor, named('daniel')).tutor).toMatchObject({ dni: 'T22000129', foreignId: { type: '04', country: 'DE' } });
+    expect(draftErrors({ ...tutor, tutorIdCountry: '' }).tutorDni).toBe('Elige el país que lo expidió');
+  });
+
   it('asks for the tutor of a minor and checks the tutor DNI letter', () => {
     expect(draftErrors({ ...valid, minor: true }).tutorName).toBeDefined();
     expect(draftErrors({ ...valid, minor: true, tutorName: 'Luis', tutorDni: '00000000A' }).tutorDni).toBeDefined();

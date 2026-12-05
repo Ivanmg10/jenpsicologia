@@ -1,6 +1,7 @@
 import { retentionOf, retentionProblem } from './clinic';
 import { formatInvoiceNumber, nextSequence } from './numbering';
-import type { Invoice, InvoiceLine, IsoDate, Rectification, Settings } from './types';
+import { idProblem, normalizeId } from './idDocument';
+import type { ForeignId, Invoice, InvoiceLine, IsoDate, Rectification, Settings } from './types';
 
 // Facturas rectificativas. She corrects an issued invoice's recipient or lines; the panel issues a new invoice that
 // replaces it (por sustitución) and the original stays issued, as the law keeps every number (RD 1619/2012 art. 15).
@@ -20,7 +21,8 @@ export const rectifyCauses: { cause: RectifyCause; label: string; type: Rectific
 ];
 
 export interface RectifyEdits {
-  billTo: { name: string; taxId: string } & Partial<Record<PlaceKey, string>>;
+  /** `foreignId` for a document other than a Spanish NIF, DNI or NIE (domain/idDocument.ts). */
+  billTo: { name: string; taxId: string; foreignId?: ForeignId } & Partial<Record<PlaceKey, string>>;
   lines: InvoiceLine[];
   /** The IRPF rate the client withholds (her clinic invoice's, which she may correct alone); 0 for none. */
   retentionPercent: number;
@@ -93,6 +95,10 @@ export function rectifyProblems(original: Invoice, edits: RectifyEdits, invoices
   if (invoices.some((i) => i.number === number)) problems.push(`La ${number} ya existe: cambia la serie de rectificativas en Ajustes, Facturación`);
   if (!edits.billTo.name.trim()) problems.push('Escribe el nombre');
   if (!edits.billTo.taxId.trim()) problems.push('Escribe el DNI o NIF');
+  else if (edits.billTo.foreignId) {
+    const id = idProblem(edits.billTo.taxId, edits.billTo.foreignId);
+    if (id) problems.push(id);
+  }
   if (!edits.billTo.address?.trim()) problems.push('Escribe la dirección');
   if (edits.lines.length === 0) problems.push('Deja al menos una línea');
   if (edits.lines.some((l) => !l.description.trim())) problems.push('Cada línea necesita un concepto');
@@ -104,6 +110,7 @@ export function rectifyProblems(original: Invoice, edits: RectifyEdits, invoices
   const same =
     edits.billTo.name.trim() === original.billTo.name &&
     edits.billTo.taxId.trim() === original.billTo.taxId &&
+    JSON.stringify(edits.billTo.foreignId ?? null) === JSON.stringify(original.billTo.foreignId ?? null) &&
     JSON.stringify(placeOf(edits.billTo)) === JSON.stringify(placeOf(original.billTo)) &&
     JSON.stringify(edits.lines.map(lineKey)) === JSON.stringify(original.lines.map(lineKey)) &&
     edits.retentionPercent === (original.retention?.percent ?? 0);
@@ -125,12 +132,19 @@ export function buildRectification(original: Invoice, edits: RectifyEdits, cause
   const lines = edits.lines.map((l) => ({ ...l, description: l.description.trim(), amountCents: l.quantity * l.unitCents }));
   const totalCents = sum(lines);
   const retention = retentionOf(totalCents, edits.retentionPercent);
+  const { foreignId } = edits.billTo;
   return {
     kind: original.kind,
     patientId: original.patientId,
     month: original.month,
     date: today,
-    billTo: { name: edits.billTo.name.trim(), taxId: edits.billTo.taxId.trim().toUpperCase(), ...placeOf(edits.billTo), ...(original.billTo.phone && { phone: original.billTo.phone }) },
+    billTo: {
+      name: edits.billTo.name.trim(),
+      taxId: foreignId ? normalizeId(edits.billTo.taxId, foreignId) : edits.billTo.taxId.trim().toUpperCase(),
+      ...(foreignId && { foreignId }),
+      ...placeOf(edits.billTo),
+      ...(original.billTo.phone && { phone: original.billTo.phone }),
+    },
     lines,
     totalCents,
     ...(retention && { retention }),

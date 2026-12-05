@@ -19,6 +19,8 @@ const invoicesOf = (run: InvoiceRun): Invoice[] => {
 };
 const october = invoicesOf(buildMonthInvoices(patients, octoberSessions, '2026-10', settings, '2026-10-31'));
 const now = new Date('2026-11-23T16:40:00Z');
+// An invented producer of the system, with a made-up company NIF.
+const producer = { name: 'Programas Inventados S.L.', taxId: 'B12345674', address: 'Calle Falsa, 1, 30001 Murcia', place: 'Murcia', signedOn: '2026-12-05' };
 const altas = (records: unknown[]) => records as RegistroAlta[];
 const soma: Clinic = { enabled: true, name: 'Söma, Salud y Bienestar', taxId: 'B12345674', address: 'Avenida Inventada, 3, Murcia', lines: herClinicLines(), retentionPercent: 15, numbering: null };
 
@@ -33,6 +35,21 @@ describe('registerInvoices', () => {
     expect(onTheDay).not.toHaveProperty('FechaOperacion');
     expect(afterIt.IDFactura.FechaExpedicionFactura).toBe('05-12-2026');
     expect(afterIt.FechaOperacion).toBe('30-11-2026');
+  });
+
+  it('dates the operation on the last session\'s day when the month closed early (FechaOperacion never after the issue date)', async () => {
+    // October held until the 29th, closed on the 30th: its operations are done by the 29th, not the 31st.
+    const early = invoicesOf(buildMonthInvoices(patients, octoberSessions, '2026-10', settings, '2026-10-30'));
+    const lastSession = early[0].lines.reduce((latest, l) => (l.date! > latest ? l.date! : latest), '');
+    const { state } = await registerInvoices(initialVerifactuState, early, settings, new Date('2026-10-30T10:00:00Z'));
+    const [first] = altas(state.records);
+    expect(first.IDFactura.FechaExpedicionFactura).toBe('30-10-2026');
+    expect(first.FechaOperacion).toBe(lastSession.split('-').reverse().join('-'));
+    expect(altas(state.records).every((r) => !r.FechaOperacion || r.FechaOperacion.split('-').reverse().join('-') <= '2026-10-30')).toBe(true);
+    // A patient whose last session was on the day of issue needs no FechaOperacion.
+    const sameDay = { ...early[0], lines: early[0].lines.map((l, i) => (i === 0 ? { ...l, date: '2026-10-30' } : l)) };
+    const [onTheDay] = altas((await registerInvoices(initialVerifactuState, [sameDay], settings, new Date('2026-10-30T10:00:00Z'))).state.records);
+    expect(onTheDay).not.toHaveProperty('FechaOperacion');
   });
 
   it('builds the registro de alta of an exempt health invoice', async () => {
@@ -135,10 +152,38 @@ describe('registerInvoices', () => {
     expect(record.Desglose).toEqual([{ Impuesto: '01', ClaveRegimen: '01', OperacionExenta: 'E1', BaseImponibleOimporteNoSujeto: '1800.00' }]);
   });
 
-  it('identifies a recipient without a Spanish NIF by IDOtro 06', async () => {
-    const foreign = { ...october[0], billTo: { ...october[0].billTo, taxId: 'P-1234567890' } };
-    const { state } = await registerInvoices(initialVerifactuState, [foreign], settings, now);
-    expect(altas(state.records)[0].Destinatarios).toEqual([{ NombreRazon: foreign.billTo.name, IDOtro: { IDType: '06', ID: 'P-1234567890' } }]);
+  it('identifies a recipient with a foreign document by IDOtro: its country, its kind (lista L7) and its number', async () => {
+    const kinds = [
+      { foreignId: { type: '02', country: 'FR' }, taxId: 'fr 12345678901', id: 'FR12345678901' },
+      { foreignId: { type: '03', country: 'FR' }, taxId: 'ab1234567', id: 'AB1234567' },
+      { foreignId: { type: '03', country: 'ES' }, taxId: 'PAA123456', id: 'PAA123456' },
+      { foreignId: { type: '04', country: 'DE' }, taxId: 'T22000129', id: 'T22000129' },
+      { foreignId: { type: '05', country: 'GB' }, taxId: 'RC-2024-0042', id: 'RC-2024-0042' },
+      { foreignId: { type: '06', country: 'MA' }, taxId: 'X-778899', id: 'X-778899' },
+    ] as const;
+    const invoices = kinds.map((k, i) => ({ ...october[i], billTo: { ...october[i].billTo, taxId: k.taxId, foreignId: k.foreignId } }));
+    const { state } = await registerInvoices(initialVerifactuState, invoices, settings, now);
+    expect(altas(state.records).map((r) => r.Destinatarios)).toEqual(
+      kinds.map((k, i) => [{ NombreRazon: invoices[i].billTo.name, IDOtro: { CodigoPais: k.foreignId.country, IDType: k.foreignId.type, ID: k.id } }]),
+    );
+  });
+
+  it('keeps a Spanish DNI or NIE in NIF, and an old document typed without its kind as IDOtro 06', async () => {
+    const nie = { ...october[0], billTo: { ...october[0].billTo, taxId: 'x0000000t' } };
+    const old = { ...october[1], billTo: { ...october[1].billTo, taxId: 'P-1234567890' } };
+    const { state } = await registerInvoices(initialVerifactuState, [nie, old], settings, now);
+    expect(altas(state.records).map((r) => r.Destinatarios)).toEqual([
+      [{ NombreRazon: nie.billTo.name, NIF: 'X0000000T' }],
+      [{ NombreRazon: old.billTo.name, IDOtro: { IDType: '06', ID: 'P-1234567890' } }],
+    ]);
+  });
+
+  it('chains the same whatever document identifies the recipient: the huella leaves it out', async () => {
+    const passport = october.slice(0, 2).map((i) => ({ ...i, billTo: { ...i.billTo, taxId: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } }));
+    const spanish = await registerInvoices(initialVerifactuState, october.slice(0, 2), settings, now);
+    const foreign = await registerInvoices(initialVerifactuState, passport, settings, now);
+    expect(foreign.state.records.map((r) => r.Huella)).toEqual(spanish.state.records.map((r) => r.Huella));
+    expect(foreign.state.lastHash).toBe(spanish.state.lastHash);
   });
 
   it('registers a corrective invoice by substitution, with its R type and what the replaced invoice declared', async () => {
@@ -176,31 +221,50 @@ describe('registerInvoices', () => {
   });
 });
 
+describe('the producer in the records', () => {
+  it('names the producer from Ajustes, VeriFactu in every record it generates', async () => {
+    const { state } = await registerInvoices(initialVerifactuState, october.slice(0, 1), { ...settings, verifactuProducer: producer }, now);
+    const annulled = await registerAnnulment(state, october[0].number, now, producer);
+    expect(annulled.records.map((r) => [r.SistemaInformatico.NombreRazon, r.SistemaInformatico.NIF])).toEqual([
+      ['Programas Inventados S.L.', 'B12345674'],
+      ['Programas Inventados S.L.', 'B12345674'],
+    ]);
+  });
+
+  it('refuses to send records without the producer complete, and keeps recording without it', async () => {
+    expect(verifactuProblems(october.slice(0, 1), 'production', now, undefined)).toEqual([
+      { kind: 'producer', gaps: ['el nombre o la razón social', 'el NIF', 'la dirección', 'el lugar de firma', 'la fecha de firma'] },
+    ]);
+    expect(verifactuProblems(october.slice(0, 1), 'production', now, producer)).toEqual([]);
+    expect(verifactuProblems(october.slice(0, 1), 'registro', now, undefined)).toEqual([]);
+  });
+});
+
 describe('verifactuProblems', () => {
   it('refuses an invoice dated after today on her calendar, registering nothing', async () => {
     const november = { ...october[0], date: '2026-11-30' };
-    expect(verifactuProblems([november], 'test', now)).toEqual([{ kind: 'futureDate', number: november.number, date: '2026-11-30' }]);
+    expect(verifactuProblems([november], 'test', now, undefined)).toEqual([{ kind: 'futureDate', number: november.number, date: '2026-11-30' }]);
     await expect(registerInvoices(initialVerifactuState, [october[1], november], settings, now)).rejects.toThrow(VerifactuError);
-    expect(verifactuProblems([november], 'test', new Date('2026-11-29T23:00:00Z'))).toEqual([]);
+    expect(verifactuProblems([november], 'test', new Date('2026-11-29T23:00:00Z'), undefined)).toEqual([]);
   });
 
   it('refuses number characters the AEAT does not accept', () => {
     const bad = ['Nº 2026-1', 'A"1', "A'1", 'A<1', 'A>1', 'A=1', '', 'x'.repeat(61)].map((number) => ({ ...october[0], number }));
-    expect(verifactuProblems(bad, 'test', now).map((p) => p.kind)).toEqual(bad.map(() => 'numberCharacters'));
-    expect(verifactuProblems([{ ...october[0], number: 'EP/2026-001 (A)' }], 'test', now)).toEqual([]);
+    expect(verifactuProblems(bad, 'test', now, undefined).map((p) => p.kind)).toEqual(bad.map(() => 'numberCharacters'));
+    expect(verifactuProblems([{ ...october[0], number: 'EP/2026-001 (A)' }], 'test', now, undefined)).toEqual([]);
   });
 
   it("accepts the sample's placeholder NIF in test mode only: registro records are sent later", () => {
     const placeholder = { ...october[0], issuer: { ...october[0].issuer, taxId: '[NIF]' } };
-    expect(verifactuProblems([placeholder, placeholder], 'test', now)).toEqual([]);
-    expect(verifactuProblems([placeholder, placeholder], 'registro', now)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
-    expect(verifactuProblems([placeholder, placeholder], 'production', now)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
+    expect(verifactuProblems([placeholder, placeholder], 'test', now, undefined)).toEqual([]);
+    expect(verifactuProblems([placeholder, placeholder], 'registro', now, undefined)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
+    expect(verifactuProblems([placeholder, placeholder], 'production', now, producer)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
   });
 });
 
 describe('production mode', () => {
   it('marks records pending and points the QR at the production service', async () => {
-    const { invoices } = await registerInvoices({ ...initialVerifactuState, mode: 'production' }, october.slice(0, 1), settings, now);
+    const { invoices } = await registerInvoices({ ...initialVerifactuState, mode: 'production' }, october.slice(0, 1), { ...settings, verifactuProducer: producer }, now);
     expect(invoices[0].verifactu).toMatchObject({ status: 'pending' });
     expect(invoices[0].verifactu?.qrUrl).toMatch(/^https:\/\/www2\.agenciatributaria\.gob\.es\/wlpl\/TIKE-CONT\/ValidarQR\?nif=89890001K&/);
   });
@@ -209,7 +273,7 @@ describe('production mode', () => {
 describe('registerAnnulment', () => {
   it('chains a registro de anulación for an invoice already registered', async () => {
     const issued = await registerInvoices(initialVerifactuState, october.slice(0, 2), settings, now);
-    const state = await registerAnnulment(issued.state, october[0].number, now);
+    const state = await registerAnnulment(issued.state, october[0].number, now, undefined);
     const [first, second, annulment] = state.records;
     expect(annulment).toMatchObject({
       tipo: 'anulacion',
@@ -218,6 +282,6 @@ describe('registerAnnulment', () => {
     });
     expect(state.lastHash).toBe(annulment.Huella);
     expect(first.Huella).not.toBe(annulment.Huella);
-    await expect(registerAnnulment(state, '1999-001', now)).rejects.toThrow();
+    await expect(registerAnnulment(state, '1999-001', now, undefined)).rejects.toThrow();
   });
 });

@@ -184,10 +184,10 @@ function PendingBanner({ month, practice }: { month: Month; practice: Practice }
   const drafts = close.patients.status === 'ready' ? close.patients.invoices : close.patients.drafts;
   const missing = close.blocking.filter((p) => p.kind === 'missingTaxId').length;
   const total = drafts.reduce((sum, d) => sum + d.totalCents, 0);
-  const day = dateShort(lastDayOfMonth(month)).slice(0, 5);
+  // Until the month can close (its last day, or earlier once all its sessions have happened), the day it can.
   const title =
-    month >= todayIso().slice(0, 7)
-      ? `${drafts.length === 1 ? '1 factura lista' : `${drafts.length} facturas listas`} el ${day}`
+    today < close.opensOn
+      ? `${drafts.length === 1 ? '1 factura lista' : `${drafts.length} facturas listas`} el ${dateShort(close.opensOn).slice(0, 5)}`
       : `${plural(drafts.length, 'factura', 'facturas')} por emitir`;
   // The numbers they would take, also while the month has days to go.
   const numbered = close.patients.status === 'ready' ? close.patients.invoices : [];
@@ -256,7 +256,7 @@ function MonthNav({ months, invoices, selected, onSelect }: { months: MonthState
                   <span className="flex flex-col leading-tight">
                     <span className="font-semibold">{monthTitle(m.month)}</span>
                     <span className="text-[13px] text-ink-2 tabular-nums">
-                      {m.invoices.length ? `${plural(m.invoices.filter((i) => i.series !== 'rectification').length, 'factura', 'facturas')} · ${euros(cents)}` : `el ${dateShort(lastDayOfMonth(m.month)).slice(0, 5)}`}
+                      {m.invoices.length ? `${plural(m.invoices.length, 'factura', 'facturas')} · ${euros(cents)}` : `el ${dateShort(lastDayOfMonth(m.month)).slice(0, 5)}`}
                     </span>
                   </span>
                   {m.pending.length ? <Chip tone="warn">Pendiente</Chip> : <Chip tone="ok">Emitidas</Chip>}

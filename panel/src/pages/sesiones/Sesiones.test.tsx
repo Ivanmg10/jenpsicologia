@@ -6,6 +6,7 @@ import type { Range } from '../../connectors/calendar';
 import type { Session } from '../../domain/types';
 import { samplePatients, sampleSettings } from '../../sample';
 import type { AppData } from '../../store';
+import { todo } from '../hoy/todo';
 
 // Sesiones with her Google Calendar connected: the local stack cannot reach Google, so the calendar read is stubbed with
 // the events calendar-inbox would answer, and the page is rendered as she would see it on 29 November 2026.
@@ -18,6 +19,12 @@ const sessions: Session[] = [
   session('pablo-1', 'pablo', '2026-12-03', '19:00'),
   session('marta-1', 'marta', '2026-12-03', '19:30'),
   session('done-1', 'lucia', '2026-11-26', '10:00', { status: 'done', payment: 'cash' }),
+  // Held and not paid, in two months: Hoy counts both as cobros pendientes.
+  session('owed-oct', 'pablo', '2026-10-14', '18:00', { status: 'done' }),
+  session('owed-nov', 'marta', '2026-11-18', '17:00', { status: 'done', priceCents: 6000 }),
+  // Past and never marked, in two months: Hoy counts both as sesiones sin marcar.
+  session('unmarked-oct', 'pablo', '2026-10-20', '18:00'),
+  session('unmarked-nov', 'marta', '2026-11-24', '17:00'),
 ];
 const events: InboxEvent[] = [
   { id: 'e-lucia', date: '2026-12-02', time: '17:00', minutes: 50, title: 'Lucía Fernández' },
@@ -92,6 +99,36 @@ describe('Sesiones > Tabla', () => {
       expect(() => render(url)).not.toThrow();
     }
     expect(render('/sesiones?mes=2026-13')).not.toContain('Invalid Date');
+  });
+
+  it('lists under Sin cobrar every month\'s unpaid sessions, the ones Hoy counts, from the link Hoy opens', () => {
+    const plain = text(render('/sesiones?mes=todos&filtro=sincobrar'));
+    const owed = todo(samplePatients, sessions, [], '2026-11-29').unpaid;
+    expect(owed).toEqual({ count: 2, cents: 11_000 });
+    expect(plain).toContain('Todos los meses');
+    expect(plain).toContain('14/10/2026');
+    expect(plain).toContain('18/11/2026');
+    expect(plain).toMatch(/Total 2 sesiones 110\s€/);
+    expect(plain).toContain('Sin cobrar · 2');
+    // One month alone lists only its own, and offers the rest.
+    const november = text(render('/sesiones?mes=2026-11&filtro=sincobrar'));
+    expect(november).toMatch(/Total 1 sesión 60\s€/);
+    expect(november).toContain('Todos los meses');
+    // "todos" means every month only under Sin cobrar.
+    expect(text(render('/sesiones?mes=todos'))).toContain('Noviembre 2026');
+  });
+
+  it('lists under Sin marcar every month\'s past sessions nobody marked, the ones Hoy counts, from the link Hoy opens', () => {
+    const plain = text(render('/sesiones?mes=todos&filtro=sinmarcar'));
+    expect(todo(samplePatients, sessions, [], '2026-11-29').unmarked).toEqual({ count: 2 });
+    expect(plain).toContain('Todos los meses');
+    expect(plain).toContain('20/10/2026');
+    expect(plain).toContain('24/11/2026');
+    expect(plain).toContain('Sin marcar · 2');
+    expect(plain).toMatch(/Total 2 sesiones/);
+    // Still to come (2 and 3 December) is not unmarked.
+    expect(plain).not.toContain('02/12/2026');
+    expect(text(render('/sesiones?mes=2026-11&filtro=sinmarcar'))).toContain('Sin marcar · 1');
   });
 
   it('says "Sin sesiones" only for a month with nothing in it', () => {

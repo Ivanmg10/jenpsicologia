@@ -1,5 +1,6 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument } from 'pdf-lib';
+import { unzlibSync } from 'fflate';
+import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { describe, expect, it, vi } from 'vitest';
 import { builtInPaymentMethods } from '../domain/labels';
@@ -317,5 +318,69 @@ describe('placeLine', () => {
     expect(placeLine({ postalCode: '30007', province: 'Murcia' })).toBe('30007 Murcia');
     expect(placeLine({ city: 'Cartagena' })).toBe('Cartagena');
     expect(placeLine({})).toBe('');
+  });
+});
+
+/** Each image the PDF draws, with its soft mask (its transparency), as raw 8-bit samples. */
+async function imagesOf(bytes: Uint8Array): Promise<{ width: number; height: number; rgb: Uint8Array; alpha: Uint8Array | null }[]> {
+  const doc = await PDFDocument.load(bytes);
+  const streams = new Map(doc.context.enumerateIndirectObjects().flatMap(([ref, object]) => (object instanceof PDFRawStream ? [[ref.toString(), object]] : [])));
+  return [...streams.values()]
+    .filter((s) => s.dict.get(PDFName.of('Subtype')) === PDFName.of('Image') && s.dict.get(PDFName.of('ColorSpace')) === PDFName.of('DeviceRGB'))
+    .map((s) => {
+      const mask = s.dict.get(PDFName.of('SMask'));
+      const size = (key: string) => Number(s.dict.get(PDFName.of(key))!.toString());
+      return {
+        width: size('Width'),
+        height: size('Height'),
+        rgb: unzlibSync(s.contents),
+        alpha: mask ? unzlibSync(streams.get(mask.toString())!.contents) : null,
+      };
+    });
+}
+
+describe('the document of the person billed', () => {
+  it('prints a foreign document named, with its country, where a DNI prints alone', async () => {
+    const passport = { ...lucia, billTo: { ...lucia.billTo, taxId: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } };
+    const lines = await textOf(await render(passport));
+    expect(lines).toContain('Pasaporte AB1234567 (Francia)');
+    expect(lines).not.toContain('11111111H');
+    expect(await textOf(await render(lucia))).toContain('11111111H');
+  });
+});
+
+describe('her logo on the invoice', () => {
+  it('prints clean: no light fringe round its letters and no stray specks of the page it was cut from', async () => {
+    const [logo] = await imagesOf(await render(lucia));
+    const { width, height, rgb, alpha } = logo;
+    expect(alpha).not.toBeNull();
+    // A light pixel drawn fully opaque is a halo on paper and on any colour behind it.
+    const opaqueLight = Array.from({ length: width * height }, (_, p) => p).filter((p) => alpha![p] === 255 && Math.min(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) > 200);
+    expect(opaqueLight.length).toBe(0);
+    // Every visible patch holds solid ink: a patch of faint pixels alone is a speck.
+    const seen = new Uint8Array(width * height);
+    let specks = 0;
+    for (let start = 0; start < width * height; start++) {
+      if (!alpha![start] || seen[start]) continue;
+      let solid = false;
+      const stack = [start];
+      seen[start] = 1;
+      while (stack.length) {
+        const p = stack.pop()!;
+        solid ||= alpha![p] === 255;
+        const x = p % width;
+        const y = (p - x) / width;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const q = (y + dy) * width + x + dx;
+            if (x + dx >= 0 && x + dx < width && y + dy >= 0 && y + dy < height && alpha![q] && !seen[q]) {
+              seen[q] = 1;
+              stack.push(q);
+            }
+          }
+      }
+      if (!solid) specks++;
+    }
+    expect(specks).toBe(0);
   });
 });

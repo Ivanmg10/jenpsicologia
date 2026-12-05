@@ -1,6 +1,7 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import { amountDue } from '../domain/clinic';
+import { idText } from '../domain/idDocument';
 import { templatePresets } from '../domain/template';
 import type { BillTo, FiscalData, Invoice, InvoiceTemplate, Month } from '../domain/types';
 import { dateShort, eurosInvoice, percentNumber } from '../format';
@@ -175,7 +176,7 @@ function issuerItems(issuer: FiscalData, t: InvoiceTemplate): string[][] {
 function clientItems(billTo: BillTo, t: InvoiceTemplate): string[][] {
   const items = [
     billTo.name,
-    billTo.taxId ?? '',
+    billTo.taxId ? idText(billTo.taxId, billTo.foreignId) : '',
     billTo.address ?? '',
     placeLine(billTo),
     t.show.clientPhone ? (billTo.phone ?? '') : '',

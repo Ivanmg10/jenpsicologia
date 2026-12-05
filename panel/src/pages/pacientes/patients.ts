@@ -1,6 +1,6 @@
-import { spanishDniIsValid } from '../../domain/dni';
+import { idProblem, normalizeId } from '../../domain/idDocument';
 import { isReport } from '../../domain/sessions';
-import type { IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
+import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
 
 /** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
@@ -70,10 +70,20 @@ export function sortPatients(list: Patient[], order: PatientOrder, sessions: Ses
   return order === 'antiguos' ? oldestFirst : oldestFirst.reverse();
 }
 
+/** The document kind the form picks: a Spanish DNI or NIE, or another one (ForeignId.type). */
+export type IdKind = 'dni' | ForeignId['type'];
+
+/** The document the form describes, if it is not a DNI or NIE; none until its number is typed. */
+const foreignOf = (number: string, kind: IdKind, country: string): ForeignId | undefined =>
+  kind === 'dni' || !number.trim() ? undefined : { type: kind, country };
+
 /** The patient form as she types it. */
 export interface PatientDraft {
   name: string;
+  /** The document's number: a DNI or NIE, or the one `idKind` names, issued by `idCountry`. */
   dni: string;
+  idKind: IdKind;
+  idCountry: string;
   phone: string;
   email: string;
   address: string;
@@ -86,6 +96,8 @@ export interface PatientDraft {
   minor: boolean;
   tutorName: string;
   tutorDni: string;
+  tutorIdKind: IdKind;
+  tutorIdCountry: string;
   tutorPhone: string;
   tutorEmail: string;
   tutorAddress: string;
@@ -95,8 +107,8 @@ export interface PatientDraft {
 }
 
 export const emptyDraft: PatientDraft = {
-  name: '', dni: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
-  minor: false, tutorName: '', tutorDni: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
+  name: '', dni: '', idKind: 'dni', idCountry: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
+  minor: false, tutorName: '', tutorDni: '', tutorIdKind: 'dni', tutorIdCountry: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
 };
 
 /** Her usual price for a modality as the field shows it; with none picked, the one both share. Empty while she has none set. */
@@ -117,6 +129,8 @@ export function withModality(draft: PatientDraft, modality: Modality, prices: Se
 export const draftOf = (p: Patient): PatientDraft => ({
   name: p.name,
   dni: p.dni ?? '',
+  idKind: p.foreignId?.type ?? 'dni',
+  idCountry: p.foreignId?.country ?? '',
   phone: p.phone ?? '',
   email: p.email ?? '',
   address: p.address ?? '',
@@ -129,6 +143,8 @@ export const draftOf = (p: Patient): PatientDraft => ({
   minor: !!p.tutor,
   tutorName: p.tutor?.name ?? '',
   tutorDni: p.tutor?.dni ?? '',
+  tutorIdKind: p.tutor?.foreignId?.type ?? 'dni',
+  tutorIdCountry: p.tutor?.foreignId?.country ?? '',
   tutorPhone: p.tutor?.phone ?? '',
   tutorEmail: p.tutor?.email ?? '',
   tutorAddress: p.tutor?.address ?? '',
@@ -137,30 +153,32 @@ export const draftOf = (p: Patient): PatientDraft => ({
   tutorProvince: p.tutor?.province ?? '',
 });
 
-/** "12.345.678-z" as "12345678Z". */
-export const normalizeDni = (dni: string): string => dni.replace(/[\s.-]/g, '').toUpperCase();
-
 export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'tutorName' | 'tutorDni', string>>;
 
-/** What stops the form from saving. A DNI may be left empty (it shows as "Falta DNI"), never wrong. */
+/** What stops the form from saving. A document may be left empty (it shows as "Falta DNI"), never wrong. */
 export function draftErrors(d: PatientDraft): DraftErrors {
   const errors: DraftErrors = {};
   if (!d.name.trim()) errors.name = 'Escribe el nombre';
-  if (d.dni.trim() && !spanishDniIsValid(d.dni)) errors.dni = 'DNI no válido: revisa la letra';
+  const id = d.dni.trim() && idProblem(d.dni, foreignOf(d.dni, d.idKind, d.idCountry));
+  if (id) errors.dni = id;
   if (parseEuros(d.price) === null) errors.price = 'Importe no válido';
   if (!d.modality) errors.modality = 'Elige la modalidad';
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
-  if (d.minor && d.tutorDni.trim() && !spanishDniIsValid(d.tutorDni)) errors.tutorDni = 'DNI no válido: revisa la letra';
+  const tutorId = d.minor && d.tutorDni.trim() && idProblem(d.tutorDni, foreignOf(d.tutorDni, d.tutorIdKind, d.tutorIdCountry));
+  if (tutorId) errors.tutorDni = tutorId;
   return errors;
 }
 
 /** The patient with the form applied; call only when draftErrors is empty. */
 export function applyDraft(d: PatientDraft, base: Patient): Patient {
   const text = (value: string) => value.trim() || undefined;
+  const foreignId = foreignOf(d.dni, d.idKind, d.idCountry);
+  const tutorForeignId = foreignOf(d.tutorDni, d.tutorIdKind, d.tutorIdCountry);
   return {
     ...base,
     name: d.name.trim().replace(/\s+/g, ' '),
-    dni: d.dni.trim() ? normalizeDni(d.dni) : null,
+    dni: d.dni.trim() ? normalizeId(d.dni, foreignId) : null,
+    foreignId,
     phone: text(d.phone),
     email: text(d.email),
     address: text(d.address),
@@ -174,7 +192,8 @@ export function applyDraft(d: PatientDraft, base: Patient): Patient {
       ? {
           ...base.tutor,
           name: d.tutorName.trim(),
-          dni: d.tutorDni.trim() ? normalizeDni(d.tutorDni) : null,
+          dni: d.tutorDni.trim() ? normalizeId(d.tutorDni, tutorForeignId) : null,
+          foreignId: tutorForeignId,
           phone: text(d.tutorPhone),
           email: text(d.tutorEmail),
           address: text(d.tutorAddress),
