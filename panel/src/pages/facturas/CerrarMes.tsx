@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { downloadInvoicePdf, downloadInvoicesZip, monthZipName } from '../../documents';
 import { amountDue, unitCents } from '../../domain/clinic';
-import { idProblem, idText, normalizeId } from '../../domain/idDocument';
+import { countries, foreignIdTypes, idProblem, idText, normalizeId } from '../../domain/idDocument';
 import { numberHead } from '../../domain/numbering';
 import { correctionOf } from '../../domain/rectify';
 import { lastDayOfMonth } from '../../domain/invoices';
@@ -16,11 +16,12 @@ import { actions, newId, StoreError, useData } from '../../store';
 import { Button, Chip, Segmented, Switch, useToast } from '../../ui';
 import { EurosField, inputClass } from '../sesiones/parts';
 import { countText, eurosField, parseEuros } from '../sesiones/schedule';
-import { clinicDueBy, emitBlock, lastClinicQuantities, lineCounts, monthName, prepareClose, reviewRows, type Close, type Practice, type ReviewRow } from './billing';
+import { clinicDueBy, closesEarly, earlyCloseBlock, earlyCloseText, emitBlock, lastClinicQuantities, lineCounts, monthName, prepareClose, reviewRows, type Close, type Practice, type ReviewRow } from './billing';
 import { CobrarButton } from './Cobrar';
 import { InvoiceActions } from './InvoiceActions';
 import { useDownload } from './useDownload';
 import { useChangeSession } from '../sesiones/SessionEditor';
+import { documentName, type IdKind } from '../pacientes/patients';
 
 type Step = 1 | 2 | 3;
 /** The clinic's invoice in this close: issued with it, left for later (until the 15th), or none this month. */
@@ -53,6 +54,8 @@ function CloseMonth({ month }: { month: Month }) {
   const [issuing, setIssuing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const issuingOnce = useRef(false);
+  // Before the month's last day she says, in so many words, that she closes it early.
+  const [earlyConfirmed, setEarlyConfirmed] = useState(false);
   const [clinicWhen, setClinicWhen] = useState<Exclude<ClinicWhen, 'skip'>>('now');
   // Last month's quantities to start from: most months are alike.
   const [quantityText, setQuantityText] = useState<Record<string, string>>(() =>
@@ -133,7 +136,9 @@ function CloseMonth({ month }: { month: Month }) {
 
   const drafts = close.patients.status === 'ready' ? close.patients.invoices : close.patients.drafts;
   const toIssue = close.invoices ?? [];
-  const missingDni = rows.filter((r) => r.missingTaxId).length;
+  const withoutDocument = rows.filter((r) => r.missingTaxId).map((r) => r.patient);
+  const missingDni = withoutDocument.length;
+  const missingText = missingDni === 1 ? `Falta 1 ${documentName(withoutDocument)}` : `Faltan ${missingDni} ${documentName(withoutDocument, true)}`;
   const missingAddress = rows.filter((r) => r.missingAddress).length;
   const unpaid = rows.reduce((n, r) => n + r.unpaid.length, 0);
   const nifMissing = !settings.fiscal.taxId.trim();
@@ -150,7 +155,7 @@ function CloseMonth({ month }: { month: Month }) {
     : addressMissing
       ? 'Falta tu dirección'
       : missingDni
-        ? missingDni === 1 ? 'Falta 1 DNI' : `Faltan ${missingDni} DNI`
+        ? missingText
         : missingAddress
           ? missingAddress === 1 ? 'Falta 1 dirección' : `Faltan ${missingAddress} direcciones`
           : clinicBadQuantity
@@ -175,7 +180,7 @@ function CloseMonth({ month }: { month: Month }) {
                 ? 'Nada que facturar'
                 : null;
   // The same check issueInvoices makes, run first so Emitir says why it waits (a month whose last day is still ahead).
-  const emitReason = reason ?? emitBlock(verifactuProblems(toIssue, verifactuMode, new Date(), settings.verifactuProducer));
+  const emitReason = reason ?? earlyCloseBlock(month, today, earlyConfirmed) ?? emitBlock(verifactuProblems(toIssue, verifactuMode, new Date(), settings.verifactuProducer));
 
   const emit = async () => {
     if (issuingOnce.current || emitReason) return;
@@ -211,7 +216,7 @@ function CloseMonth({ month }: { month: Month }) {
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {missingDni > 0 && <Chip tone="miss">{missingDni === 1 ? 'Falta 1 DNI' : `Faltan ${missingDni} DNI`}</Chip>}
+              {missingDni > 0 && <Chip tone="miss">{missingText}</Chip>}
               {missingAddress > 0 && <Chip tone="miss">{missingAddress === 1 ? 'Falta 1 dirección' : `Faltan ${missingAddress} direcciones`}</Chip>}
               {unpaid > 0 && <Chip tone="warn">{unpaid} sin cobrar</Chip>}
               {!missingDni && !missingAddress && !unpaid && !nifMissing && !addressMissing && !clinicBadQuantity && !clinicEmpty && !clinicNoPrice && !clinicNoName && !clinicNoTaxId && !clinicNoAddress && !unknown.length && !close.numberingError && (
@@ -241,6 +246,7 @@ function CloseMonth({ month }: { month: Month }) {
             </Notice>
           )}
           {today > close.opensOn && <p className="mx-6 mb-3 text-sm text-ink-2 tabular-nums">Las facturas llevan la fecha de hoy, {dateShort(today)}.</p>}
+          {closesEarly(month, today) && today >= close.opensOn && <p className="mx-6 mb-3 rounded-control bg-warn-bg px-4 py-2.5 text-sm text-warn-fg">{earlyCloseText(month)}</p>}
 
           <ul>
             {rows.map((row) => (
@@ -332,6 +338,12 @@ function CloseMonth({ month }: { month: Month }) {
                 </tfoot>
               </table>
             </div>
+            {closesEarly(month, today) && (
+              <label className="flex items-start gap-3 border-t border-line-soft px-6 py-4 text-sm">
+                <input type="checkbox" checked={earlyConfirmed} onChange={(e) => setEarlyConfirmed(e.target.checked)} className="mt-0.5 size-5 flex-none accent-accent" />
+                <span>{earlyCloseText(month)}</span>
+              </label>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-6 py-4">
               <Button variant="ghost" onClick={() => setStep(1)}>
                 <Icon name="arrowLeft" />
@@ -430,7 +442,7 @@ function ReviewLine({ row, name, month }: { row: ReviewRow; name: (n: string) =>
         {row.missingAddress && <AddressFix patient={patient} />}
         {row.invalidTaxId && (
           <>
-            <Chip tone="warn">Revisa el DNI</Chip>
+            <Chip tone="warn">Revisa el {documentName([patient])}</Chip>
             <Link to={`/pacientes/${patient.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold">
               Editar
             </Link>
@@ -545,22 +557,28 @@ function ReportAdd({ patient, month, name }: { patient: Patient; month: Month; n
   );
 }
 
-/** The missing document of the person billed, typed in place: a DNI or NIE, or the kind of document their file names. */
+/** The missing document of the person billed, typed in place: a DNI or NIE, or another document with its country. */
 function DniFix({ patient }: { patient: Patient }) {
   const toast = useToast();
+  const payer = patient.tutor ?? patient;
   const [value, setValue] = useState('');
-  const { foreignId } = patient.tutor ?? patient;
+  const [kind, setKind] = useState<IdKind>(payer.foreignId?.type ?? 'dni');
+  const [country, setCountry] = useState(payer.foreignId?.country ?? '');
+  const foreignId = kind === 'dni' ? undefined : { type: kind, country };
   const dni = normalizeId(value, foreignId);
   const problem = idProblem(dni, foreignId);
   const valid = problem === null;
   // A DNI or NIE is judged once it has its nine characters; another document as soon as it is typed.
   const wrong = (foreignId ? dni.length > 0 : dni.length >= 9) && !valid;
   const id = `dni-${patient.id}`;
+  const whose = patient.tutor ? ' del tutor' : '';
   const save = () => {
     if (!valid) return;
-    actions.savePatient(patient.tutor ? { ...patient, tutor: { ...patient.tutor, dni } } : { ...patient, dni });
+    const filled = { dni, foreignId };
+    actions.savePatient(patient.tutor ? { ...patient, tutor: { ...patient.tutor, ...filled } } : { ...patient, ...filled });
     toast(foreignId ? 'Documento guardado' : 'DNI guardado', () => actions.savePatient(patient));
   };
+  const select = `min-h-11 rounded-control border border-field bg-surface px-2 text-sm text-ink`;
   return (
     <form
       onSubmit={(e) => {
@@ -570,8 +588,26 @@ function DniFix({ patient }: { patient: Patient }) {
       className="flex flex-wrap items-center justify-end gap-2"
     >
       <label htmlFor={id} className="text-[13px] font-semibold text-miss-fg">
-        {foreignId ? (patient.tutor ? 'Falta el documento del tutor' : 'Falta el documento') : patient.tutor ? 'Falta DNI del tutor' : 'Falta DNI'}
+        {foreignId ? `Falta el documento${whose}` : `Falta DNI${whose}`}
       </label>
+      <select aria-label={`Documento${whose}`} value={kind} onChange={(e) => setKind(e.target.value as IdKind)} className={select}>
+        <option value="dni">DNI o NIE</option>
+        {foreignIdTypes.map((t) => (
+          <option key={t.type} value={t.type}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+      {foreignId && (
+        <select aria-label="País que lo expide" value={country} onChange={(e) => setCountry(e.target.value)} className={`${select} max-w-44`}>
+          <option value="">Elige el país</option>
+          {countries.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
       <input
         id={id}
         value={value}

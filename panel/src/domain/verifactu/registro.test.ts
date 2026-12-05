@@ -233,7 +233,7 @@ describe('the producer in the records', () => {
 
   it('refuses to send records without the producer complete, and keeps recording without it', async () => {
     expect(verifactuProblems(october.slice(0, 1), 'production', now, undefined)).toEqual([
-      { kind: 'producer', gaps: ['el nombre o la razón social', 'el NIF', 'la dirección', 'el lugar de firma', 'la fecha de firma'] },
+      { kind: 'producer', gaps: ['el nombre', 'el NIF', 'la dirección', 'el lugar de firma', 'la fecha de firma'] },
     ]);
     expect(verifactuProblems(october.slice(0, 1), 'production', now, producer)).toEqual([]);
     expect(verifactuProblems(october.slice(0, 1), 'registro', now, undefined)).toEqual([]);

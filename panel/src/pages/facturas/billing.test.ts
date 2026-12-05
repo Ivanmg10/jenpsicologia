@@ -6,7 +6,7 @@ import type { Clinic, Invoice, Session } from '../../domain/types';
 import { novemberSessions, octoberSessions, samplePatients, sampleSettings } from '../../sample';
 import { initialVerifactuState, registerInvoices, verifactuProblems } from '../../domain/verifactu';
 import { chargeNoShow } from '../../domain/sessions';
-import { billedOutsideProblem, closeOpensOn, clinicDueBy, clinicPending, emitBlock, invoiceMonths, lastClinicQuantities, lineCounts, numberRanges, oldestPendingMonth, pendingInvoiceCount, prepareClose, quarterOf, reviewRows, type Practice } from './billing';
+import { billedOutsideProblem, closeOpensOn, closeWhenText, earlyCloseBlock, earlyCloseText, clinicDueBy, clinicPending, emitBlock, invoiceMonths, lastClinicQuantities, lineCounts, numberRanges, oldestPendingMonth, pendingInvoiceCount, prepareClose, quarterOf, reviewRows, type Practice } from './billing';
 
 const withDni = samplePatients.map((p, i) => (p.dni || p.tutor ? p : { ...p, dni: ['12345678Z', '00000000T'][i % 2] }));
 const base: Practice = { patients: withDni, sessions: [...octoberSessions, ...novemberSessions], invoices: [], settings: sampleSettings };
@@ -343,5 +343,25 @@ describe('closeOpensOn', () => {
     // Marked held ahead of its day: still waits for that day.
     expect(closeOpensOn([s('2026-11-27')], '2026-11', '2026-11-22')).toBe('2026-11-27');
     expect(closeOpensOn([s('2026-10-30'), s('2026-12-02', 'upcoming')], '2026-11', '2026-11-22')).toBe('2026-11-01');
+  });
+});
+
+describe('closing a month early', () => {
+  it('needs her confirmation before the last day, saying it bills only what is held and a later session goes in a second invoice', () => {
+    expect(earlyCloseBlock('2026-11', '2026-11-10', false)).toBe('Confirma que cierras el mes antes de tiempo');
+    expect(earlyCloseBlock('2026-11', '2026-11-10', true)).toBeNull();
+    expect(earlyCloseBlock('2026-11', '2026-11-30', false)).toBeNull();
+    expect(earlyCloseBlock('2026-10', '2026-11-10', false)).toBeNull();
+    expect(earlyCloseText('2026-11')).toBe(
+      'Cierras noviembre antes del 30/11: estas facturas cobran solo las sesiones hechas hasta hoy. Si después añades otra sesión de noviembre, irá en una segunda factura a final de mes.',
+    );
+  });
+
+  it('tells the lists the last day, and that it may close before only if she confirms', () => {
+    expect(closeWhenText('2026-11-30', '2026-11', '2026-11-10')).toBe('el 30/11');
+    expect(closeWhenText('2026-11-09', '2026-11', '2026-11-10')).toBe('el 30/11, o antes si lo confirmas');
+    // A month over, or not begun, has only its last day.
+    expect(closeWhenText('2026-10-01', '2026-10', '2026-11-10')).toBe('el 31/10');
+    expect(closeWhenText('2026-12-01', '2026-12', '2026-11-10')).toBe('el 31/12');
   });
 });

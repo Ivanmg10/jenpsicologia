@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { patientStatuses, statusLabel } from '../../domain/patientStatus';
+import { isCurrent, patientStatuses, statusLabel } from '../../domain/patientStatus';
 import type { Patient } from '../../domain/types';
 import { displayName, euros, todayIso } from '../../format';
 import { Icon } from '../../Icon';
@@ -10,11 +10,11 @@ import { Button, Chip, LinkButton, useToast } from '../../ui';
 import { BackToWizard } from '../bienvenida/Bienvenida';
 import { Choices, inputClass, ModalityChip, Sheet, SheetHeader } from '../sesiones/parts';
 import { PatientFields } from './PatientFields';
-import { applyDraft, draftErrors, isArchived, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, sortPatients, statsByPatient, type PatientOrder } from './patients';
+import { applyDraft, documentName, draftErrors, isArchived, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, sortPatients, statsByPatient, type PatientOrder } from './patients';
 import { RemovePatient } from './RemovePatient';
 
-type Filter = 'activos' | 'seguimiento' | 'fin' | 'todos' | 'archivados';
-const filters: Filter[] = ['activos', 'seguimiento', 'fin', 'todos', 'archivados'];
+type Filter = 'activos' | 'seguimiento' | 'fin' | 'todos' | 'archivados' | 'sindocumento';
+const filters: Filter[] = ['activos', 'seguimiento', 'fin', 'todos', 'archivados', 'sindocumento'];
 const orders: PatientOrder[] = ['nombre', 'recientes', 'antiguos'];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -24,6 +24,7 @@ const nobody: Record<Filter, string> = {
   fin: 'Ningún paciente en Fin de tratamiento',
   todos: 'Ningún paciente',
   archivados: 'Ningún paciente archivado',
+  sindocumento: 'Todos tienen su documento',
 };
 /** What an empty list says: which list is empty, and what she searched for. */
 const noneText = (filter: Filter, query: string) => (query.trim() ? `${nobody[filter]} coincide con «${query.trim()}»` : nobody[filter]);
@@ -61,12 +62,14 @@ export function Pacientes() {
   const active = listed.filter((p) => p.status === 'active');
   const followUp = listed.filter((p) => p.status === 'followUp');
   const ended = listed.filter((p) => p.status === 'ended');
-  const byFilter: Record<Filter, Patient[]> = { activos: active, seguimiento: followUp, fin: ended, todos: listed, archivados: archived };
+  // Current patients whose invoice would lack the payer's document: the ones Hoy counts.
+  const withoutDocument = patients.filter((p) => isCurrent(p) && missingDni(p));
+  const byFilter: Record<Filter, Patient[]> = { activos: active, seguimiento: followUp, fin: ended, todos: listed, archivados: archived, sindocumento: withoutDocument };
   const shown = sortPatients(byFilter[filter].filter((p) => matchesPatient(p, query)), order, sessions);
 
   const flags = (p: Patient) => (
     <>
-      {missingDni(p) && <Chip tone="warn">Falta DNI</Chip>}
+      {missingDni(p) && <Chip tone="warn">Falta {documentName([p])}</Chip>}
       {p.tutor && <Chip>Menor</Chip>}
       {p.status !== 'active' && <Chip>{statusLabel[p.status]}</Chip>}
     </>
@@ -118,6 +121,7 @@ export function Pacientes() {
               { value: 'fin', label: `Fin de tratamiento · ${ended.length}` },
               { value: 'todos', label: `Todos · ${listed.length}` },
               ...(archived.length || filter === 'archivados' ? [{ value: 'archivados' as const, label: `Archivados · ${archived.length}` }] : []),
+              ...(withoutDocument.length || filter === 'sindocumento' ? [{ value: 'sindocumento' as const, label: `Sin documento · ${withoutDocument.length}` }] : []),
             ]}
           />
         </div>

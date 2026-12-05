@@ -12,7 +12,7 @@ vi.mock('./version', () => ({ useNewVersion: () => false }));
 vi.mock('./ThemeToggle', () => ({ ThemeToggle: () => null }));
 vi.mock('./store', async (original) => ({
   ...(await original<typeof import('./store')>()),
-  useStatus: () => ({ phase: 'ready', sync: 'saved', notice: null }),
+  useStatus: () => ({ phase: 'ready', sync: 'saved', notice: null, unremovedFiles: [] }),
   usePending: () => 0,
   useData: <T,>(select: (d: AppData) => T) => select({ settings: { ...sampleSettings, onboarded: state.onboarded } } as unknown as AppData),
 }));

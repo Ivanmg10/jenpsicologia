@@ -4,7 +4,7 @@ import type { Invoice, InvoiceVerifactu, Settings, VerifactuProducer } from '../
 import { fechaAeat, importe, madridDate, madridDateTime, normalNif } from './fields';
 import { chainAfter, huella } from './huella';
 import { verifactuQrUrl } from './qr';
-import { producerGaps, sistemaInformatico } from './sistema';
+import { faltanText, producerGaps, sistemaInformatico } from './sistema';
 import type { Destinatario, IDFactura, ImporteRectificacion, RegistroAlta, RegistroAnulacion, Unhashed, VerifactuRecord, VerifactuState } from './types';
 
 // Builds and chains the registro de facturación of each issued invoice. Field rules: "Diseño de registros" v1.0
@@ -26,7 +26,7 @@ export function problemText(problem: VerifactuProblem): string {
     case 'issuerNif':
       return `Tu NIF «${problem.nif}» no es válido para Hacienda: revisa Ajustes, Facturación.`;
     case 'producer':
-      return `Para enviar a Hacienda falta ${problem.gaps.join(', ')} del productor del sistema: complétalo en Ajustes, VeriFactu.`;
+      return `Para enviar a Hacienda ${faltanText(problem.gaps)} del productor del sistema: complétalo en Ajustes, VeriFactu.`;
   }
 }
 

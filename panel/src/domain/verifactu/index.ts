@@ -6,7 +6,7 @@ export { problemText, registerAnnulment, registerInvoices, VerifactuError, verif
 export { huella, huellaInput, verifyChain, type ChainCheck } from './huella';
 export { exportFiles, regFactuXml, soapRequest, submissions, RECORDS_PER_SUBMISSION, type Submission } from './xml';
 export { invoiceIdOf, madridDate } from './fields';
-export { declaracionResponsable, producerGaps, SISTEMA } from './sistema';
+export { declaracionResponsable, faltanText, producerGaps, SISTEMA } from './sistema';
 export { submitterFor, testSubmitter, type SubmissionResult, type VerifactuSubmitter } from './envio';
 export type * from './types';
 

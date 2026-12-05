@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { saveFile } from '../../documents/save';
 import { spanishNifIsValid } from '../../domain/dni';
 import type { VerifactuProducer } from '../../domain/types';
-import { exportFiles, invoiceIdOf, madridDate, verifyChain, declaracionResponsable, type ChainCheck, type VerifactuRecord, type VerifactuState } from '../../domain/verifactu';
+import { exportFiles, faltanText, invoiceIdOf, madridDate, verifyChain, declaracionResponsable, type ChainCheck, type VerifactuRecord, type VerifactuState } from '../../domain/verifactu';
 import { dateShort } from '../../format';
 import { useData } from '../../store';
 import { Button, Card, Chip, Field } from '../../ui';
@@ -142,7 +142,7 @@ export function VerifactuSection() {
           </summary>
           <article className="mt-2 flex flex-col gap-3 rounded-control bg-surface-2 p-4 text-sm">
             <h3 className="font-semibold tracking-wide text-ink">{declaracion.titulo}</h3>
-            {declaracion.faltan.length > 0 && <Warn>Para firmarla falta {declaracion.faltan.join(', ')} del productor.</Warn>}
+            {declaracion.faltan.length > 0 && <Warn>Para firmarla {faltanText(declaracion.faltan)} del productor.</Warn>}
             <dl className="flex flex-col gap-3">
               {declaracion.apartados.map(([descripcion, valor]) => (
                 <div key={descripcion}>

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { downloadInvoicesZip, quarterZipName } from '../../documents';
-import { lastDayOfMonth } from '../../domain/invoices';
 import { isBillable, isReport } from '../../domain/sessions';
 import { ledgerTotal, periodLedger } from '../../domain/rectify';
 import { methodRows, monthTotals } from '../../domain/totals';
@@ -10,7 +9,7 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { actions, useData } from '../../store';
 import { Button, Chip } from '../../ui';
-import { invoiceMonths, monthName, monthTitle, pendingInvoiceCount, quarterOf } from '../facturas/billing';
+import { closeOpensOn, closeWhenText, invoiceMonths, monthName, monthTitle, numberRanges, pendingInvoiceCount, quarterOf } from '../facturas/billing';
 import { CobrarButton } from '../facturas/Cobrar';
 import { usePaymentMethods, useYear, YearPicker } from '../sesiones/parts';
 import { countText, yearsOf } from '../sesiones/schedule';
@@ -251,7 +250,8 @@ function QuarterBlock({ month, sessions, invoices }: { month: Month; sessions: S
   // By issue date (a correction belongs to the quarter it was issued in), each sale once, as the asesora's sheet counts it.
   const issued = invoices.filter((i) => quarter.months.includes(i.date.slice(0, 7)));
   const cents = ledgerTotal(periodLedger(issued, invoices), (i) => i.totalCents);
-  const day = (m: Month) => `el ${dateShort(lastDayOfMonth(m)).slice(0, 5)}`;
+  const today = todayIso();
+  const day = (m: Month) => closeWhenText(closeOpensOn(sessions, m, today), m, today);
   return (
     <section aria-labelledby="tri-h" className={`${card} flex min-w-0 flex-[1_1_300px] flex-col gap-4 px-6 py-5`}>
       <div className="flex flex-col gap-0.5">
@@ -280,7 +280,7 @@ function QuarterBlock({ month, sessions, invoices }: { month: Month; sessions: S
               <span className="flex flex-col leading-snug">
                 <span className="font-semibold">{monthTitle(m)}</span>
                 {list.length > 0 && (
-                  <span className="text-[13px] text-ink-2">{list.length > 1 ? `${list[0].number} a ${list.at(-1)?.number}` : list[0].number}</span>
+                  <span className="text-[13px] text-ink-2">{numberRanges(list)}</span>
                 )}
                 {list.length === 0 && state && state.pending.length > 0 && (
                   <span className="text-[13px] text-ink-2">

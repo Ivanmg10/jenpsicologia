@@ -84,6 +84,11 @@ describe('Hoy', () => {
     expect(link?.[1].replace(/&amp;/g, '&')).toBe('/sesiones?mes=todos&filtro=sincobrar');
   });
 
+  it('opens exactly the patients it counts from "pacientes sin DNI"', () => {
+    const link = /<a class="[^"]*" href="([^"]+)"[^>]*>(?:(?!<\/a>).)*2 pacientes sin DNI/.exec(html);
+    expect(link?.[1]).toBe('/pacientes?filtro=sindocumento');
+  });
+
   it('opens every month\'s unmarked past sessions from "sin marcar", the ones it counts', () => {
     const before = store.data as { sessions: Session[] };
     // Two past sessions nobody marked, weeks apart, so in two months whatever today is.

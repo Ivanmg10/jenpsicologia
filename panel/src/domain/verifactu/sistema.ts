@@ -6,10 +6,15 @@ import type { SiNo, SistemaInformatico, VerifactuRecord } from './types';
 // This billing system as the AEAT identifies it (SistemaInformaticoType; DR v1.0 sheet 5; Orden HAC/1177/2024 anexo
 // 2.6) and the producer's declaración responsable (Orden HAC/1177/2024 art. 15).
 
+const spanishList = new Intl.ListFormat('es', { type: 'conjunction' });
+
+/** "faltan el nombre, el NIF y la dirección", or "falta el NIF" for one. */
+export const faltanText = (gaps: string[]): string => `${gaps.length > 1 ? 'faltan' : 'falta'} ${spanishList.format(gaps)}`;
+
 /** What the producer's details (Ajustes > VeriFactu) still lack or get wrong, in her words; empty once complete. */
 export function producerGaps(producer: VerifactuProducer | undefined): string[] {
   const gaps: string[] = [];
-  if (!producer?.name.trim()) gaps.push('el nombre o la razón social');
+  if (!producer?.name.trim()) gaps.push('el nombre');
   if (!producer?.taxId.trim()) gaps.push('el NIF');
   else if (!spanishNifIsValid(producer.taxId)) gaps.push('un NIF válido');
   if (!producer?.address.trim()) gaps.push('la dirección');
