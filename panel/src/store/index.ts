@@ -105,7 +105,14 @@ function setStatus(patch: Partial<StoreStatus>): void {
   notify();
 }
 
-const save = () => owner && cache.save(owner, { data, queue, unremovedFiles: status.unremovedFiles });
+/**
+ * Deleted patients whose documents wait while Deshacer can still bring them back: a removal sent at once would leave a
+ * patient Deshacer restores without their documents. releaseRemovals queues them once the offer is gone.
+ */
+let heldRemovals: string[] = [];
+const filesOp = (patientId: string): Op => ({ kind: 'files', patientId });
+
+const save = () => owner && cache.save(owner, { data, queue, unremovedFiles: status.unremovedFiles, heldRemovals });
 
 /** Applies a change here at once and queues what the server needs to match it. */
 function commit(next: AppData, ...ops: Op[]): void {
@@ -340,7 +347,9 @@ export function openStore(userId: string): void {
   if (owner) void closeStore({ forget: false });
   owner = userId;
   const local = cache.load(userId);
-  queue = local?.queue ?? [];
+  // Deshacer went with the page that offered it: what it held back goes now.
+  queue = [...(local?.queue ?? []), ...(local?.heldRemovals ?? []).map(filesOp)];
+  heldRemovals = [];
   freshOpen = !local?.data;
   data = local?.data ? { ...withTasks(local.data), settings: readSettings(local.data.settings) } : emptyData();
   status = { phase: local?.data ? 'ready' : 'loading', sync: queue.length ? 'saving' : 'saved', notice: null, unremovedFiles: local?.unremovedFiles ?? [] };
@@ -358,6 +367,9 @@ export function openStore(userId: string): void {
 export async function closeStore({ forget }: { forget: boolean }): Promise<void> {
   const me = owner;
   if (!me) return;
+  // Deshacer goes with the page: what it held back is sent with the rest.
+  for (const patientId of heldRemovals) queue = enqueue(queue, filesOp(patientId), inFlight);
+  heldRemovals = [];
   if (forget && queue.length) await flush();
   if (owner !== me) return;
   owner = null;
@@ -365,7 +377,7 @@ export async function closeStore({ forget }: { forget: boolean }): Promise<void>
   globalThis.removeEventListener?.('online', onOnline);
   if (channel) void db().removeChannel(channel);
   channel = null;
-  cache.save(me, { data: forget ? null : data, queue, unremovedFiles: status.unremovedFiles });
+  cache.save(me, { data: forget ? null : data, queue, unremovedFiles: status.unremovedFiles, heldRemovals: [] });
   data = emptyData();
   queue = [];
   inFlight = 0;
@@ -397,8 +409,8 @@ export const actions = {
     if (session) actions.saveSession({ ...session, ...patch });
   },
   /**
-   * Removes a patient with no issued invoices, all their sessions and their documents (files.ts, sent once the delete has
-   * reached the server); returns what it removed, for Deshacer. Archiving keeps everything.
+   * Removes a patient with no issued invoices and all their sessions; returns what it removed, for Deshacer. Their
+   * documents (files.ts) wait until releaseRemovals, once Deshacer is no longer offered. Archiving keeps everything.
    */
   deletePatient(id: string): Removed {
     if (data.invoices.some((invoice) => invoice.patientId === id)) throw new Error('Este paciente tiene facturas: archívalo.');
@@ -406,14 +418,21 @@ export const actions = {
     if (!patient) throw new Error('Paciente no encontrado.');
     const sessions = data.sessions.filter((s) => s.patientId === id);
     const op: Op = { kind: 'delete', table: 'patients', id };
-    commit(applyOps(data, [op]), op, { kind: 'files', patientId: id });
+    heldRemovals = [...heldRemovals.filter((p) => p !== id), id];
+    commit(applyOps(data, [op]), op);
     return { patient, sessions };
   },
-  /** Puts back what deletePatient removed; their documents too while their removal has not been sent (offline). */
+  /** Puts back what deletePatient removed, their documents untouched. */
   restoreDeleted({ patient, sessions }: Removed): void {
-    queue = queue.filter((op, index) => index < inFlight || op.kind !== 'files' || op.patientId !== patient.id);
+    heldRemovals = heldRemovals.filter((id) => id !== patient.id);
     const ops: Op[] = [{ kind: 'upsert', table: 'patients', row: patient }, ...sessions.map((row): Op => ({ kind: 'upsert', table: 'sessions', row }))];
     commit(applyOps(data, ops), ...ops);
+  },
+  /** Sends the document removals of these patients, held while Deshacer was offered; a patient it brought back has none. */
+  releaseRemovals(patientIds: string[]): void {
+    const going = heldRemovals.filter((id) => patientIds.includes(id));
+    heldRemovals = heldRemovals.filter((id) => !patientIds.includes(id));
+    commit(data, ...going.map(filesOp));
   },
   /** Tries again to remove the documents storage refused (unremovedFiles); one it refuses again comes back to the list. */
   retryFileRemovals(): void {
@@ -490,9 +509,10 @@ export const actions = {
    * Restores a downloaded copy (Ajustes > Datos): its patients, sessions, settings and tasks replace hers (a copy made
    * before tasks existed leaves hers as they are). Issued invoices are
    * append-only, so the copy's invoices and VeriFactu chain come in only when the account has none; otherwise hers stay,
-   * with her three series, and so do the patients they name. Returns how many invoices came in.
+   * with her three series, and so do the patients they name. Returns how many invoices came in and the patients it
+   * dropped, whose documents wait for releaseRemovals (as deletePatient's); a patient the copy brings back keeps theirs.
    */
-  async importBackup(copy: AppData): Promise<{ invoices: number }> {
+  async importBackup(copy: AppData): Promise<{ invoices: number; dropped: string[] }> {
     requireOwner();
     await sendAll();
     const empty = data.invoices.length === 0 && data.verifactu.records.length === 0;
@@ -530,10 +550,9 @@ export const actions = {
       ...data.tasks.filter((t) => !taskIds.has(t.id)).map((t): Op => ({ kind: 'delete', table: 'tasks', id: t.id })),
       ...tasks.map((row): Op => ({ kind: 'upsert', table: 'tasks', row })),
       { kind: 'settings', patch: withoutIssuedLast(settings, base.invoices) },
-      // A dropped patient's documents go too, once their delete has reached the server, as with deletePatient.
-      ...dropped.map((patientId): Op => ({ kind: 'files', patientId })),
     ];
+    heldRemovals = [...heldRemovals.filter((id) => !kept.has(id) && !dropped.includes(id)), ...dropped];
     commit(applyOps(base, ops), ...ops);
-    return { invoices: empty ? copy.invoices.length : 0 };
+    return { invoices: empty ? copy.invoices.length : 0, dropped };
   },
 };

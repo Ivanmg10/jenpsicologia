@@ -187,7 +187,7 @@ describe('store', () => {
     expect(fake.server.patients.map((p) => p.id)).toEqual(['p1']);
   });
 
-  it('removes a deleted patient\'s documents right after the patient, and never an archived one\'s', async () => {
+  it('removes a deleted patient\'s documents once Deshacer is no longer offered, after the patient, and never an archived one\'s', async () => {
     const { openStore, actions } = await load();
     fake.server.patients = [patient('p1'), patient('p2', 'Bea')];
     openStore(owner);
@@ -195,6 +195,10 @@ describe('store', () => {
     actions.savePatient({ ...patient('p2', 'Bea'), archived: true });
     actions.deletePatient('p1');
     await settle();
+    await settle();
+    expect(fake.sent.flat().some((op) => op.kind === 'files')).toBe(false);
+    // The toast's Deshacer is gone.
+    actions.releaseRemovals(['p1']);
     await settle();
     expect(fake.sent.flat().map((op) => [op.kind, 'table' in op ? op.table : op.kind === 'files' ? op.patientId : '']).filter(([kind]) => kind !== 'upsert')).toEqual([
       ['delete', 'patients'],
@@ -220,13 +224,74 @@ describe('store', () => {
     expect(fake.server.sessions.map((s) => s.id)).toEqual(['s1']);
   });
 
+  it('keeps the documents when Deshacer comes after the delete reached the server', async () => {
+    const { openStore, actions } = await load();
+    fake.server.patients = [patient('p1')];
+    openStore(owner);
+    await settle();
+    const removed = actions.deletePatient('p1');
+    await settle();
+    expect(fake.server.patients).toEqual([]);
+    actions.restoreDeleted(removed);
+    await settle();
+    expect(fake.sent.flat().some((op) => op.kind === 'files')).toBe(false);
+    expect(fake.server.patients.map((p) => p.id)).toEqual(['p1']);
+    // A toast whose Deshacer was used never says it is done; were it to, nothing is held for p1 any more.
+    actions.releaseRemovals(['p1']);
+    await settle();
+    expect(fake.sent.flat().some((op) => op.kind === 'files')).toBe(false);
+  });
+
+  it('sends a removal held for Deshacer when the page goes before the offer does', async () => {
+    const first = await load();
+    fake.server.patients = [patient('p1')];
+    first.openStore(owner);
+    await settle();
+    first.actions.deletePatient('p1');
+    await settle();
+    expect(JSON.parse(localStorage.getItem(`eden.local.${owner}`)!).heldRemovals).toEqual(['p1']);
+    // The page is closed without a word to the store: the next open sends it.
+    const again = await load();
+    again.openStore(owner);
+    await settle();
+    await settle();
+    expect(fake.sent.flat().filter((op) => op.kind === 'files')).toEqual([{ kind: 'files', patientId: 'p1' }]);
+  });
+
+  it('keeps the documents of the patients a copy drops when Deshacer brings them back, even with the import already sent', async () => {
+    fake.server.patients = [patient('p1'), patient('p2', 'Bea')];
+    const { openStore, actions, getData } = await load();
+    openStore(owner);
+    await settle();
+    const before = getData();
+    await actions.importBackup({ ...before, patients: [patient('p2', 'Bea')], sessions: [] });
+    await settle();
+    await settle();
+    expect(fake.server.patients.map((p) => p.id)).toEqual(['p2']);
+    // Deshacer, as Ajustes > Datos offers it: the import again, with her data from before.
+    const undone = await actions.importBackup(before);
+    await settle();
+    await settle();
+    expect(fake.sent.flat().filter((op) => op.kind === 'files')).toEqual([]);
+    expect(fake.server.patients.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+    // Her first toast never says it is done once Deshacer was used; the undo's own removals go at once.
+    actions.releaseRemovals(undone.dropped);
+    await settle();
+    expect(fake.sent.flat().filter((op) => op.kind === 'files')).toEqual([]);
+  });
+
   it('removes the documents of the patients a restored copy drops, after their delete, and of no patient it keeps', async () => {
     fake.server.patients = [patient('p1'), patient('p2', 'Bea'), patient('p3', 'Carla')];
     fake.server.invoices = [invoice('general', 1, '2026-001')];
     const { openStore, actions, getData } = await load();
     openStore(owner);
     await settle();
-    await actions.importBackup({ ...getData(), patients: [patient('p2', 'Bea')], sessions: [] });
+    const { dropped } = await actions.importBackup({ ...getData(), patients: [patient('p2', 'Bea')], sessions: [] });
+    await settle();
+    expect(dropped).toEqual(['p3']);
+    expect(fake.sent.flat().some((op) => op.kind === 'files')).toBe(false);
+    // The toast's Deshacer is gone.
+    actions.releaseRemovals(dropped);
     await settle();
     await settle();
     const sent = fake.sent.flat();
@@ -245,6 +310,7 @@ describe('store', () => {
     // The patient's delete lands; storage then refuses their documents (403, not a connection problem).
     fake.failures.push(undefined as unknown as Error, new RemoteError(403, 'storage', 'No se pudieron eliminar los documentos'));
     actions.deletePatient('p1');
+    actions.releaseRemovals(['p1']);
     await settle();
     await settle();
     expect(getStatus().unremovedFiles).toEqual(['p1']);
@@ -366,7 +432,7 @@ describe('store', () => {
     openStore(owner);
     await settle();
     const copy: AppData = { ...getData(), patients: [patient('p1')], sessions: [], invoices: [], settings: { ...getData().settings, numbering: series('', 40), rectificationNumbering: series('R', 9), clinic: null, legalText: 'De la copia' } };
-    expect(await actions.importBackup(copy)).toEqual({ invoices: 0 });
+    expect(await actions.importBackup(copy)).toEqual({ invoices: 0, dropped: [] });
     const { numbering, rectificationNumbering, clinic, legalText } = getData().settings;
     expect({ numbering, rectificationNumbering, clinic }).toEqual(hers);
     expect(legalText).toBe('De la copia');
@@ -501,6 +567,6 @@ describe('store', () => {
     actions.savePatient(patient('p1'));
     await settle();
     await closeStore({ forget: true });
-    expect(JSON.parse(localStorage.getItem(`eden.local.${owner}`)!)).toEqual({ data: null, queue: [{ kind: 'upsert', table: 'patients', row: patient('p1') }], unremovedFiles: [] });
+    expect(JSON.parse(localStorage.getItem(`eden.local.${owner}`)!)).toEqual({ data: null, queue: [{ kind: 'upsert', table: 'patients', row: patient('p1') }], unremovedFiles: [], heldRemovals: [] });
   });
 });
