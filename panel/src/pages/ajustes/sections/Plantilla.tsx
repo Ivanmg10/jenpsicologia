@@ -80,7 +80,7 @@ export function Plantilla() {
                 >
                   <span aria-hidden="true" className="flex gap-1">
                     {[look.colors.band, look.colors.heading, look.colors.labels].map((c, i) => (
-                      <span key={i} className="size-4 rounded-full border border-line" style={{ background: c }} />
+                      <span key={i} className="size-4 rounded-full border border-muted" style={{ background: c }} />
                     ))}
                   </span>
                   <span className="text-sm font-semibold text-ink sm:text-base">{presetNames[preset]}</span>
@@ -122,7 +122,7 @@ export function Plantilla() {
                     type="color"
                     value={template.colors[key]}
                     onChange={(e) => set({ colors: { ...template.colors, [key]: e.target.value } })}
-                    className="h-11 w-full cursor-pointer rounded-control border border-field bg-surface p-1"
+                    className="h-11 w-full cursor-pointer rounded-control border border-field bg-surface p-1 [&::-moz-color-swatch]:border-muted [&::-webkit-color-swatch]:border-muted"
                   />
                 </label>
               ))}

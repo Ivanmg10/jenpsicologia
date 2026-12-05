@@ -59,7 +59,7 @@ export function Ingresos() {
                 Cobrado
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-3 rounded-[3px] bg-accent-ink opacity-30" />
+                <span aria-hidden="true" className="size-3 rounded-[3px] border-[1.5px] border-accent-ink bg-accent-ink/15" />
                 Previsto
               </span>
             </span>
@@ -159,7 +159,10 @@ function YearChart({ series, current }: { series: { month: Month; paid: number; 
             const shown = Math.max(s.paid, s.expected);
             return (
               <g key={s.month}>
-                {s.expected > s.paid && <rect x={x} y={y(s.expected)} width={bar} height={y(s.paid) - y(s.expected)} rx={3} className="fill-accent-ink" opacity={0.3} />}
+                {/* Outlined in the solid colour: a light fill alone is under 3:1 against the card (WCAG 1.4.11), in Día and Noche. */}
+                {s.expected > s.paid && (
+                  <rect x={x + 0.75} y={y(s.expected) + 0.75} width={bar - 1.5} height={Math.max(0, y(s.paid) - y(s.expected) - 0.75)} rx={3} strokeWidth={1.5} className="fill-accent-ink/15 stroke-accent-ink" />
+                )}
                 {s.paid > 0 && <rect x={x} y={y(s.paid)} width={bar} height={y(0) - y(s.paid)} rx={3} className="fill-accent-ink" />}
                 {shown > 0 && slot >= 44 && (
                   <text x={x + bar / 2} y={y(shown) - 5} textAnchor="middle" fontSize={11} fontWeight={isCurrent ? 700 : 400} className="fill-ink-2 tabular-nums">
