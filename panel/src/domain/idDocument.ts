@@ -71,7 +71,6 @@ const vatNumbers: Record<string, { prefix: string; number: RegExp }> = {
 /** Why a NIF-IVA does not fit the country chosen (its prefix and shape), or null. */
 function vatProblem(id: string, country: string): string | null {
   const vat = vatNumbers[country];
-  if (!vat) return `${countryName(country)} no da NIF-IVA europeo: elige otro documento`;
   if (!id.startsWith(vat.prefix)) return `El NIF-IVA de ${countryName(country)} empieza por ${vat.prefix}`;
   return vat.number.test(id.slice(2)) ? null : `Revisa el NIF-IVA: no tiene la forma de los de ${countryName(country)}`;
 }
@@ -93,11 +92,19 @@ export function normalizeId(value: string, foreignId: ForeignId | undefined): st
 export function idProblem(value: string, foreignId: ForeignId | undefined): string | null {
   const id = normalizeId(value, foreignId);
   if (!foreignId) return spanishDniIsValid(id) ? null : 'DNI o NIE no válido: revisa la letra';
-  if (!countryCodes.includes(foreignId.country)) return 'Elige el país que lo expidió';
-  if (foreignId.country === 'ES' && foreignId.type !== '03') return 'De España, elige DNI o NIE, o pasaporte';
+  const kind = foreignIdProblem(foreignId);
+  if (kind) return kind;
   if (!id) return 'Escribe el número';
   if (id.length > 20) return 'Como mucho 20 caracteres';
   return foreignId.type === '02' ? vatProblem(id, foreignId.country) : null;
+}
+
+/** Why a document's kind and country cannot go together, before its number is known (idProblem), or null. */
+export function foreignIdProblem({ type, country }: ForeignId): string | null {
+  if (!countryCodes.includes(country)) return 'Elige el país que lo expidió';
+  if (country === 'ES' && type !== '03') return 'De España, elige DNI o NIE, o pasaporte';
+  if (type === '02' && !vatNumbers[country]) return `${countryName(country)} no da NIF-IVA europeo: elige otro documento`;
+  return null;
 }
 
 /** The document as the invoice prints it: a DNI or NIE alone, as always; another one named, with its country. */

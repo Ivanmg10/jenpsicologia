@@ -1,4 +1,4 @@
-import { idProblem, normalizeId } from '../../domain/idDocument';
+import { foreignIdProblem, idProblem, normalizeId } from '../../domain/idDocument';
 import { isReport } from '../../domain/sessions';
 import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session } from '../../domain/types';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
@@ -73,9 +73,15 @@ export function sortPatients(list: Patient[], order: PatientOrder, sessions: Ses
 /** The document kind the form picks: a Spanish DNI or NIE, or another one (ForeignId.type). */
 export type IdKind = 'dni' | ForeignId['type'];
 
-/** The document the form describes, if it is not a DNI or NIE; none until its number is typed. */
-const foreignOf = (number: string, kind: IdKind, country: string): ForeignId | undefined =>
-  kind === 'dni' || !number.trim() ? undefined : { type: kind, country };
+/** The document the form describes, if it is not a DNI or NIE; its kind and country stay while the number is missing. */
+const foreignOf = (kind: IdKind, country: string): ForeignId | undefined => (kind === 'dni' ? undefined : { type: kind, country });
+
+/** What is wrong with a document as typed: its number when there is one, else its kind and country. */
+const documentProblem = (number: string, kind: IdKind, country: string): string | null => {
+  const foreignId = foreignOf(kind, country);
+  if (number.trim()) return idProblem(number, foreignId);
+  return foreignId ? foreignIdProblem(foreignId) : null;
+};
 
 /** The patient form as she types it. */
 export interface PatientDraft {
@@ -140,16 +146,19 @@ export const draftOf = (p: Patient): PatientDraft => ({
 
 export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'tutorName' | 'tutorDni', string>>;
 
-/** What stops the form from saving. A document may be left empty (it shows as "Falta DNI"), never wrong. */
+/**
+ * What stops the form from saving. A document's number may be left empty (it shows as "Falta DNI" or "Falta el
+ * documento"), never wrong; another document's kind and country are checked even while its number is missing.
+ */
 export function draftErrors(d: PatientDraft): DraftErrors {
   const errors: DraftErrors = {};
   if (!d.name.trim()) errors.name = 'Escribe el nombre';
-  const id = d.dni.trim() && idProblem(d.dni, foreignOf(d.dni, d.idKind, d.idCountry));
+  const id = documentProblem(d.dni, d.idKind, d.idCountry);
   if (id) errors.dni = id;
   if (parseEuros(d.price) === null) errors.price = 'Importe no válido';
   if (!d.modality) errors.modality = 'Elige la modalidad';
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
-  const tutorId = d.minor && d.tutorDni.trim() && idProblem(d.tutorDni, foreignOf(d.tutorDni, d.tutorIdKind, d.tutorIdCountry));
+  const tutorId = d.minor && documentProblem(d.tutorDni, d.tutorIdKind, d.tutorIdCountry);
   if (tutorId) errors.tutorDni = tutorId;
   return errors;
 }
@@ -157,8 +166,8 @@ export function draftErrors(d: PatientDraft): DraftErrors {
 /** The patient with the form applied; call only when draftErrors is empty. */
 export function applyDraft(d: PatientDraft, base: Patient): Patient {
   const text = (value: string) => value.trim() || undefined;
-  const foreignId = foreignOf(d.dni, d.idKind, d.idCountry);
-  const tutorForeignId = foreignOf(d.tutorDni, d.tutorIdKind, d.tutorIdCountry);
+  const foreignId = foreignOf(d.idKind, d.idCountry);
+  const tutorForeignId = foreignOf(d.tutorIdKind, d.tutorIdCountry);
   return {
     ...base,
     name: d.name.trim().replace(/\s+/g, ' '),

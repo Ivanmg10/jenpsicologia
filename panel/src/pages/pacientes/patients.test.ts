@@ -87,6 +87,18 @@ describe('patient form', () => {
     expect(applyDraft({ ...draftOf(saved), dni: '12345678Z', idKind: 'dni' }, saved).foreignId).toBeUndefined();
   });
 
+  it('keeps a foreign document\'s kind and country while its number is still missing, like a missing DNI', () => {
+    const noNumber = { ...valid, idKind: '03' as const, idCountry: 'FR' };
+    expect(draftErrors(noNumber)).toEqual({});
+    const saved = applyDraft(noNumber, named('lucia'));
+    expect(saved).toMatchObject({ dni: null, foreignId: { type: '03', country: 'FR' } });
+    expect(missingDni(saved)).toBe(true);
+    expect(draftOf(saved)).toMatchObject({ dni: '', idKind: '03', idCountry: 'FR' });
+    // Its kind and country are checked all the same.
+    expect(draftErrors({ ...noNumber, idCountry: '' }).dni).toBe('Elige el país que lo expidió');
+    expect(draftErrors({ ...valid, minor: true, tutorName: 'Luis', tutorIdKind: '04', tutorIdCountry: 'ES' }).tutorDni).toBe('De España, elige DNI o NIE, o pasaporte');
+  });
+
   it("takes a tutor's foreign document too", () => {
     const tutor = { ...valid, minor: true, tutorName: 'Luis', tutorDni: 'T22000129', tutorIdKind: '04' as const, tutorIdCountry: 'DE' };
     expect(draftErrors(tutor)).toEqual({});
