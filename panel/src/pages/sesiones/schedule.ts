@@ -29,6 +29,9 @@ export const addMonths = (month: Month, n: number): Month => {
   return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`;
 };
 
+/** The years a year picker offers: this one and every year `dates` (days or months) fall in, newest first. */
+export const yearsOf = (dates: string[], today: IsoDate): string[] => [...new Set([today.slice(0, 4), ...dates.map((d) => d.slice(0, 4))])].sort().reverse();
+
 /** Sesiones' month for every month at once, under Sin cobrar: where Hoy's "cobros pendientes" opens. */
 export const EVERY_MONTH = 'todos';
 

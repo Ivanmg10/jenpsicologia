@@ -12,10 +12,10 @@ import { actions, useData } from '../../store';
 import { Button, Chip } from '../../ui';
 import { invoiceMonths, monthName, monthTitle, pendingInvoiceCount, quarterOf } from '../facturas/billing';
 import { CobrarButton } from '../facturas/Cobrar';
-import { usePaymentMethods } from '../sesiones/parts';
-import { countText } from '../sesiones/schedule';
+import { usePaymentMethods, useYear, YearPicker } from '../sesiones/parts';
+import { countText, yearsOf } from '../sesiones/schedule';
 import { useDownload } from '../facturas/useDownload';
-import { axisTicks } from './chart';
+import { axisTicks, yearSeries } from './chart';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 const card = 'rounded-card border border-line bg-surface shadow-card';
@@ -27,18 +27,12 @@ export function Ingresos() {
   const discreet = useData((d) => d.ui.discreet);
   const today = todayIso();
   const month = today.slice(0, 7);
-  const year = Number(today.slice(0, 4));
+  // Every year with sessions or invoices, and this one.
+  const years = useMemo(() => yearsOf([...sessions.map((s) => s.date), ...invoices.map((i) => i.date)], today), [sessions, invoices, today]);
+  const [year, setYear] = useYear(years);
 
   const totals = useMemo(() => monthTotals(sessions, month), [sessions, month]);
-  const series = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i) => {
-        const m = `${year}-${String(i + 1).padStart(2, '0')}`;
-        const t = monthTotals(sessions, m);
-        return { month: m, paid: t.paid.cents, expected: t.expected.cents };
-      }),
-    [sessions, year],
-  );
+  const series = useMemo(() => yearSeries(sessions, year), [sessions, year]);
 
   return (
     <>
@@ -52,7 +46,9 @@ export function Ingresos() {
         <ByMethod paid={totals.paid} />
         <section aria-labelledby="anio-h" className={`${card} flex min-w-0 flex-[999_1_520px] flex-col gap-4 px-6 py-5`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-            <h2 id="anio-h" className="font-serif text-[22px] font-medium">{year}</h2>
+            <h2 id="anio-h">
+              <YearPicker years={years} value={year} onChange={setYear} />
+            </h2>
             <span className="flex items-center gap-4 text-[13px] text-ink-2">
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="size-3 rounded-[3px] bg-accent-ink" />
