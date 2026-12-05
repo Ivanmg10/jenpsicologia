@@ -24,7 +24,7 @@ describe('Ajustes > VeriFactu', () => {
   it('asks for the producer and says in the declaración what is missing, never a placeholder', () => {
     const html = render();
     for (const id of ['productor-nombre', 'productor-nif', 'productor-direccion', 'productor-lugar', 'productor-fecha']) expect(html).toContain(`id="${id}"`);
-    expect(declaration(html)).toContain('Para firmarla falta el nombre o la razón social, el NIF, la dirección, el lugar de firma, la fecha de firma del productor.');
+    expect(declaration(html)).toContain('Para firmarla faltan el nombre, el NIF, la dirección, el lugar de firma y la fecha de firma del productor.');
     expect(declaration(html)).not.toMatch(/\[[A-ZÁÉÍÓÚ/ ]+\]/);
   });
 

@@ -10,7 +10,7 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { actions, useData } from '../../store';
 import { Button, Chip } from '../../ui';
-import { invoiceMonths, monthName, monthTitle, pendingInvoiceCount, quarterOf } from '../facturas/billing';
+import { invoiceMonths, monthName, monthTitle, numberRanges, pendingInvoiceCount, quarterOf } from '../facturas/billing';
 import { CobrarButton } from '../facturas/Cobrar';
 import { usePaymentMethods, useYear, YearPicker } from '../sesiones/parts';
 import { countText, yearsOf } from '../sesiones/schedule';
@@ -277,7 +277,7 @@ function QuarterBlock({ month, sessions, invoices }: { month: Month; sessions: S
               <span className="flex flex-col leading-snug">
                 <span className="font-semibold">{monthTitle(m)}</span>
                 {list.length > 0 && (
-                  <span className="text-[13px] text-ink-2">{list.length > 1 ? `${list[0].number} a ${list.at(-1)?.number}` : list[0].number}</span>
+                  <span className="text-[13px] text-ink-2">{numberRanges(list)}</span>
                 )}
                 {list.length === 0 && state && state.pending.length > 0 && (
                   <span className="text-[13px] text-ink-2">

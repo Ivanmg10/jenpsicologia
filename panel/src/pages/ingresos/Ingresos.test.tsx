@@ -4,6 +4,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { Session } from '../../domain/types';
 import { samplePatients, sampleSettings } from '../../sample';
 import type { AppData } from '../../store';
+import { invoiceOf, sampleInvoices } from '../../documents/fixtures';
+import { buildRectification } from '../../domain/rectify';
 import { yearSeries } from './chart';
 
 // Ingresos on 29 November 2026 with sessions back to 2024. Invented patients only.
@@ -39,5 +41,18 @@ describe('Ingresos, year picker', () => {
     const march = yearSeries(sessions, '2025').find((m) => m.month === '2025-03');
     expect(march).toEqual({ month: '2025-03', paid: 6000, expected: 12_000 });
     expect(yearSeries(sessions, '2025').map((m) => m.month)).toEqual(Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`));
+  });
+
+  it("lists each series' numbers apart in the quarter for the accountant, never one range across them", () => {
+    const last = sampleInvoices.at(-1)!;
+    const settings = { ...sampleSettings, numbering: { ...sampleSettings.numbering, last: { year: last.year, sequence: last.sequence } } };
+    const lucia = invoiceOf('lucia');
+    const r = buildRectification(lucia, { billTo: { ...lucia.billTo, name: 'Lucía F. Ortega' }, lines: lucia.lines, retentionPercent: 0 }, 'data', sampleInvoices, settings, '2026-11-30');
+    (data as { invoices: unknown[] }).invoices = [...sampleInvoices, r];
+    const html = render('/ingresos');
+    (data as { invoices: unknown[] }).invoices = [];
+    const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(plain).toContain(`${sampleInvoices[0].number} a ${last.number} · ${r.number}`);
+    expect(plain).not.toContain(`${sampleInvoices[0].number} a ${r.number}`);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { submitterFor, testSubmitter } from './envio';
 import type { VerifactuProducer } from '../types';
-import { DECLARACION_TITULO, declaracionResponsable, producerGaps, SISTEMA, sistemaInformatico } from './sistema';
+import { DECLARACION_TITULO, declaracionResponsable, faltanText, producerGaps, SISTEMA, sistemaInformatico } from './sistema';
 import type { RegistroAnulacion } from './types';
 
 // An invented producer: a made-up company NIF with a valid check digit.
@@ -55,11 +55,13 @@ describe('declaracionResponsable', () => {
     expect(values.get('i')).toBe('Falta el NIF (Ajustes, VeriFactu)');
     expect(values.get('j')).toBe('Falta la dirección (Ajustes, VeriFactu)');
     expect(values.get('l')).toBe('Faltan la fecha y el lugar de firma (Ajustes, VeriFactu)');
-    expect(empty.faltan).toEqual(['el nombre o la razón social', 'el NIF', 'la dirección', 'el lugar de firma', 'la fecha de firma']);
+    expect(empty.faltan).toEqual(['el nombre', 'el NIF', 'la dirección', 'el lugar de firma', 'la fecha de firma']);
     // A NIF with a wrong check character is shown as typed and flagged.
     const wrong = declaracionResponsable({ ...producer, taxId: 'B12345675' });
     expect(new Map(wrong.apartados.map(([d, v]) => [d.slice(0, 1), v])).get('i')).toBe('B12345675 (NIF no válido)');
     expect(producerGaps({ ...producer, taxId: 'B12345675' })).toEqual(['un NIF válido']);
+    expect(faltanText(['el NIF'])).toBe('falta el NIF');
+    expect(faltanText(['el nombre', 'el NIF', 'la dirección'])).toBe('faltan el nombre, el NIF y la dirección');
   });
 });
 
