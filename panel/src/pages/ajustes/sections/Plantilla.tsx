@@ -4,12 +4,13 @@ import { builtinLogos } from '../../../documents/assets';
 import { prepareLogo } from '../../../documents/logo';
 import { drawFirstPage, latestOnly, previewInvoice, previewPdf } from '../../../documents/preview';
 import { paymentMethodsOf } from '../../../domain/labels';
-import { herNotes, logosInUse, presetNames, reportConcept, templatePresets, withPreset } from '../../../domain/template';
+import { herNotes, presetNames, reportConcept, templatePresets, withPreset } from '../../../domain/template';
 import type { InvoiceTemplate, TemplateFonts, TemplatePreset } from '../../../domain/types';
 import { useData } from '../../../store';
 import { Button, Field, Segmented, Switch } from '../../../ui';
 import { sameValue } from '../fields';
 import { Group, SaveBar, SectionCard, TextAreaField, useSettingsForm, Warn } from '../form';
+import { templateToSave } from '../prepare';
 
 // Ajustes > Plantilla de factura: her design (Su diseño) or a preset, every part of it editable, with the real PDF's
 // first page beside the fields. Saved designs apply to invoices issued from then on; issued ones keep theirs.
@@ -34,8 +35,8 @@ const shown: { key: keyof InvoiceTemplate['show']; label: string }[] = [
 ];
 
 export function Plantilla() {
-  const f = useSettingsForm('plantilla', ['template', 'logos', 'legalText']);
   const invoices = useData((d) => d.invoices);
+  const f = useSettingsForm('plantilla', ['template', 'logos', 'legalText'], templateToSave(invoices));
   const template = f.value.template ?? templatePresets['su-diseno'];
   const logos = f.value.logos ?? {};
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -57,17 +58,6 @@ export function Plantilla() {
     } catch (error) {
       setLogoError(error instanceof Error ? error.message : 'No se pudo leer la imagen');
     }
-  }
-
-  function save() {
-    const clean: InvoiceTemplate = {
-      ...template,
-      concepts: { online: template.concepts.online.trim(), inPerson: template.concepts.inPerson.trim(), report: report.trim() },
-      headerLines: template.headerLines.map((l) => l.trim()).filter(Boolean),
-    };
-    // Only logos still in use stay: hers now, and every issued invoice's, which must keep printing as issued.
-    const keep = logosInUse(clean, invoices);
-    f.save({ template: clean, logos: Object.fromEntries(Object.entries(logos).filter(([key]) => keep.has(key))) });
   }
 
   const logoSrc = template.logo ? (builtinLogos[template.logo] ?? logos[template.logo]) : null;
@@ -209,7 +199,7 @@ export function Plantilla() {
         </div>
       </div>
 
-      <SaveBar dirty={f.dirty} blocked={missingConcept} onSave={save} />
+      <SaveBar dirty={f.dirty} blocked={missingConcept} onSave={() => f.save()} />
     </SectionCard>
   );
 }

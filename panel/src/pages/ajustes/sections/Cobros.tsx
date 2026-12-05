@@ -6,10 +6,11 @@ import { Icon } from '../../../Icon';
 import { useData } from '../../../store';
 import { Button } from '../../../ui';
 import { Group, SaveBar, SectionCard, useSettingsForm, Warn } from '../form';
+import { choicesToSave } from '../prepare';
 
 /** Ajustes > Cobros y origen: her payment methods and booking origins, which every screen and invoice reads. */
 export function Cobros() {
-  const f = useSettingsForm('cobros', ['paymentMethods', 'origins']);
+  const f = useSettingsForm('cobros', ['paymentMethods', 'origins'], choicesToSave);
   const sessions = useData((d) => d.sessions);
   const patients = useData((d) => d.patients);
   const methods = paymentMethodsOf(f.value);
