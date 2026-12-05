@@ -13,6 +13,7 @@ import { useData } from '../../store';
 import { Button, Chip, LinkButton } from '../../ui';
 import { clinicPending, invoiceMonths, monthName, monthTitle, numberRanges, oldestPendingMonth, prepareClose, quarterOf, type ClinicDue, type MonthState, type Practice } from './billing';
 import { kindCounts } from '../sesiones/schedule';
+import { documentName } from '../pacientes/patients';
 import { InvoiceTable } from './InvoiceTable';
 import { useDownload } from './useDownload';
 
@@ -182,7 +183,9 @@ function PendingBanner({ month, practice }: { month: Month; practice: Practice }
   const today = madridDate(new Date());
   const close = useMemo(() => prepareClose(practice, month, null, today), [practice, month, today]);
   const drafts = close.patients.status === 'ready' ? close.patients.invoices : close.patients.drafts;
-  const missing = close.blocking.filter((p) => p.kind === 'missingTaxId').length;
+  // Whose document is missing: the clinic's NIF is asked for in the close itself.
+  const without = practice.patients.filter((p) => close.blocking.some((b) => b.kind === 'missingTaxId' && b.patientId === p.id));
+  const missing = without.length;
   const total = drafts.reduce((sum, d) => sum + d.totalCents, 0);
   // Until the month can close (its last day, or earlier once all its sessions have happened), the day it can.
   const title =
@@ -191,7 +194,7 @@ function PendingBanner({ month, practice }: { month: Month; practice: Practice }
       : `${plural(drafts.length, 'factura', 'facturas')} por emitir`;
   // The numbers they would take, also while the month has days to go.
   const numbered = close.patients.status === 'ready' ? close.patients.invoices : [];
-  const detail = numbered.length ? numberRanges(numbered) : missing ? (missing === 1 ? 'Falta 1 DNI' : `Faltan ${missing} DNI`) : null;
+  const detail = numbered.length ? numberRanges(numbered) : missing ? (missing === 1 ? `Falta 1 ${documentName(without)}` : `Faltan ${missing} ${documentName(without, true)}`) : null;
   return (
     <section aria-labelledby="pend-h" className="flex flex-col gap-3.5 rounded-card border border-line bg-surface px-6 py-5.5 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-4">

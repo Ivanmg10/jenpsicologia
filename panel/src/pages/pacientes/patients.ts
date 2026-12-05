@@ -16,6 +16,9 @@ export const isArchived = (p: Patient): boolean => p.archived === true;
 /** The DNI an invoice needs is missing: the tutor's for a minor, the patient's otherwise. */
 export const missingDni = (p: Patient): boolean => (p.tutor ? !p.tutor.dni : !p.dni);
 
+/** What their document is called: "DNI" while each of these is to show a DNI or NIE, "documento(s)" once one has another. */
+export const documentName = (list: Patient[], many = false): string => (list.every((p) => !(p.tutor ?? p).foreignId) ? 'DNI' : many ? 'documentos' : 'documento');
+
 export const nextPatientNumber = (patients: Patient[]): number => Math.max(0, ...patients.map((p) => p.number)) + 1;
 
 /** Name, phone or DNI contains the query, ignoring accents, case and spaces in numbers. */

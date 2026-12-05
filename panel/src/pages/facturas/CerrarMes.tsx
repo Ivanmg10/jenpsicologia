@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { downloadInvoicePdf, downloadInvoicesZip, monthZipName } from '../../documents';
 import { amountDue, unitCents } from '../../domain/clinic';
-import { idProblem, idText, normalizeId } from '../../domain/idDocument';
+import { countries, foreignIdTypes, idProblem, idText, normalizeId } from '../../domain/idDocument';
 import { numberHead } from '../../domain/numbering';
 import { correctionOf } from '../../domain/rectify';
 import { lastDayOfMonth } from '../../domain/invoices';
@@ -21,6 +21,7 @@ import { CobrarButton } from './Cobrar';
 import { InvoiceActions } from './InvoiceActions';
 import { useDownload } from './useDownload';
 import { useChangeSession } from '../sesiones/SessionEditor';
+import { documentName, type IdKind } from '../pacientes/patients';
 
 type Step = 1 | 2 | 3;
 /** The clinic's invoice in this close: issued with it, left for later (until the 15th), or none this month. */
@@ -133,7 +134,9 @@ function CloseMonth({ month }: { month: Month }) {
 
   const drafts = close.patients.status === 'ready' ? close.patients.invoices : close.patients.drafts;
   const toIssue = close.invoices ?? [];
-  const missingDni = rows.filter((r) => r.missingTaxId).length;
+  const withoutDocument = rows.filter((r) => r.missingTaxId).map((r) => r.patient);
+  const missingDni = withoutDocument.length;
+  const missingText = missingDni === 1 ? `Falta 1 ${documentName(withoutDocument)}` : `Faltan ${missingDni} ${documentName(withoutDocument, true)}`;
   const missingAddress = rows.filter((r) => r.missingAddress).length;
   const unpaid = rows.reduce((n, r) => n + r.unpaid.length, 0);
   const nifMissing = !settings.fiscal.taxId.trim();
@@ -150,7 +153,7 @@ function CloseMonth({ month }: { month: Month }) {
     : addressMissing
       ? 'Falta tu dirección'
       : missingDni
-        ? missingDni === 1 ? 'Falta 1 DNI' : `Faltan ${missingDni} DNI`
+        ? missingText
         : missingAddress
           ? missingAddress === 1 ? 'Falta 1 dirección' : `Faltan ${missingAddress} direcciones`
           : clinicBadQuantity
@@ -211,7 +214,7 @@ function CloseMonth({ month }: { month: Month }) {
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {missingDni > 0 && <Chip tone="miss">{missingDni === 1 ? 'Falta 1 DNI' : `Faltan ${missingDni} DNI`}</Chip>}
+              {missingDni > 0 && <Chip tone="miss">{missingText}</Chip>}
               {missingAddress > 0 && <Chip tone="miss">{missingAddress === 1 ? 'Falta 1 dirección' : `Faltan ${missingAddress} direcciones`}</Chip>}
               {unpaid > 0 && <Chip tone="warn">{unpaid} sin cobrar</Chip>}
               {!missingDni && !missingAddress && !unpaid && !nifMissing && !addressMissing && !clinicBadQuantity && !clinicEmpty && !clinicNoPrice && !clinicNoName && !clinicNoTaxId && !clinicNoAddress && !unknown.length && !close.numberingError && (
@@ -430,7 +433,7 @@ function ReviewLine({ row, name, month }: { row: ReviewRow; name: (n: string) =>
         {row.missingAddress && <AddressFix patient={patient} />}
         {row.invalidTaxId && (
           <>
-            <Chip tone="warn">Revisa el DNI</Chip>
+            <Chip tone="warn">Revisa el {documentName([patient])}</Chip>
             <Link to={`/pacientes/${patient.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold">
               Editar
             </Link>
@@ -545,22 +548,28 @@ function ReportAdd({ patient, month, name }: { patient: Patient; month: Month; n
   );
 }
 
-/** The missing document of the person billed, typed in place: a DNI or NIE, or the kind of document their file names. */
+/** The missing document of the person billed, typed in place: a DNI or NIE, or another document with its country. */
 function DniFix({ patient }: { patient: Patient }) {
   const toast = useToast();
+  const payer = patient.tutor ?? patient;
   const [value, setValue] = useState('');
-  const { foreignId } = patient.tutor ?? patient;
+  const [kind, setKind] = useState<IdKind>(payer.foreignId?.type ?? 'dni');
+  const [country, setCountry] = useState(payer.foreignId?.country ?? '');
+  const foreignId = kind === 'dni' ? undefined : { type: kind, country };
   const dni = normalizeId(value, foreignId);
   const problem = idProblem(dni, foreignId);
   const valid = problem === null;
   // A DNI or NIE is judged once it has its nine characters; another document as soon as it is typed.
   const wrong = (foreignId ? dni.length > 0 : dni.length >= 9) && !valid;
   const id = `dni-${patient.id}`;
+  const whose = patient.tutor ? ' del tutor' : '';
   const save = () => {
     if (!valid) return;
-    actions.savePatient(patient.tutor ? { ...patient, tutor: { ...patient.tutor, dni } } : { ...patient, dni });
+    const filled = { dni, foreignId };
+    actions.savePatient(patient.tutor ? { ...patient, tutor: { ...patient.tutor, ...filled } } : { ...patient, ...filled });
     toast(foreignId ? 'Documento guardado' : 'DNI guardado', () => actions.savePatient(patient));
   };
+  const select = `min-h-11 rounded-control border border-field bg-surface px-2 text-sm text-ink`;
   return (
     <form
       onSubmit={(e) => {
@@ -570,8 +579,26 @@ function DniFix({ patient }: { patient: Patient }) {
       className="flex flex-wrap items-center justify-end gap-2"
     >
       <label htmlFor={id} className="text-[13px] font-semibold text-miss-fg">
-        {foreignId ? (patient.tutor ? 'Falta el documento del tutor' : 'Falta el documento') : patient.tutor ? 'Falta DNI del tutor' : 'Falta DNI'}
+        {foreignId ? `Falta el documento${whose}` : `Falta DNI${whose}`}
       </label>
+      <select aria-label={`Documento${whose}`} value={kind} onChange={(e) => setKind(e.target.value as IdKind)} className={select}>
+        <option value="dni">DNI o NIE</option>
+        {foreignIdTypes.map((t) => (
+          <option key={t.type} value={t.type}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+      {foreignId && (
+        <select aria-label="País que lo expide" value={country} onChange={(e) => setCountry(e.target.value)} className={`${select} max-w-44`}>
+          <option value="">Elige el país</option>
+          {countries.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      )}
       <input
         id={id}
         value={value}
