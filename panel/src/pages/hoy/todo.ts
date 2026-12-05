@@ -14,8 +14,8 @@ export interface Todo {
   missingDni: Patient[];
   /** Days already past whose session nobody marked Hecha or No acude; `month` is the latest with one. */
   unmarked: { count: number; month: Month | null };
-  /** Held and not paid, any month; `month` is the latest month with one, to open Sesiones on. */
-  unpaid: { count: number; cents: number; month: Month | null };
+  /** Held and not paid, any month: Sesiones lists them all under Sin cobrar (EVERY_MONTH). */
+  unpaid: { count: number; cents: number };
   /** Last month, while it has sessions to invoice and no invoice yet. */
   closeMonth: Month | null;
   /** This month on its last day, the day its invoices go out (RD 1619/2012 art. 13.2), while it has none yet. */
@@ -59,7 +59,7 @@ export function todo(
   return {
     missingDni: patients.filter((p) => isCurrent(p) && missingDni(p)),
     unmarked: { count: unmarked.length, month: latest(unmarked) },
-    unpaid: { count: unpaid.length, cents: unpaid.reduce((t, s) => t + s.priceCents, 0), month: latest(unpaid) },
+    unpaid: { count: unpaid.length, cents: unpaid.reduce((t, s) => t + s.priceCents, 0) },
     closeMonth: due(lastMonth) ? lastMonth : null,
     closeToday: today === lastDayOfMonth(thisMonth) && due(thisMonth) ? thisMonth : null,
     clinic: clinicPending(settings, invoices, today),

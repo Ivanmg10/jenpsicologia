@@ -5,13 +5,13 @@ import { CalendarEntry, EventActions, eventWhen, useEventTitle } from '../../con
 import { inboxItems, type InboxItem } from '../../connectors/inbox';
 import { isReport } from '../../domain/sessions';
 import type { IsoDate, Month, Session } from '../../domain/types';
-import { dayShort, euros, monthLong, todayIso } from '../../format';
+import { dateShort, dayShort, euros, monthLong, todayIso } from '../../format';
 import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { useData } from '../../store';
 import { Chip, useToast } from '../../ui';
 import { blockTone, Choices, KindChip, nameOf, OriginChip, Sheet, SheetHeader, StateChip, TimeText, useNow, usePatientMap, usePaymentMethods } from './parts';
-import { addDays, addMonths, byDateTime, clashes, countText, dropTime, FIRST_YEAR, gridTimes, isOpen, isShownDay, isShownMonth, kindCounts, LAST_YEAR, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
+import { addDays, addMonths, byDateTime, clashes, countText, dropTime, EVERY_MONTH, FIRST_YEAR, gridTimes, isOpen, isShownDay, isShownMonth, kindCounts, LAST_YEAR, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
 import { SessionEditor, useChangeSession } from './SessionEditor';
 
 type View = 'tabla' | 'semana';
@@ -55,6 +55,8 @@ export function Sesiones() {
   const asked = params.get('mes');
   const month: Month = isShownMonth(asked) ? asked : today.slice(0, 7);
   const filter = (['sincobrar', 'noacude'].includes(params.get('filtro') ?? '') ? params.get('filtro') : 'todas') as Filter;
+  // Sin cobrar also lists every month at once, as Hoy counts its cobros pendientes.
+  const everyMonth = asked === EVERY_MONTH && filter === 'sincobrar';
   const week = params.get('semana');
   const monday = mondayOf(isShownDay(week) ? week : today);
   const day = params.get('dia');
@@ -87,7 +89,7 @@ export function Sesiones() {
         }
       />
       {view === 'tabla' ? (
-        <MonthView month={month} filter={filter} today={today} onMonth={(mes) => set({ mes })} onFilter={(filtro) => set({ filtro })} onOpen={setEditing} />
+        <MonthView month={month} everyMonth={everyMonth} filter={filter} today={today} onMonth={(mes) => set({ mes })} onFilter={(filtro) => set({ filtro })} onOpen={setEditing} />
       ) : (
         <WeekView monday={monday} today={today} day={isShownDay(day) ? day : null} onWeek={(semana) => set({ semana, dia: semana })} onDate={(dia) => set({ semana: mondayOf(dia), dia })} onDay={(dia) => set({ dia })} onOpen={setEditing} />
       )}
@@ -138,7 +140,8 @@ function Stepper({ label, prev, next, children }: { label: [string, string]; pre
   );
 }
 
-function MonthView({ month, filter, today, onMonth, onFilter, onOpen }: { month: Month; filter: Filter; today: IsoDate; onMonth: (m: Month) => void; onFilter: (f: Filter) => void; onOpen: (id: string) => void }) {
+/** A month's sessions, or with `everyMonth` those of every month (under Sin cobrar), each then dated in full. */
+function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen }: { month: Month; everyMonth: boolean; filter: Filter; today: IsoDate; onMonth: (m: Month) => void; onFilter: (f: Filter) => void; onOpen: (id: string) => void }) {
   const sessions = useData((d) => d.sessions);
   const discreet = useData((d) => d.ui.discreet);
   const methods = usePaymentMethods();
@@ -146,7 +149,8 @@ function MonthView({ month, filter, today, onMonth, onFilter, onOpen }: { month:
   const [showEarlier, setShowEarlier] = useState(false);
   const { entries: ofCalendar, calendar } = useCalendarEntries(monthRange(month));
 
-  const ofMonth = useMemo(() => sessions.filter((s) => s.date.startsWith(month)).sort(byDateTime), [sessions, month]);
+  const ofMonth = useMemo(() => (everyMonth ? [...sessions] : sessions.filter((s) => s.date.startsWith(month))).sort(byDateTime), [sessions, month, everyMonth]);
+  const dayText = everyMonth ? dateShort : dayShort;
   const listed = ofMonth.filter((s) => passes(filter, s));
   // Her calendar's events show with every session, not under a filter of sessions.
   const entries = filter === 'todas' ? ofCalendar : [];
@@ -166,7 +170,7 @@ function MonthView({ month, filter, today, onMonth, onFilter, onOpen }: { month:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Stepper label={['Mes anterior', 'Mes siguiente']} prev={() => onMonth(addMonths(month, -1))} next={() => onMonth(addMonths(month, 1))}>
-            <h2 className="min-w-44 text-center font-serif text-[22px] font-medium">{capital(monthLong(month))}</h2>
+            <h2 className="min-w-44 text-center font-serif text-[22px] font-medium">{everyMonth ? 'Todos los meses' : capital(monthLong(month))}</h2>
           </Stepper>
           <span className="flex items-center gap-1">
             <button type="button" onClick={() => onMonth(today.slice(0, 7))} className={todayButton}>
@@ -175,16 +179,23 @@ function MonthView({ month, filter, today, onMonth, onFilter, onOpen }: { month:
             <JumpTo kind="month" value={month} onJump={onMonth} />
           </span>
         </div>
-        <Choices
-          label="Filtro"
-          value={filter}
-          onChange={onFilter}
-          options={[
-            { value: 'todas', label: 'Todas' },
-            { value: 'sincobrar', label: `Sin cobrar · ${count('sincobrar')}` },
-            { value: 'noacude', label: `No acude · ${count('noacude')}` },
-          ]}
-        />
+        <span className="flex flex-wrap items-center gap-2">
+          <Choices
+            label="Filtro"
+            value={filter}
+            onChange={onFilter}
+            options={[
+              { value: 'todas', label: 'Todas' },
+              { value: 'sincobrar', label: `Sin cobrar · ${count('sincobrar')}` },
+              { value: 'noacude', label: `No acude · ${count('noacude')}` },
+            ]}
+          />
+          {filter === 'sincobrar' && !everyMonth && (
+            <button type="button" onClick={() => onMonth(EVERY_MONTH)} className={todayButton}>
+              Todos los meses
+            </button>
+          )}
+        </span>
       </div>
 
       <section aria-label="Sesiones del mes" className="hidden overflow-hidden rounded-card border border-line bg-surface shadow-card sm:block">
@@ -214,7 +225,7 @@ function MonthView({ month, filter, today, onMonth, onFilter, onOpen }: { month:
                 const state = sessionState(s);
                 return (
                   <tr key={s.id} onClick={() => onOpen(s.id)} className="cursor-pointer border-b border-line-soft hover:bg-surface-2">
-                    <td className="py-2.5 pr-3 pl-6 whitespace-nowrap">{dayShort(s.date)}</td>
+                    <td className="py-2.5 pr-3 pl-6 whitespace-nowrap">{dayText(s.date)}</td>
                     <td className="px-3 text-ink-2 tabular-nums"><TimeText session={s} /></td>
                     <td className="px-3">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -289,7 +300,7 @@ function MonthView({ month, filter, today, onMonth, onFilter, onOpen }: { month:
         {days.map((day, i) => {
           const ofDay = listed.filter((s) => s.date === day);
           const entriesOfDay = entries.filter((i) => i.event.date === day);
-          const title = day === today ? `Hoy · ${dayShort(day)}` : day === addDays(today, 1) ? `Mañana · ${dayShort(day)}` : dayShort(day);
+          const title = day === today ? `Hoy · ${dayText(day)}` : day === addDays(today, 1) ? `Mañana · ${dayText(day)}` : dayText(day);
           return (
             <section key={day} aria-label={title} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">

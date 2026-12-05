@@ -8,7 +8,7 @@ describe('Por hacer', () => {
   it('lists the sample practice\'s to-dos on 23 November', () => {
     const t = todo(samplePatients, sampleSessions, [], '2026-11-23');
     expect(t.missingDni.map((p) => p.id).sort()).toEqual(['clara', 'raul']);
-    expect(t.unpaid).toEqual({ count: 5, cents: 23_500, month: '2026-11' });
+    expect(t.unpaid).toEqual({ count: 5, cents: 23_500 });
     expect(t.closeMonth).toBe('2026-10');
     expect(todoCount(t)).toBe(3);
   });
@@ -86,13 +86,13 @@ describe('Por hacer', () => {
     const withDni = samplePatients.map((p) => ({ ...p, dni: p.dni ?? '12345678Z' }));
     const t = todo(withDni, paid, [], '2027-03-01');
     expect(todoCount(t)).toBe(0);
-    expect(t.unpaid.month).toBeNull();
+    expect(t.unpaid.count).toBe(0);
   });
 
   it('counts an unpaid informe as a cobro pendiente, and asks to invoice a month that has only an informe', () => {
     const informe: Session = { id: 'inf', patientId: 'lucia', kind: 'report', date: '2027-01-12', time: '', modality: 'online', priceCents: 15_000, status: 'done', payment: null, source: 'panel' };
     const t = todo(samplePatients, [...sampleSessions, informe], [], '2027-02-03');
-    expect(t.unpaid).toMatchObject({ count: 6, cents: 23_500 + 15_000, month: '2027-01' });
+    expect(t.unpaid).toEqual({ count: 6, cents: 23_500 + 15_000 });
     expect(t.closeMonth).toBe('2027-01');
   });
 });

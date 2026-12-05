@@ -79,6 +79,11 @@ describe('Hoy', () => {
     expect(reminders.match(/wa\.me/g)).toHaveLength(1);
   });
 
+  it('opens every month\'s unpaid sessions from "cobros pendientes", the ones it counts', () => {
+    const link = /<a class="[^"]*" href="([^"]+)"[^>]*>(?:(?!<\/a>).)*2 cobros pendientes/.exec(html);
+    expect(link?.[1].replace(/&amp;/g, '&')).toBe('/sesiones?mes=todos&filtro=sincobrar');
+  });
+
   it('charges a no-show in one tap, and offers the payment of one she charges', () => {
     const marta = html.slice(html.indexOf(named('marta')), html.indexOf(named('andres')));
     expect(marta).toContain('Cobrar igualmente');

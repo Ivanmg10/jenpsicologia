@@ -29,6 +29,9 @@ export const addMonths = (month: Month, n: number): Month => {
   return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`;
 };
 
+/** Sesiones' month for every month at once, under Sin cobrar: where Hoy's "cobros pendientes" opens. */
+export const EVERY_MONTH = 'todos';
+
 /** The years the calendar opens: a link or a jump outside them (a typo, 9999-12 then "next") falls back to today. */
 export const FIRST_YEAR = 1900;
 export const LAST_YEAR = 2999;
