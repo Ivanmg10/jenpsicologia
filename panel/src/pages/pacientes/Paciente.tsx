@@ -289,9 +289,14 @@ function YearSessions({ patient }: { patient: Patient }) {
           const list = ofYear.filter((s) => s.date.startsWith(m));
           const t = listTotals(list);
           return (
-            <div key={m} className="flex min-h-12 items-center gap-3 border-b border-line-soft px-3 last:border-b-0">
-              <span className="w-34 flex-none">{capital(monthLong(m).split(' ')[0])}</span>
-              <span className="flex-1 text-ink-2 tabular-nums">{countText(t)} · {euros(t.cents)}</span>
+            <div key={m} className="flex min-h-12 items-center gap-3 border-b border-line-soft px-3 py-1.5 last:border-b-0">
+              {/* On a phone the month sits over its sessions and total, so neither breaks across lines. */}
+              <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+                <span className="sm:w-34 sm:flex-none">{capital(monthLong(m).split(' ')[0])}</span>
+                <span className="text-ink-2 tabular-nums">
+                  <span className="whitespace-nowrap">{countText(t)}</span> · <span className="whitespace-nowrap">{euros(t.cents)}</span>
+                </span>
+              </span>
               {list.some(isUnpaid) ? <Chip tone="warn">Pendiente {euros(t.pendingCents)}</Chip> : <Chip tone="ok">Cobrada</Chip>}
             </div>
           );
