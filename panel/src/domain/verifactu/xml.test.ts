@@ -79,7 +79,7 @@ const run = buildMonthInvoices(patients, octoberSessions, '2026-10', settings, '
 if (run.status === 'blocked') throw new Error('October is ready in the design data');
 const now = new Date('2026-11-23T16:40:00Z');
 const registered = await registerInvoices(initialVerifactuState, run.invoices.slice(0, 2), settings, now);
-const annulled = await registerAnnulment(registered.state, run.invoices[0].number, now);
+const annulled = await registerAnnulment(registered.state, run.invoices[0].number, now, undefined);
 const corrected = run.invoices[1];
 const corrective = {
   ...corrected,

@@ -174,7 +174,7 @@ function CloseMonth({ month }: { month: Month }) {
                 ? 'Nada que facturar'
                 : null;
   // The same check issueInvoices makes, run first so Emitir says why it waits (a month whose last day is still ahead).
-  const emitReason = reason ?? emitBlock(verifactuProblems(toIssue, verifactuMode, new Date()));
+  const emitReason = reason ?? emitBlock(verifactuProblems(toIssue, verifactuMode, new Date(), settings.verifactuProducer));
 
   const emit = async () => {
     if (issuingOnce.current || emitReason) return;

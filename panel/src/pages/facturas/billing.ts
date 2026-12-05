@@ -228,6 +228,8 @@ export function emitBlock(problems: VerifactuProblem[]): string | null {
       return `El número ${first.number} lleva caracteres que Hacienda no admite`;
     case 'issuerNif':
       return 'Revisa tu NIF en Ajustes';
+    case 'producer':
+      return 'Faltan los datos del productor en Ajustes, VeriFactu';
   }
 }
 

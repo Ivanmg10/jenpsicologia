@@ -1,9 +1,9 @@
 import { lastDayOfMonth } from '../invoices';
-import type { Invoice, InvoiceVerifactu, Settings } from '../types';
+import type { Invoice, InvoiceVerifactu, Settings, VerifactuProducer } from '../types';
 import { fechaAeat, importe, madridDate, madridDateTime, normalNif } from './fields';
 import { chainAfter, huella } from './huella';
 import { verifactuQrUrl } from './qr';
-import { sistemaInformatico } from './sistema';
+import { producerGaps, sistemaInformatico } from './sistema';
 import type { Destinatario, IDFactura, ImporteRectificacion, RegistroAlta, RegistroAnulacion, Unhashed, VerifactuRecord, VerifactuState } from './types';
 
 // Builds and chains the registro de facturación of each issued invoice. Field rules: "Diseño de registros" v1.0
@@ -13,7 +13,8 @@ import type { Destinatario, IDFactura, ImporteRectificacion, RegistroAlta, Regis
 export type VerifactuProblem =
   | { kind: 'futureDate'; number: string; date: string }
   | { kind: 'numberCharacters'; number: string }
-  | { kind: 'issuerNif'; nif: string };
+  | { kind: 'issuerNif'; nif: string }
+  | { kind: 'producer'; gaps: string[] };
 
 export function problemText(problem: VerifactuProblem): string {
   switch (problem.kind) {
@@ -23,6 +24,8 @@ export function problemText(problem: VerifactuProblem): string {
       return `El número ${problem.number} lleva caracteres que Hacienda no admite (acentos, ñ, comillas, <, > o =).`;
     case 'issuerNif':
       return `Tu NIF «${problem.nif}» no es válido para Hacienda: revisa Ajustes, Facturación.`;
+    case 'producer':
+      return `Para enviar a Hacienda falta ${problem.gaps.join(', ')} del productor del sistema: complétalo en Ajustes, VeriFactu.`;
   }
 }
 
@@ -39,9 +42,10 @@ const validNumber = (value: string) => /^[ !#-&(-;?-~]{1,60}$/.test(value);
 /**
  * What would get these invoices' records rejected (Validaciones 3.1.3.1): a date after today, characters the number may
  * not carry, and, for records that are or will be sent, an issuer NIF that is not 9 characters (NIFType). Test mode
- * accepts the sample data's placeholder NIF.
+ * accepts the sample data's placeholder NIF. Sending (production) also needs the producer every record names
+ * (SistemaInformatico: its name and NIF, Validaciones 3.1.5) and its declaración responsable complete.
  */
-export function verifactuProblems(invoices: Invoice[], mode: VerifactuState['mode'], now: Date): VerifactuProblem[] {
+export function verifactuProblems(invoices: Invoice[], mode: VerifactuState['mode'], now: Date, producer: VerifactuProducer | undefined): VerifactuProblem[] {
   const today = madridDate(now);
   const problems: VerifactuProblem[] = [];
   for (const { number, date } of invoices) {
@@ -53,6 +57,8 @@ export function verifactuProblems(invoices: Invoice[], mode: VerifactuState['mod
       if (normalNif(nif).length !== 9) problems.push({ kind: 'issuerNif', nif });
     }
   }
+  const gaps = producerGaps(producer);
+  if (mode === 'production' && gaps.length) problems.push({ kind: 'producer', gaps });
   return problems;
 }
 
@@ -104,7 +110,7 @@ function rectificacion(invoice: Invoice, records: VerifactuRecord[], emisor: str
   return { TipoFactura: rectification.type, TipoRectificativa: 'S', FacturasRectificadas: [id], ImporteRectificacion: replaced };
 }
 
-function altaFor(invoice: Invoice, records: VerifactuRecord[], generatedAt: string): Unhashed<RegistroAlta> {
+function altaFor(invoice: Invoice, records: VerifactuRecord[], generatedAt: string, producer: VerifactuProducer | undefined): Unhashed<RegistroAlta> {
   const emisor = normalNif(invoice.issuer.taxId);
   const id: IDFactura = { IDEmisorFactura: emisor, NumSerieFactura: invoice.number, FechaExpedicionFactura: fechaAeat(invoice.date) };
   // The invoice's total before any IRPF retention: "la retención a cuenta del IRPF o IS que vaya en factura, no se incluirá
@@ -128,7 +134,7 @@ function altaFor(invoice: Invoice, records: VerifactuRecord[], generatedAt: stri
     CuotaTotal: importe(0),
     ImporteTotal: total,
     Encadenamiento: chainAfter(records.at(-1)),
-    SistemaInformatico: sistemaInformatico(records, emisor),
+    SistemaInformatico: sistemaInformatico(records, emisor, producer),
     FechaHoraHusoGenRegistro: generatedAt,
     TipoHuella: '01',
   };
@@ -137,22 +143,23 @@ function altaFor(invoice: Invoice, records: VerifactuRecord[], generatedAt: stri
 /**
  * Registers newly issued invoices in order: builds each one's registro de alta, chained to the record before it, and
  * returns the invoices with their fingerprint and QR URL plus the advanced chain. Deterministic for a given `now`.
- * Throws VerifactuError, registering nothing, when a record would be rejected. Settings are not read: each invoice
- * carries the issuer details it was issued with.
+ * Throws VerifactuError, registering nothing, when a record would be rejected. Of the settings only the system's
+ * producer is read: each invoice carries the issuer details it was issued with.
  */
 export async function registerInvoices(
   state: VerifactuState,
   invoices: Invoice[],
-  _settings: Settings,
+  settings: Pick<Settings, 'verifactuProducer'>,
   now: Date,
 ): Promise<{ invoices: Invoice[]; state: VerifactuState }> {
-  const problems = verifactuProblems(invoices, state.mode, now);
+  const producer = settings.verifactuProducer;
+  const problems = verifactuProblems(invoices, state.mode, now, producer);
   if (problems.length) throw new VerifactuError(problems);
   const generatedAt = madridDateTime(now);
   const records = [...state.records];
   const registered: Invoice[] = [];
   for (const invoice of invoices) {
-    const draft = altaFor(invoice, records, generatedAt);
+    const draft = altaFor(invoice, records, generatedAt, producer);
     const record: RegistroAlta = { ...draft, Huella: await huella(draft) };
     records.push(record);
     registered.push({ ...invoice, verifactu: stamp(record, state.mode, generatedAt) });
@@ -168,7 +175,7 @@ function stamp(record: RegistroAlta, mode: VerifactuState['mode'], generatedAt: 
 }
 
 /** Appends the registro de anulación of an invoice registered earlier, chained like any other record. */
-export async function registerAnnulment(state: VerifactuState, number: string, now: Date): Promise<VerifactuState> {
+export async function registerAnnulment(state: VerifactuState, number: string, now: Date, producer: VerifactuProducer | undefined): Promise<VerifactuState> {
   const alta = altaOf(state.records, number);
   if (!alta) throw new Error(`La factura ${number} no tiene registro que anular.`);
   const id = alta.IDFactura;
@@ -177,7 +184,7 @@ export async function registerAnnulment(state: VerifactuState, number: string, n
     IDVersion: '1.0',
     IDFactura: { IDEmisorFacturaAnulada: id.IDEmisorFactura, NumSerieFacturaAnulada: id.NumSerieFactura, FechaExpedicionFacturaAnulada: id.FechaExpedicionFactura },
     Encadenamiento: chainAfter(state.records.at(-1)),
-    SistemaInformatico: sistemaInformatico(state.records, id.IDEmisorFactura),
+    SistemaInformatico: sistemaInformatico(state.records, id.IDEmisorFactura, producer),
     FechaHoraHusoGenRegistro: madridDateTime(now),
     TipoHuella: '01',
   };

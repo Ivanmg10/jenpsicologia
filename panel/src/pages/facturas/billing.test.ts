@@ -244,8 +244,8 @@ describe('emitBlock', () => {
   it('waits for the last day of a month still running', () => {
     const november = prepareClose(base, '2026-11', null, '2026-11-30').invoices;
     if (!november) throw new Error('November should be ready');
-    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-23T10:00:00Z')))).toBe('Se puede emitir a partir del 30/11');
-    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-30T10:00:00Z')))).toBeNull();
+    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-23T10:00:00Z'), undefined))).toBe('Se puede emitir a partir del 30/11');
+    expect(emitBlock(verifactuProblems(november, 'test', new Date('2026-11-30T10:00:00Z'), undefined))).toBeNull();
   });
 
   it('names a number Hacienda would refuse and a wrong NIF', () => {

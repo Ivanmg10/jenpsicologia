@@ -314,6 +314,22 @@ export interface Settings {
   notion?: NotionSettings;
   /** Session reminders (Ajustes > Recordatorios); readSettings fills the defaults (domain/reminders.ts). */
   reminders?: ReminderSettings;
+  /** Who produced this billing system (Ajustes > VeriFactu): its declaración responsable and every record name them. */
+  verifactuProducer?: VerifactuProducer;
+}
+
+/** The producer of the billing system, as Orden HAC/1177/2024 art. 15.1 h) to j) and l) ask; empty until typed. */
+export interface VerifactuProducer {
+  /** Nombre y apellidos o razón social. */
+  name: string;
+  /** Its Spanish NIF (a person's or an entity's). */
+  taxId: string;
+  /** Dirección postal completa de contacto. */
+  address: string;
+  /** Where the declaración is signed (lugar de suscripción). */
+  place: string;
+  /** The day it is signed, 'YYYY-MM-DD', or '' until then. */
+  signedOn: IsoDate | '';
 }
 
 export interface ReminderSettings {

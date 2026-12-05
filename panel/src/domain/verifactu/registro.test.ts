@@ -19,6 +19,8 @@ const invoicesOf = (run: InvoiceRun): Invoice[] => {
 };
 const october = invoicesOf(buildMonthInvoices(patients, octoberSessions, '2026-10', settings, '2026-10-31'));
 const now = new Date('2026-11-23T16:40:00Z');
+// An invented producer of the system, with a made-up company NIF.
+const producer = { name: 'Programas Inventados S.L.', taxId: 'B12345674', address: 'Calle Falsa, 1, 30001 Murcia', place: 'Murcia', signedOn: '2026-12-05' };
 const altas = (records: unknown[]) => records as RegistroAlta[];
 const soma: Clinic = { enabled: true, name: 'Söma, Salud y Bienestar', taxId: 'B12345674', address: 'Avenida Inventada, 3, Murcia', lines: herClinicLines(), retentionPercent: 15, numbering: null };
 
@@ -176,31 +178,50 @@ describe('registerInvoices', () => {
   });
 });
 
+describe('the producer in the records', () => {
+  it('names the producer from Ajustes, VeriFactu in every record it generates', async () => {
+    const { state } = await registerInvoices(initialVerifactuState, october.slice(0, 1), { ...settings, verifactuProducer: producer }, now);
+    const annulled = await registerAnnulment(state, october[0].number, now, producer);
+    expect(annulled.records.map((r) => [r.SistemaInformatico.NombreRazon, r.SistemaInformatico.NIF])).toEqual([
+      ['Programas Inventados S.L.', 'B12345674'],
+      ['Programas Inventados S.L.', 'B12345674'],
+    ]);
+  });
+
+  it('refuses to send records without the producer complete, and keeps recording without it', async () => {
+    expect(verifactuProblems(october.slice(0, 1), 'production', now, undefined)).toEqual([
+      { kind: 'producer', gaps: ['el nombre o la razón social', 'el NIF', 'la dirección', 'el lugar de firma', 'la fecha de firma'] },
+    ]);
+    expect(verifactuProblems(october.slice(0, 1), 'production', now, producer)).toEqual([]);
+    expect(verifactuProblems(october.slice(0, 1), 'registro', now, undefined)).toEqual([]);
+  });
+});
+
 describe('verifactuProblems', () => {
   it('refuses an invoice dated after today on her calendar, registering nothing', async () => {
     const november = { ...october[0], date: '2026-11-30' };
-    expect(verifactuProblems([november], 'test', now)).toEqual([{ kind: 'futureDate', number: november.number, date: '2026-11-30' }]);
+    expect(verifactuProblems([november], 'test', now, undefined)).toEqual([{ kind: 'futureDate', number: november.number, date: '2026-11-30' }]);
     await expect(registerInvoices(initialVerifactuState, [october[1], november], settings, now)).rejects.toThrow(VerifactuError);
-    expect(verifactuProblems([november], 'test', new Date('2026-11-29T23:00:00Z'))).toEqual([]);
+    expect(verifactuProblems([november], 'test', new Date('2026-11-29T23:00:00Z'), undefined)).toEqual([]);
   });
 
   it('refuses number characters the AEAT does not accept', () => {
     const bad = ['Nº 2026-1', 'A"1', "A'1", 'A<1', 'A>1', 'A=1', '', 'x'.repeat(61)].map((number) => ({ ...october[0], number }));
-    expect(verifactuProblems(bad, 'test', now).map((p) => p.kind)).toEqual(bad.map(() => 'numberCharacters'));
-    expect(verifactuProblems([{ ...october[0], number: 'EP/2026-001 (A)' }], 'test', now)).toEqual([]);
+    expect(verifactuProblems(bad, 'test', now, undefined).map((p) => p.kind)).toEqual(bad.map(() => 'numberCharacters'));
+    expect(verifactuProblems([{ ...october[0], number: 'EP/2026-001 (A)' }], 'test', now, undefined)).toEqual([]);
   });
 
   it("accepts the sample's placeholder NIF in test mode only: registro records are sent later", () => {
     const placeholder = { ...october[0], issuer: { ...october[0].issuer, taxId: '[NIF]' } };
-    expect(verifactuProblems([placeholder, placeholder], 'test', now)).toEqual([]);
-    expect(verifactuProblems([placeholder, placeholder], 'registro', now)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
-    expect(verifactuProblems([placeholder, placeholder], 'production', now)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
+    expect(verifactuProblems([placeholder, placeholder], 'test', now, undefined)).toEqual([]);
+    expect(verifactuProblems([placeholder, placeholder], 'registro', now, undefined)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
+    expect(verifactuProblems([placeholder, placeholder], 'production', now, producer)).toEqual([{ kind: 'issuerNif', nif: '[NIF]' }]);
   });
 });
 
 describe('production mode', () => {
   it('marks records pending and points the QR at the production service', async () => {
-    const { invoices } = await registerInvoices({ ...initialVerifactuState, mode: 'production' }, october.slice(0, 1), settings, now);
+    const { invoices } = await registerInvoices({ ...initialVerifactuState, mode: 'production' }, october.slice(0, 1), { ...settings, verifactuProducer: producer }, now);
     expect(invoices[0].verifactu).toMatchObject({ status: 'pending' });
     expect(invoices[0].verifactu?.qrUrl).toMatch(/^https:\/\/www2\.agenciatributaria\.gob\.es\/wlpl\/TIKE-CONT\/ValidarQR\?nif=89890001K&/);
   });
@@ -209,7 +230,7 @@ describe('production mode', () => {
 describe('registerAnnulment', () => {
   it('chains a registro de anulación for an invoice already registered', async () => {
     const issued = await registerInvoices(initialVerifactuState, october.slice(0, 2), settings, now);
-    const state = await registerAnnulment(issued.state, october[0].number, now);
+    const state = await registerAnnulment(issued.state, october[0].number, now, undefined);
     const [first, second, annulment] = state.records;
     expect(annulment).toMatchObject({
       tipo: 'anulacion',
@@ -218,6 +239,6 @@ describe('registerAnnulment', () => {
     });
     expect(state.lastHash).toBe(annulment.Huella);
     expect(first.Huella).not.toBe(annulment.Huella);
-    await expect(registerAnnulment(state, '1999-001', now)).rejects.toThrow();
+    await expect(registerAnnulment(state, '1999-001', now, undefined)).rejects.toThrow();
   });
 });
