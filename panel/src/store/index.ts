@@ -122,13 +122,13 @@ let failures = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Starts sending the queue (or asks the running send to look again); resolves when that send ends. */
-function flush(): Promise<void> {
+function flush(probe = false): Promise<void> {
   if (flushing) {
     flushAgain = true;
     return flushing;
   }
   clearTimeout(retryTimer);
-  flushing = send().finally(() => {
+  flushing = send(probe).finally(() => {
     flushing = null;
     if (flushAgain) {
       flushAgain = false;
@@ -141,10 +141,16 @@ function flush(): Promise<void> {
 /** The browser knows it has no network: no request can reach the server until its online event. */
 const browserOffline = (): boolean => globalThis.navigator?.onLine === false;
 
-async function send(): Promise<void> {
+/** How often the panel tries the server anyway while the browser says it is offline, in case the browser is wrong. */
+const offlineProbe = 30_000;
+
+/** Sends the queue; `probe` tries even when the browser says there is no network. */
+async function send(probe: boolean): Promise<void> {
   const me = owner;
-  if (me && browserOffline()) {
+  if (me && browserOffline() && !probe) {
     setStatus({ sync: 'offline' });
+    // The online event sends at once; this slow try keeps a wrong offline report from holding her changes forever.
+    if (queue.length) retryTimer = setTimeout(() => void flush(true), offlineProbe);
     return;
   }
   while (me && owner === me && queue.length) {
