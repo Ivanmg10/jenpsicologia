@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { syncText } from './Shell';
+import { showsNewSessionButton, syncText } from './Shell';
 
 // The header's word on her changes: offline, it says so and how many wait.
 
@@ -14,5 +14,12 @@ describe('the sync state in the header', () => {
   it('says Guardado and Guardando… otherwise', () => {
     expect(syncText('saved', 0)).toBe('Guardado');
     expect(syncText('saving', 2)).toBe('Guardando…');
+  });
+});
+
+describe('the round + on a phone', () => {
+  it('shows on the lists and pages, and stays off the forms it would cover', () => {
+    for (const path of ['/hoy', '/sesiones', '/pacientes', '/pacientes/p1', '/facturas', '/ingresos']) expect(showsNewSessionButton(path), path).toBe(true);
+    for (const path of ['/sesiones/nueva', '/facturas/cerrar/2026-11', '/facturas/2026-070/rectificar', '/ajustes', '/ajustes/sesiones', '/bienvenida']) expect(showsNewSessionButton(path), path).toBe(false);
   });
 });

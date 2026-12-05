@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router';
+import { Link, matchPath, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import logo from '../../src/assets/eden-rotulo-transparente.png';
 import { idleExpired, signOut, useAuth, useIdleLock } from './auth';
 import { Icon, type IconName } from './Icon';
@@ -28,6 +28,14 @@ const phoneTabs: { path: string; label: string; icon: IconName; covers: string[]
 
 const gutter = 'px-[clamp(16px,4vw,48px)]';
 
+/**
+ * Where the round + (Nueva sesión) shows on a phone: not on the new-session form, which it would cover and lead back to,
+ * nor on screens that are a form of their own (Cerrar mes, Rectificar, Ajustes, Bienvenida), where it would sit over
+ * their buttons. A plain function of the address, so the hooks Shell calls never change from one page to the next.
+ */
+export const showsNewSessionButton = (pathname: string): boolean =>
+  !['/sesiones/nueva', '/facturas/cerrar/:month', '/facturas/:id/rectificar', '/ajustes/*', '/bienvenida'].some((pattern) => matchPath(pattern, pathname));
+
 /** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes and Pacientes it links to. */
 export const beforeOnboarding = (pathname: string): boolean => /^\/(bienvenida|ayuda|ajustes|pacientes)(\/|$)/.test(pathname);
 
@@ -42,10 +50,6 @@ export function Shell() {
   const lock = auth.phase === 'signedIn' && store.phase === 'ready' ? lockMinutes : null;
   useIdleLock(lock);
   useNotices();
-  // On the new-session form the floating button would cover its fields and lead to the same page.
-  // The round + stays off screens that are a form of their own, where it would sit over their buttons.
-  const onNewSession = useMatch('/sesiones/nueva') !== null;
-  const onForm = useMatch('/facturas/cerrar/:month') !== null || useMatch('/facturas/:id/rectificar') !== null || useMatch('/ajustes/*') !== null;
 
   if (auth.phase === 'signedOut') return <Navigate to={`/acceso?volver=${encodeURIComponent(pathname + search)}`} replace />;
   if (auth.phase === 'starting' || store.phase !== 'ready' || idleExpired(lock)) return <Waiting offline={store.sync === 'offline'} />;
@@ -97,7 +101,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {!onNewSession && !onForm && (
+      {showsNewSessionButton(pathname) && (
         <Link
           to="/sesiones/nueva"
           aria-label="Nueva sesión"
