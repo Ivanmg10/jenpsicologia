@@ -8,6 +8,8 @@ export interface Local {
   /** Null after she signs out: the data goes, writes not yet sent stay until they are. */
   data: AppData | null;
   queue: Op[];
+  /** Deleted patients whose documents storage refused to remove (StoreStatus.unremovedFiles). */
+  unremovedFiles: string[];
 }
 
 const key = (owner: string) => `eden.local.${owner}`;
@@ -23,7 +25,7 @@ export const cache = {
   },
   save(owner: string, local: Local): void {
     try {
-      if (local.data === null && local.queue.length === 0) localStorage.removeItem(key(owner));
+      if (local.data === null && local.queue.length === 0 && local.unremovedFiles.length === 0) localStorage.removeItem(key(owner));
       else localStorage.setItem(key(owner), JSON.stringify(local));
     } catch {
       // Blocked or full: memory and the server still hold everything.
@@ -36,7 +38,9 @@ function parse(raw: string): Local | null {
   const value: unknown = JSON.parse(raw);
   if (!isRecord(value) || !Array.isArray(value.queue)) return null;
   const { data } = value;
-  if (data === null) return { data: null, queue: value.queue as Op[] };
+  // A copy saved before the list existed has none.
+  const unremovedFiles = Array.isArray(value.unremovedFiles) ? (value.unremovedFiles as string[]) : [];
+  if (data === null) return { data: null, queue: value.queue as Op[], unremovedFiles };
   const complete =
     isRecord(data) &&
     data.version === 1 &&
@@ -46,7 +50,7 @@ function parse(raw: string): Local | null {
     isRecord(data.settings) &&
     isRecord(data.verifactu) &&
     isRecord(data.ui);
-  return complete ? { data: data as unknown as AppData, queue: value.queue as Op[] } : null;
+  return complete ? { data: data as unknown as AppData, queue: value.queue as Op[], unremovedFiles } : null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

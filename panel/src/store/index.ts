@@ -36,6 +36,11 @@ export interface StoreStatus {
   sync: 'saved' | 'saving' | 'offline';
   /** A change the server refused, for Shell to show once (clearNotice). */
   notice: string | null;
+  /**
+   * Deleted patients whose documents storage refused to remove for good: Shell shows them until retryFileRemovals
+   * removes them, so no document outlives its patient unseen. Kept on this device with the queue.
+   */
+  unremovedFiles: string[];
 }
 
 /** A store failure with a message she can read; screens show its message. */
@@ -62,7 +67,7 @@ const emptyData = (): AppData => ({
 });
 
 let data: AppData = emptyData();
-let status: StoreStatus = { phase: 'signedOut', sync: 'saved', notice: null };
+let status: StoreStatus = { phase: 'signedOut', sync: 'saved', notice: null, unremovedFiles: [] };
 /** The signed-in account whose data this is; null when signed out. */
 let owner: string | null = null;
 let queue: Op[] = [];
@@ -100,7 +105,7 @@ function setStatus(patch: Partial<StoreStatus>): void {
   notify();
 }
 
-const save = () => owner && cache.save(owner, { data, queue });
+const save = () => owner && cache.save(owner, { data, queue, unremovedFiles: status.unremovedFiles });
 
 /** Applies a change here at once and queues what the server needs to match it. */
 function commit(next: AppData, ...ops: Op[]): void {
@@ -146,6 +151,15 @@ async function send(): Promise<void> {
     } catch (error) {
       inFlight = 0;
       if (owner !== me) return;
+      if (error instanceof RemoteError && !error.retryable && queue[0].kind === 'files') {
+        // Storage refused for good: there is no server version to take, so the patient stays listed until she retries.
+        const { patientId } = queue[0];
+        queue = queue.slice(count);
+        status = { ...status, unremovedFiles: [...status.unremovedFiles.filter((id) => id !== patientId), patientId] };
+        save();
+        notify();
+        continue;
+      }
       if (error instanceof RemoteError && !error.retryable) {
         // Refused for good (say, a patient another device just invoiced): drop it and take the server's version.
         queue = queue.slice(count);
@@ -329,7 +343,7 @@ export function openStore(userId: string): void {
   queue = local?.queue ?? [];
   freshOpen = !local?.data;
   data = local?.data ? { ...withTasks(local.data), settings: readSettings(local.data.settings) } : emptyData();
-  status = { phase: local?.data ? 'ready' : 'loading', sync: queue.length ? 'saving' : 'saved', notice: null };
+  status = { phase: local?.data ? 'ready' : 'loading', sync: queue.length ? 'saving' : 'saved', notice: null, unremovedFiles: local?.unremovedFiles ?? [] };
   notify();
   globalThis.addEventListener?.('online', onOnline);
   listen(userId);
@@ -351,12 +365,12 @@ export async function closeStore({ forget }: { forget: boolean }): Promise<void>
   globalThis.removeEventListener?.('online', onOnline);
   if (channel) void db().removeChannel(channel);
   channel = null;
-  cache.save(me, { data: forget ? null : data, queue });
+  cache.save(me, { data: forget ? null : data, queue, unremovedFiles: status.unremovedFiles });
   data = emptyData();
   queue = [];
   inFlight = 0;
   failures = 0;
-  status = { phase: 'signedOut', sync: 'saved', notice: null };
+  status = { phase: 'signedOut', sync: 'saved', notice: null, unremovedFiles: [] };
   notify();
 }
 
@@ -400,6 +414,12 @@ export const actions = {
     queue = queue.filter((op, index) => index < inFlight || op.kind !== 'files' || op.patientId !== patient.id);
     const ops: Op[] = [{ kind: 'upsert', table: 'patients', row: patient }, ...sessions.map((row): Op => ({ kind: 'upsert', table: 'sessions', row }))];
     commit(applyOps(data, ops), ...ops);
+  },
+  /** Tries again to remove the documents storage refused (unremovedFiles); one it refuses again comes back to the list. */
+  retryFileRemovals(): void {
+    const ops = status.unremovedFiles.map((patientId): Op => ({ kind: 'files', patientId }));
+    status = { ...status, unremovedFiles: [] };
+    commit(data, ...ops);
   },
   deleteSession(id: string): void {
     const op: Op = { kind: 'delete', table: 'sessions', id };

@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-ro
 import logo from '../../src/assets/eden-rotulo-transparente.png';
 import { idleExpired, signOut, useAuth, useIdleLock } from './auth';
 import { Icon, type IconName } from './Icon';
-import { clearNotice, reload, useData, useStatus } from './store';
+import { actions, clearNotice, reload, useData, useStatus } from './store';
 import { ThemeToggle } from './ThemeToggle';
 import { Button, useToast } from './ui';
 import { useNewVersion } from './version';
@@ -92,6 +92,7 @@ export function Shell() {
       </header>
 
       <OfflineStrip />
+      <UnremovedFilesBar />
       <NewVersionBar />
       <main className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 pt-7 pb-[calc(160px+env(safe-area-inset-bottom))] sm:pb-12 ${gutter}`}>
         <Outlet />
@@ -132,6 +133,21 @@ function OfflineStrip() {
   return (
     <p role="status" className={`bg-warn-bg py-2 text-center text-[13px] font-semibold text-warn-fg md:hidden ${gutter}`}>
       {syncText.offline}
+    </p>
+  );
+}
+
+/** Documents of deleted patients that storage refused to remove (store: unremovedFiles), until a retry removes them. */
+export function UnremovedFilesBar() {
+  const { unremovedFiles } = useStatus();
+  if (unremovedFiles.length === 0) return null;
+  const whose = unremovedFiles.length === 1 ? 'un paciente borrado' : `${unremovedFiles.length} pacientes borrados`;
+  return (
+    <p role="status" className={`flex flex-wrap items-center justify-center gap-x-1.5 bg-warn-bg text-center text-[13px] font-semibold text-warn-fg ${gutter}`}>
+      No se han podido eliminar los documentos de {whose} ·
+      <button type="button" onClick={() => actions.retryFileRemovals()} className="min-h-11 px-1 font-semibold text-warn-fg underline underline-offset-2">
+        Reintentar
+      </button>
     </p>
   );
 }
