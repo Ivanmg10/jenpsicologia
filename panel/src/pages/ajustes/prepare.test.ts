@@ -38,6 +38,13 @@ describe('Ajustes forms set back to what is saved', () => {
     expect(isDirty(draft(['profile'], { profile: { ...shown, phone: '600000000' } }, profileToSave('clara@example.com')), saved)).toBe(true);
   });
 
+  it('Perfil: a space after her name is no change, and is not saved', () => {
+    const shown = profileShown(saved, 'clara@example.com');
+    const spaced = { profile: { ...shown, name: `${shown.name} ` } };
+    expect(isDirty(draft(['profile'], spaced, profileToSave('clara@example.com')), saved)).toBe(false);
+    expect(profileToSave('clara@example.com')(spaced, saved).profile?.name).toBe('Clara Prueba');
+  });
+
   it('Facturación: an optional field typed in and emptied again, or a space after a value', () => {
     const value = { fiscal: saved.fiscal, numbering: saved.numbering, rectificationNumbering: saved.rectificationNumbering, defaultPayment: saved.defaultPayment, billedOutsideUntil: saved.billedOutsideUntil };
     const keys = Object.keys(value) as (keyof typeof value)[];
