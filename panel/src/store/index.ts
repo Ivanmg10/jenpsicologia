@@ -98,6 +98,9 @@ export function useData<T>(select: (data: AppData) => T): T {
 
 export const getStatus = (): StoreStatus => status;
 export const useStatus = (): StoreStatus => useSyncExternalStore(subscribe, () => status);
+/** How many changes on this device still wait to reach the server. */
+export const getPending = (): number => queue.length;
+export const usePending = (): number => useSyncExternalStore(subscribe, getPending);
 export const clearNotice = (): void => setStatus({ notice: null });
 
 function setStatus(patch: Partial<StoreStatus>): void {
@@ -140,8 +143,15 @@ function flush(): Promise<void> {
   return flushing;
 }
 
+/** The browser knows it has no network: no request can reach the server until its online event. */
+const browserOffline = (): boolean => globalThis.navigator?.onLine === false;
+
 async function send(): Promise<void> {
   const me = owner;
+  if (me && browserOffline()) {
+    setStatus({ sync: 'offline' });
+    return;
+  }
   while (me && owner === me && queue.length) {
     const count = batchSize(queue);
     inFlight = count;
@@ -331,6 +341,8 @@ function listen(me: string): void {
 }
 
 const onOnline = () => retry();
+// Says so at once, not at her next change; the online event above sends what waits and says Guardado again.
+const onOffline = () => setStatus({ sync: 'offline' });
 
 // Signing in and out (auth/index.ts calls these) ---------------------------------------------------------------------
 
@@ -343,9 +355,10 @@ export function openStore(userId: string): void {
   queue = local?.queue ?? [];
   freshOpen = !local?.data;
   data = local?.data ? { ...withTasks(local.data), settings: readSettings(local.data.settings) } : emptyData();
-  status = { phase: local?.data ? 'ready' : 'loading', sync: queue.length ? 'saving' : 'saved', notice: null, unremovedFiles: local?.unremovedFiles ?? [] };
+  status = { phase: local?.data ? 'ready' : 'loading', sync: browserOffline() ? 'offline' : queue.length ? 'saving' : 'saved', notice: null, unremovedFiles: local?.unremovedFiles ?? [] };
   notify();
   globalThis.addEventListener?.('online', onOnline);
+  globalThis.addEventListener?.('offline', onOffline);
   listen(userId);
   void reload();
   if (queue.length) void flush();
@@ -363,6 +376,7 @@ export async function closeStore({ forget }: { forget: boolean }): Promise<void>
   owner = null;
   clearTimeout(retryTimer);
   globalThis.removeEventListener?.('online', onOnline);
+  globalThis.removeEventListener?.('offline', onOffline);
   if (channel) void db().removeChannel(channel);
   channel = null;
   cache.save(me, { data: forget ? null : data, queue, unremovedFiles: status.unremovedFiles });

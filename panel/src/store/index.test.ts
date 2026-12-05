@@ -187,6 +187,35 @@ describe('store', () => {
     expect(fake.server.patients.map((p) => p.id)).toEqual(['p1']);
   });
 
+  it('says offline as soon as the browser goes offline, counts what waits, and says saved once it is back and sent', async () => {
+    const browser = new EventTarget();
+    const network = { onLine: true };
+    vi.stubGlobal('navigator', network);
+    vi.stubGlobal('addEventListener', browser.addEventListener.bind(browser));
+    vi.stubGlobal('removeEventListener', browser.removeEventListener.bind(browser));
+    const { openStore, actions, getStatus, getPending, remote } = await load();
+    openStore(owner);
+    await settle();
+    expect(getStatus().sync).toBe('saved');
+    network.onLine = false;
+    browser.dispatchEvent(new Event('offline'));
+    // Before any change of hers: the header says so now, not at her next write.
+    expect(getStatus().sync).toBe('offline');
+    actions.savePatient(patient('p1'));
+    actions.saveSession(session('s1', 'p1'));
+    await settle();
+    expect(getStatus().sync).toBe('offline');
+    expect(getPending()).toBe(2);
+    // No request while the browser knows there is no network.
+    expect(remote.send).not.toHaveBeenCalled();
+    network.onLine = true;
+    browser.dispatchEvent(new Event('online'));
+    await settle();
+    expect(getStatus().sync).toBe('saved');
+    expect(getPending()).toBe(0);
+    expect(fake.server.sessions.map((s) => s.id)).toEqual(['s1']);
+  });
+
   it('removes a deleted patient\'s documents right after the patient, and never an archived one\'s', async () => {
     const { openStore, actions } = await load();
     fake.server.patients = [patient('p1'), patient('p2', 'Bea')];

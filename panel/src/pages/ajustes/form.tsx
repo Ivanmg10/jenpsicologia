@@ -10,9 +10,12 @@ import { centsToInput, parseEuros, parsePercent, percentToInput, sameValue } fro
 // half-edited section survives switching sections (and the phone's list and back); leaving Ajustes asks first.
 
 type Key = keyof Settings;
-interface Draft {
+/** A form's part of the settings as Guardar writes it (trimmed, sorted, with the defaults it shows filled in). */
+type Prepare<K extends Key> = (value: Pick<Settings, K>, settings: Settings) => Pick<Settings, K>;
+export interface Draft {
   keys: Key[];
   value: Partial<Settings>;
+  prepare: (value: Partial<Settings>, settings: Settings) => Partial<Settings>;
 }
 
 let drafts: Record<string, Draft> = {};
@@ -30,8 +33,12 @@ const useDrafts = () => useSyncExternalStore(subscribe, () => drafts, () => draf
 export const clearDrafts = (): void => setDrafts({});
 const dropDraft = (id: string) => setDrafts(Object.fromEntries(Object.entries(drafts).filter(([key]) => key !== id)));
 
-const pick = (settings: Settings, keys: Key[]): Partial<Settings> => Object.fromEntries(keys.map((key) => [key, settings[key]]));
-const isDirty = (draft: Draft, settings: Settings) => !sameValue(draft.value, pick(settings, draft.keys));
+const pick = <K extends Key>(settings: Settings, keys: K[]): Pick<Settings, K> => Object.fromEntries(keys.map((key) => [key, settings[key]])) as Pick<Settings, K>;
+const asIs = <K extends Key>(value: Pick<Settings, K>): Pick<Settings, K> => value;
+
+/** Whether Guardar would change anything: the draft and the saved values compared as Guardar writes them. */
+export const isDirty = (draft: Draft, settings: Settings): boolean =>
+  !sameValue(draft.prepare(draft.value, settings), draft.prepare(pick(settings, draft.keys), settings));
 
 /** Ids of the forms with changes not saved yet. */
 export function useUnsaved(): string[] {
@@ -42,12 +49,16 @@ export function useUnsaved(): string[] {
     .map(([id]) => id);
 }
 
-/** One settings form: its current value (draft or saved), a setter, and Guardar with a "Guardado · Deshacer" toast. */
-export function useSettingsForm<K extends Key>(id: string, keys: K[]) {
+/**
+ * One settings form: its current value (draft or saved), a setter, and Guardar with a "Guardado · Deshacer" toast.
+ * `prepare` is what Guardar writes from the form's value; dirty compares through it, so a value set back to what is
+ * saved (an emptied field, a day switched off and on again) is not a change.
+ */
+export function useSettingsForm<K extends Key>(id: string, keys: K[], prepare: Prepare<K> = asIs) {
   const settings = useData((d) => d.settings);
   const draft = useDrafts()[id];
   const toast = useToast();
-  const saved = pick(settings, keys) as Pick<Settings, K>;
+  const saved = pick(settings, keys);
   return {
     settings,
     value: (draft?.value ?? saved) as Pick<Settings, K>,
@@ -55,11 +66,12 @@ export function useSettingsForm<K extends Key>(id: string, keys: K[]) {
     set(patch: Partial<Pick<Settings, K>>): void {
       // Read the latest draft, not the render's, so two changes in one event both land.
       const current = drafts[id]?.value ?? pick(getData().settings, keys);
-      setDrafts({ ...drafts, [id]: { keys, value: { ...current, ...patch } } });
+      setDrafts({ ...drafts, [id]: { keys, value: { ...current, ...patch }, prepare: (value, latest) => prepare(value as Pick<Settings, K>, latest) } });
     },
-    save(finalPatch: Partial<Pick<Settings, K>> = {}): void {
-      const before = pick(getData().settings, keys);
-      actions.saveSettings({ ...(drafts[id]?.value ?? before), ...finalPatch });
+    save(): void {
+      const latest = getData().settings;
+      const before = pick(latest, keys);
+      actions.saveSettings(prepare((drafts[id]?.value ?? before) as Pick<Settings, K>, latest));
       dropDraft(id);
       toast('Guardado', () => actions.saveSettings(before));
     },
@@ -78,6 +90,14 @@ export function UnsavedGuard() {
       [unsaved],
     ),
   );
+  // Esc is Seguir editando, as it closes every other dialog without losing what she typed.
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    const { reset } = blocker;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && reset();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [blocker]);
   if (blocker.state !== 'blocked') return null;
   return (
     <div className="fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 sm:bottom-6">

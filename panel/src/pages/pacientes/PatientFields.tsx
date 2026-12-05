@@ -1,8 +1,7 @@
 import type { Modality, Settings } from '../../domain/types';
 import { Field, Switch } from '../../ui';
 import { Choices, EurosField, SelectField, usePaymentMethods } from '../sesiones/parts';
-import { eurosField } from '../sesiones/schedule';
-import type { DraftErrors, PatientDraft } from './patients';
+import { withModality, type DraftErrors, type PatientDraft } from './patients';
 
 const FieldError = ({ text }: { text?: string }) => (text ? <span className="text-xs font-semibold text-miss-fg">{text}</span> : null);
 
@@ -44,6 +43,20 @@ export function PatientFields({ idPrefix, draft, onChange, errors, prices }: { i
       </div>
       <Field id={id('email')} label="Email" type="email" value={draft.email} onChange={(e) => set({ email: e.target.value })} />
       <AddressFields id={id} draft={draft} keys={{ address: 'address', postalCode: 'postalCode', city: 'city', province: 'province' }} set={set} />
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm text-ink-2">Modalidad</span>
+        <Choices
+          label="Modalidad"
+          value={draft.modality}
+          // The price follows her usual one for the modality until she types her own.
+          onChange={(modality: Modality) => onChange(withModality(draft, modality, prices))}
+          options={[
+            { value: 'online', label: 'Online' },
+            { value: 'inPerson', label: 'Presencial' },
+          ]}
+        />
+        <FieldError text={errors.modality} />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <EurosField id={id('precio')} label="Precio por sesión" value={draft.price} onChange={(price) => set({ price })} error={errors.price} />
         <SelectField id={id('cobro')} label="Cobro habitual" value={draft.defaultPayment ?? ''} onChange={(v) => set({ defaultPayment: v || null })}>
@@ -54,20 +67,6 @@ export function PatientFields({ idPrefix, draft, onChange, errors, prices }: { i
             </option>
           ))}
         </SelectField>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm text-ink-2">Modalidad</span>
-        <Choices
-          label="Modalidad"
-          value={draft.modality}
-          // Her default price for that modality fills an empty price; she can change it.
-          onChange={(modality: Modality) => set({ modality, price: draft.price || eurosField(prices[modality]) })}
-          options={[
-            { value: 'online', label: 'Online' },
-            { value: 'inPerson', label: 'Presencial' },
-          ]}
-        />
-        <FieldError text={errors.modality} />
       </div>
       <Switch id={id('menor')} label="Es menor" checked={draft.minor} onChange={(minor) => set({ minor })} />
       {draft.minor && (

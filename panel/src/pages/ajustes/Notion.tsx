@@ -24,6 +24,7 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { useData } from '../../store';
 import { Button, useToast } from '../../ui';
+import { BackToWizard } from '../bienvenida/Bienvenida';
 import { BackLink, Group, SectionCard, SelectField, Warn } from './form';
 
 /** Ajustes > Cobros with her Pagado option ready to add as a payment method. */
@@ -59,7 +60,9 @@ export function Notion() {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <BackLink to="/ajustes/conexiones">Ajustes · Conexiones</BackLink>
+        <BackToWizard step="pacientes">
+          <BackLink to="/ajustes/conexiones">Ajustes · Conexiones</BackLink>
+        </BackToWizard>
         <PageTitle title="Notion" />
       </div>
 

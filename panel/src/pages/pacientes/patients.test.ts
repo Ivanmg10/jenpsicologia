@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { samplePatients, sampleSessions } from '../../sample';
 import type { Patient } from '../../domain/types';
-import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, nextPatientNumber, removalText, sortPatients, statsByPatient } from './patients';
+import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, removalText, sortPatients, statsByPatient, withModality } from './patients';
 
 const named = (id: string): Patient => samplePatients.find((p) => p.id === id)!;
 
@@ -118,5 +118,30 @@ describe('patient form', () => {
     expect(removalText('Ana', 3, 0)).toBe('Se eliminan Ana y 3 sesiones');
     expect(removalText('Ana', 1, 2)).toBe('Se eliminan Ana, 1 sesión y 2 documentos');
     expect(removalText('Ana', 0, 1)).toBe('Se eliminan Ana y 1 documento');
+  });
+});
+
+describe('Nuevo paciente: her usual price', () => {
+  const same = { online: 6000, inPerson: 6000 };
+  const differ = { online: 6000, inPerson: 5000 };
+
+  it('is in the price field when she opens the form, if both modalities cost the same', () => {
+    expect(newPatientDraft(same, 'bizum')).toEqual({ ...emptyDraft, price: '60', defaultPayment: 'bizum' });
+    expect(newPatientDraft(differ, null).price).toBe('');
+    // Before she sets her prices in Ajustes: empty, never "NaN".
+    expect(newPatientDraft({ online: NaN, inPerson: NaN }, null).price).toBe('');
+  });
+
+  it('follows the modality she picks, also when she changes it', () => {
+    const online = withModality(newPatientDraft(differ, null), 'online', differ);
+    expect(online.price).toBe('60');
+    expect(withModality(online, 'inPerson', differ).price).toBe('50');
+    expect(withModality(newPatientDraft(same, null), 'inPerson', same).price).toBe('60');
+    expect(withModality(newPatientDraft({ online: NaN, inPerson: NaN }, null), 'online', { online: NaN, inPerson: NaN }).price).toBe('');
+  });
+
+  it('keeps a price she typed herself', () => {
+    const own = { ...withModality(newPatientDraft(differ, null), 'online', differ), price: '45' };
+    expect(withModality(own, 'inPerson', differ).price).toBe('45');
   });
 });

@@ -23,6 +23,9 @@ export const percentToInput = (value: number): string => (Number.isNaN(value) ? 
 export const centsToInput = (cents: number): string =>
   Number.isNaN(cents) ? '' : cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace('.', ',');
 
+/** A whole number she types, NaN while the field is empty. */
+export const numberOrNaN = (text: string): number => (text.trim() === '' ? NaN : Number(text));
+
 /** Structural equality for plain settings data (objects, arrays, primitives; NaN equals NaN). */
 export function sameValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;

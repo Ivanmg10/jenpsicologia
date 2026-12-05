@@ -3,6 +3,7 @@ import { todayIso } from '../../../format';
 import { Segmented, Switch } from '../../../ui';
 import { addDays } from '../../sesiones/schedule';
 import { Group, SaveBar, SectionCard, TextAreaField, useSettingsForm, Warn } from '../form';
+import { remindersToSave } from '../prepare';
 
 /** An invented patient and session for the preview: never one of hers. */
 const example = { patient: { name: 'Lucía Fernández Ortega' }, minor: { name: 'Pablo Sánchez Rubio', tutor: { name: 'Marta Rubio Gil' } }, session: { time: '17:00', modality: 'online' as const } };
@@ -25,7 +26,7 @@ const strayText = (list: string[]) =>
 
 /** Ajustes > Recordatorios: her message, how far ahead Hoy asks for each reminder, and the automatic email. */
 export function Recordatorios() {
-  const f = useSettingsForm('recordatorios', ['reminders']);
+  const f = useSettingsForm('recordatorios', ['reminders'], remindersToSave);
   const reminders = remindersOf(f.value);
   const set = (patch: Partial<typeof reminders>) => f.set({ reminders: { ...reminders, ...patch } });
   const empty = !reminders.template.trim() || !reminders.templateMinor.trim();
@@ -89,7 +90,7 @@ export function Recordatorios() {
           <span className="text-[13px] text-muted">Sale de citas@edenpsicologia.com hacia el email de su ficha (en menores, el de su tutor). Si te responden, te llega a tu email de facturas.</span>
         </div>
       </Group>
-      <SaveBar dirty={f.dirty} blocked={empty || stray.length + strayMinor.length > 0} onSave={() => f.save({ reminders: { ...reminders, template: reminders.template.trim(), templateMinor: reminders.templateMinor.trim() } })} />
+      <SaveBar dirty={f.dirty} blocked={empty || stray.length + strayMinor.length > 0} onSave={() => f.save()} />
     </SectionCard>
   );
 }

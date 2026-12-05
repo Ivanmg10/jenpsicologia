@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router';
+import { Link, matchPath, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import logo from '../../src/assets/eden-rotulo-transparente.png';
 import { idleExpired, signOut, useAuth, useIdleLock } from './auth';
 import { Icon, type IconName } from './Icon';
-import { actions, clearNotice, reload, useData, useStatus } from './store';
+import { actions, clearNotice, reload, useData, usePending, useStatus, type StoreStatus } from './store';
 import { ThemeToggle } from './ThemeToggle';
 import { Button, useToast } from './ui';
 import { useNewVersion } from './version';
@@ -28,8 +28,16 @@ const phoneTabs: { path: string; label: string; icon: IconName; covers: string[]
 
 const gutter = 'px-[clamp(16px,4vw,48px)]';
 
-/** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes it links to. */
-const beforeOnboarding = (pathname: string) => /^\/(bienvenida|ayuda|ajustes)(\/|$)/.test(pathname);
+/**
+ * Where the round + (Nueva sesión) shows on a phone: not on the new-session form, which it would cover and lead back to,
+ * nor on screens that are a form of their own (Cerrar mes, Rectificar, Ajustes, Bienvenida), where it would sit over
+ * their buttons. A plain function of the address, so the hooks Shell calls never change from one page to the next.
+ */
+export const showsNewSessionButton = (pathname: string): boolean =>
+  !['/sesiones/nueva', '/facturas/cerrar/:month', '/facturas/:id/rectificar', '/ajustes/*', '/bienvenida'].some((pattern) => matchPath(pattern, pathname));
+
+/** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes and Pacientes it links to. */
+export const beforeOnboarding = (pathname: string): boolean => /^\/(bienvenida|ayuda|ajustes|pacientes)(\/|$)/.test(pathname);
 
 /** Every signed-in page: sends her to Acceso when signed out and to Bienvenida until she has set the panel up. */
 export function Shell() {
@@ -42,10 +50,6 @@ export function Shell() {
   const lock = auth.phase === 'signedIn' && store.phase === 'ready' ? lockMinutes : null;
   useIdleLock(lock);
   useNotices();
-  // On the new-session form the floating button would cover its fields and lead to the same page.
-  // The round + stays off screens that are a form of their own, where it would sit over their buttons.
-  const onNewSession = useMatch('/sesiones/nueva') !== null;
-  const onForm = useMatch('/facturas/cerrar/:month') !== null || useMatch('/facturas/:id/rectificar') !== null || useMatch('/ajustes/*') !== null;
 
   if (auth.phase === 'signedOut') return <Navigate to={`/acceso?volver=${encodeURIComponent(pathname + search)}`} replace />;
   if (auth.phase === 'starting' || store.phase !== 'ready' || idleExpired(lock)) return <Waiting offline={store.sync === 'offline'} />;
@@ -98,7 +102,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {!onNewSession && !onForm && (
+      {showsNewSessionButton(pathname) && (
         <Link
           to="/sesiones/nueva"
           aria-label="Nueva sesión"
@@ -112,27 +116,35 @@ export function Shell() {
   );
 }
 
-const syncText = { saved: 'Guardado', saving: 'Guardando…', offline: 'Sin conexión, se guardará al volver' } as const;
-const syncShort = { saved: 'Guardado', saving: 'Guardando…', offline: 'Sin conexión' } as const;
+/** What the header says about her changes; offline, how many wait for the connection ("short": the phone's header). */
+export function syncText(sync: StoreStatus['sync'], pending: number, short = false): string {
+  if (sync === 'saved') return 'Guardado';
+  if (sync === 'saving') return 'Guardando…';
+  if (short) return 'Sin conexión';
+  if (pending === 0) return 'Sin conexión: lo que cambies se guardará al volver';
+  return `Sin conexión: ${pending === 1 ? '1 cambio se guardará' : `${pending} cambios se guardarán`} al volver`;
+}
 
 /** Whether her changes have reached the server: a dot and a word on a phone (the strip below says the rest offline). */
 function SyncState({ className }: { className: string }) {
   const { sync } = useStatus();
+  const pending = usePending();
   return (
     <span role="status" className={`flex items-center gap-1.5 text-xs md:text-[13px] ${sync === 'offline' ? 'font-semibold text-warn-fg' : 'text-muted'} ${className}`}>
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${sync === 'saved' ? 'bg-ok-fg' : 'bg-warn-dot'}`} />
-      <span className="md:hidden">{syncShort[sync]}</span>
-      <span className="max-md:hidden">{syncText[sync]}</span>
+      <span className="md:hidden">{syncText(sync, pending, true)}</span>
+      <span className="max-md:hidden">{syncText(sync, pending)}</span>
     </span>
   );
 }
 
 function OfflineStrip() {
   const { sync } = useStatus();
+  const pending = usePending();
   if (sync !== 'offline') return null;
   return (
     <p role="status" className={`bg-warn-bg py-2 text-center text-[13px] font-semibold text-warn-fg md:hidden ${gutter}`}>
-      {syncText.offline}
+      {syncText(sync, pending)}
     </p>
   );
 }

@@ -5,10 +5,10 @@ import { changeEmail, changePassword, googleLinked, linkGoogle, useAuth } from '
 import { ConnectionState } from '../../connectors/parts';
 import { useConnectors } from '../../connectors/status';
 import { spanishDniIsValid } from '../../domain/dni';
-import { formatIban, ibanIsValid } from '../../domain/iban';
+import { ibanIsValid } from '../../domain/iban';
 import { enabledChoices, paymentMethodsOf } from '../../domain/labels';
 import { nextSequence } from '../../domain/numbering';
-import type { FiscalData, Invoice, Numbering, PaymentMethod, Profile, SecuritySettings, Settings, Theme, WorkingDay } from '../../domain/types';
+import type { FiscalData, Invoice, Numbering, PaymentMethod, Profile, SecuritySettings, Settings, Theme } from '../../domain/types';
 import { Icon, type IconName } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { actions, useData } from '../../store';
@@ -16,8 +16,9 @@ import { chooseTheme, useTheme } from '../../theme';
 import { PasswordField } from '../acceso/PasswordField';
 import { Button, Chip, Field, LinkButton, Segmented, Switch, useToast } from '../../ui';
 import { Datos } from './Datos';
-import { dayProblem, exampleNif, sortDays, weekdayNames } from './fields';
-import { Group, MoneyField, SaveBar, SectionCard, SelectField, TextAreaField, UnitField, UnsavedGuard, useSettingsForm, useUnsaved, Warn } from './form';
+import { exampleNif, numberOrNaN } from './fields';
+import { Group, SaveBar, SectionCard, SelectField, TextAreaField, UnsavedGuard, useSettingsForm, useUnsaved, Warn } from './form';
+import { billingToSave, profileShown, profileToSave, securityShown, securityToSave } from './prepare';
 import { lastIssued, numberingPreview, numberingProblem, numberingYear, otherSeries, withNext } from './numberingCheck';
 import { billedOutsideProblem } from '../facturas/billing';
 import { todayIso } from '../../format';
@@ -26,6 +27,7 @@ import { Clinica } from './sections/Clinica';
 import { Cobros } from './sections/Cobros';
 import { Plantilla } from './sections/Plantilla';
 import { Recordatorios } from './sections/Recordatorios';
+import { Sesiones } from './sections/Sesiones';
 import { VerifactuSection } from './VerifactuSection';
 
 const sections = [
@@ -99,11 +101,10 @@ export function Ajustes() {
 }
 
 function Perfil() {
-  const f = useSettingsForm('perfil', ['profile']);
   const auth = useAuth();
-  const { fiscal } = f.settings;
   const signInEmail = auth.phase === 'signedIn' ? (auth.user.email ?? '') : '';
-  const profile = f.value.profile ?? { name: fiscal.name, email: fiscal.email || signInEmail, phone: fiscal.phone ?? '' };
+  const f = useSettingsForm('perfil', ['profile'], profileToSave(signInEmail));
+  const profile = f.value.profile ?? profileShown(f.settings, signInEmail);
   const set = (patch: Partial<Profile>) => f.set({ profile: { ...profile, ...patch } });
   return (
     <SectionCard id="perfil" title="Perfil">
@@ -117,12 +118,10 @@ function Perfil() {
   );
 }
 
-const numberOrNaN = (text: string) => (text.trim() === '' ? NaN : Number(text));
-
 const yearFormat = (n: Numbering): 'none' | 'full' | 'short' => (!n.includeYear ? 'none' : n.shortYear ? 'short' : 'full');
 
 function Facturacion() {
-  const f = useSettingsForm('facturacion', ['fiscal', 'numbering', 'rectificationNumbering', 'defaultPayment', 'billedOutsideUntil']);
+  const f = useSettingsForm('facturacion', ['fiscal', 'numbering', 'rectificationNumbering', 'defaultPayment', 'billedOutsideUntil'], billingToSave);
   const invoices = useData((d) => d.invoices);
   const { fiscal, numbering, rectificationNumbering } = f.value;
   // Both series as they are being edited, so each is checked against the other's new format.
@@ -220,18 +219,7 @@ function Facturacion() {
       <SaveBar
         dirty={f.dirty}
         blocked={general.problem !== null || rectification.problem !== null || ibanWrong || billedProblem !== null}
-        onSave={() =>
-          f.save({
-            fiscal: {
-              ...fiscal,
-              address: fiscal.address.trim(),
-              profession: fiscal.profession?.trim() || undefined,
-              iban: iban ? formatIban(iban) : undefined,
-              phone: fiscal.phone?.trim() || undefined,
-              email: fiscal.email?.trim() || undefined,
-            },
-          })
-        }
+        onSave={() => f.save()}
       />
     </SectionCard>
   );
@@ -328,122 +316,6 @@ function SeriesFields({ id, nextLabel, state, onChange }: { id: string; nextLabe
   );
 }
 
-/** Ranges a weekday starts with when she switches it on: those of the closest open day before it, else a morning. */
-function rangesFor(weekday: number, days: WorkingDay[]): Pick<WorkingDay, 'start' | 'end'>[] {
-  const open = [...new Set(days.map((d) => d.weekday))];
-  const source = open.filter((d) => d < weekday).at(-1) ?? open[0];
-  const ranges = days.filter((d) => d.weekday === source).map(({ start, end }) => ({ start, end }));
-  return ranges.length ? ranges : [{ start: '10:00', end: '14:00' }];
-}
-
-function Sesiones() {
-  const f = useSettingsForm('sesiones', ['prices', 'hours']);
-  const { prices, hours } = f.value;
-  const setDay = (weekday: number, ranges: Pick<WorkingDay, 'start' | 'end'>[]) =>
-    f.set({ hours: { ...hours, days: [...hours.days.filter((d) => d.weekday !== weekday), ...ranges.map((r) => ({ weekday, ...r }))] } });
-  const week = weekdayNames.map((name, i) => {
-    const weekday = i + 1;
-    const ranges = hours.days.filter((d) => d.weekday === weekday);
-    return { name, weekday, ranges, problem: dayProblem(ranges) };
-  });
-  const minutesOk = Number.isInteger(hours.sessionMinutes) && hours.sessionMinutes > 0;
-  // An informe's price is optional: empty, each informe takes the price she types.
-  const blocked = Number.isNaN(prices.online) || Number.isNaN(prices.inPerson) || Number.isNaN(prices.report ?? 0) || !minutesOk || week.some((d) => d.problem);
-
-  return (
-    <SectionCard id="sesiones" title="Sesiones y horario">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <MoneyField id="ses-online" label="Precio online" cents={prices.online} onChange={(online) => f.set({ prices: { ...prices, online } })} />
-        <MoneyField id="ses-presencial" label="Precio presencial" cents={prices.inPerson} onChange={(inPerson) => f.set({ prices: { ...prices, inPerson } })} />
-        <MoneyField
-          optional
-          id="ses-informe"
-          label="Precio informe"
-          cents={prices.report ?? null}
-          onChange={(report) => f.set({ prices: report === null ? { online: prices.online, inPerson: prices.inPerson } : { ...prices, report } })}
-          hint={<span className="text-xs text-muted">Opcional: si lo dejas vacío, lo escribes en cada informe</span>}
-        />
-        <UnitField
-          id="ses-duracion"
-          label="Duración"
-          unit="min"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          value={Number.isNaN(hours.sessionMinutes) ? '' : hours.sessionMinutes}
-          onChange={(e) => f.set({ hours: { ...hours, sessionMinutes: numberOrNaN(e.target.value) } })}
-          hint={!minutesOk && <Warn>Escribe los minutos</Warn>}
-        />
-      </div>
-
-      <Group title="Horario semanal">
-        <ul className="flex flex-col">
-          {week.map(({ name, weekday, ranges, problem }) => (
-            <li key={weekday} className="flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-line-soft py-3 first:border-t-0">
-              <div className="w-full sm:w-44 sm:shrink-0">
-                <Switch
-                  id={`dia-${weekday}`}
-                  label={<span className="font-semibold">{name}</span>}
-                  checked={ranges.length > 0}
-                  onChange={(on) => setDay(weekday, on ? rangesFor(weekday, hours.days) : [])}
-                />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                {ranges.length === 0 && <span className="flex min-h-11 items-center text-sm text-muted">Sin consulta</span>}
-                {ranges.map((r, i) => (
-                  <span key={i} className="flex items-center gap-2">
-                    <input
-                      type="time"
-                      aria-label={`${name}, desde`}
-                      value={r.start}
-                      onChange={(e) => setDay(weekday, ranges.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))}
-                      className="min-h-11 min-w-0 flex-1 rounded-control border border-field bg-surface px-3 text-ink tabular-nums sm:max-w-36"
-                    />
-                    <span aria-hidden="true" className="text-ink-2">
-                      a
-                    </span>
-                    <input
-                      type="time"
-                      aria-label={`${name}, hasta`}
-                      value={r.end}
-                      onChange={(e) => setDay(weekday, ranges.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))}
-                      className="min-h-11 min-w-0 flex-1 rounded-control border border-field bg-surface px-3 text-ink tabular-nums sm:max-w-36"
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Quitar tramo de ${r.start || '…'} a ${r.end || '…'}, ${name}`}
-                      onClick={() => setDay(weekday, ranges.filter((_, j) => j !== i))}
-                      className="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                        <path d="M6 6l12 12M18 6L6 18" />
-                      </svg>
-                    </button>
-                  </span>
-                ))}
-                {ranges.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label={`Añadir tramo, ${name}`}
-                    onClick={() => setDay(weekday, [...ranges, { start: '', end: '' }])}
-                    className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-control px-2 text-sm font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink"
-                  >
-                    <Icon name="plus" size={16} strokeWidth={2} />
-                    Tramo
-                  </button>
-                )}
-                {problem && <Warn>{problem}</Warn>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Group>
-
-      <SaveBar dirty={f.dirty} blocked={blocked} onSave={() => f.save({ hours: { ...hours, days: sortDays(hours.days) } })} />
-    </SectionCard>
-  );
-}
-
 function Conexiones() {
   const { available, google, notion } = useConnectors();
   const state = (status: ConnectorStatus | null) => <ConnectionState status={status} available={available} />;
@@ -522,13 +394,11 @@ const lockChoices: { minutes: number | null; label: string }[] = [
 ];
 
 function Seguridad() {
-  const f = useSettingsForm('seguridad', ['security']);
+  const f = useSettingsForm('seguridad', ['security'], securityToSave);
   const auth = useAuth();
   const toast = useToast();
   const [open, setOpen] = useState<'email' | 'password' | 'google' | null>(null);
-  const savedSecurity = f.settings.security;
-  // Before she sets these: names shown, and the 15 minutes the design proposes.
-  const security: SecuritySettings = f.value.security ?? { discreetByDefault: false, autoLockMinutes: 15 };
+  const security = securityShown(f.value);
   const set = (patch: Partial<SecuritySettings>) => f.set({ security: { ...security, ...patch } });
   if (auth.phase !== 'signedIn') return null;
   const { user } = auth;
@@ -545,6 +415,7 @@ function Seguridad() {
           </AccessRow>
           {open === 'email' && (
             <EmailForm
+              onCancel={() => setOpen(null)}
               onDone={(email) => {
                 setOpen(null);
                 toast(`Enlace enviado a ${user.email} y a ${email}`);
@@ -558,6 +429,7 @@ function Seguridad() {
           </AccessRow>
           {open === 'password' && (
             <PasswordForm
+              onCancel={() => setOpen(null)}
               onDone={() => {
                 setOpen(null);
                 toast('Contraseña cambiada');
@@ -571,7 +443,7 @@ function Seguridad() {
               </Button>
             )}
           </AccessRow>
-          {open === 'google' && !linked && <LinkGoogleForm />}
+          {open === 'google' && !linked && <LinkGoogleForm onCancel={() => setOpen(null)} />}
         </ul>
       </Group>
       <Switch
@@ -602,8 +474,8 @@ function Seguridad() {
       <SaveBar
         dirty={f.dirty}
         onSave={() => {
-          if (security.discreetByDefault !== (savedSecurity?.discreetByDefault ?? false)) actions.setDiscreet(security.discreetByDefault);
-          f.save({ security });
+          if (security.discreetByDefault !== securityShown(f.settings).discreetByDefault) actions.setDiscreet(security.discreetByDefault);
+          f.save();
         }}
       />
     </SectionCard>
@@ -623,7 +495,27 @@ function AccessRow({ label, value, hint, children }: { label: string; value: Rea
   );
 }
 
-function PasswordForm({ onDone }: { onDone: () => void }) {
+/** One of Acceso's forms, open under its row: its fields, what went wrong, its action, and Cancelar, which closes it and forgets what she typed. */
+export function AccessForm({ onSubmit, onCancel, submit, disabled, error, children }: { onSubmit: (event: FormEvent) => void; onCancel: () => void; submit: string; disabled: boolean; error: string | null; children: ReactNode }) {
+  return (
+    <li>
+      <form onSubmit={onSubmit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
+        {children}
+        {error && <Warn>{error}</Warn>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={disabled}>
+            {submit}
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </li>
+  );
+}
+
+function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [saving, setSaving] = useState(false);
@@ -638,21 +530,15 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
     else onDone();
   }
   return (
-    <li>
-      <form onSubmit={submit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
-        <PasswordField id="seg-actual" label="Contraseña actual" autoComplete="current-password" value={current} onChange={setCurrent} />
-        <PasswordField id="seg-nueva" label="Contraseña nueva" autoComplete="new-password" value={next} onChange={setNext} minLength={8} />
-        {error && <Warn>{error}</Warn>}
-        <Button type="submit" disabled={saving} className="self-start">
-          {saving ? 'Guardando…' : 'Guardar contraseña'}
-        </Button>
-      </form>
-    </li>
+    <AccessForm onSubmit={submit} onCancel={onCancel} submit={saving ? 'Guardando…' : 'Guardar contraseña'} disabled={saving} error={error}>
+      <PasswordField id="seg-actual" label="Contraseña actual" autoComplete="current-password" value={current} onChange={setCurrent} />
+      <PasswordField id="seg-nueva" label="Contraseña nueva" autoComplete="new-password" value={next} onChange={setNext} minLength={8} />
+    </AccessForm>
   );
 }
 
 /** Her password before linking Google (auth/linkGoogle): a linked account is a lasting way in. */
-function LinkGoogleForm() {
+function LinkGoogleForm({ onCancel }: { onCancel: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -666,19 +552,13 @@ function LinkGoogleForm() {
     if (problem) setError(problem);
   }
   return (
-    <li>
-      <form onSubmit={submit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
-        <PasswordField id="seg-google-clave" label="Tu contraseña, para vincular Google" autoComplete="current-password" value={password} onChange={setPassword} />
-        {error && <Warn>{error}</Warn>}
-        <Button type="submit" disabled={busy || !password} className="self-start">
-          {busy ? 'Comprobando…' : 'Vincular con Google'}
-        </Button>
-      </form>
-    </li>
+    <AccessForm onSubmit={submit} onCancel={onCancel} submit={busy ? 'Comprobando…' : 'Vincular con Google'} disabled={busy || !password} error={error}>
+      <PasswordField id="seg-google-clave" label="Tu contraseña, para vincular Google" autoComplete="current-password" value={password} onChange={setPassword} />
+    </AccessForm>
   );
 }
 
-function EmailForm({ onDone }: { onDone: (email: string) => void }) {
+function EmailForm({ onDone, onCancel }: { onDone: (email: string) => void; onCancel: () => void }) {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -692,14 +572,8 @@ function EmailForm({ onDone }: { onDone: (email: string) => void }) {
     else onDone(email.trim());
   }
   return (
-    <li>
-      <form onSubmit={submit} className="mb-3 flex flex-col gap-4 rounded-control bg-surface-2 p-4 sm:max-w-md">
-        <Field id="seg-email" label="Email nuevo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        {error && <Warn>{error}</Warn>}
-        <Button type="submit" disabled={sending} className="self-start">
-          {sending ? 'Enviando…' : 'Enviar enlace'}
-        </Button>
-      </form>
-    </li>
+    <AccessForm onSubmit={submit} onCancel={onCancel} submit={sending ? 'Enviando…' : 'Enviar enlace'} disabled={sending} error={error}>
+      <Field id="seg-email" label="Email nuevo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+    </AccessForm>
   );
 }

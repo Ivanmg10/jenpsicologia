@@ -11,6 +11,7 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { actions, useData } from '../../store';
 import { Chip, Segmented, Switch, useToast } from '../../ui';
+import { BackToWizard } from '../bienvenida/Bienvenida';
 import { clock, nextSession } from '../sesiones/schedule';
 import { addMinutes } from './fields';
 import { BackLink, SectionCard, SelectField } from './form';
@@ -48,7 +49,9 @@ export function Calendario() {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <BackLink to="/ajustes/conexiones">Ajustes · Conexiones</BackLink>
+        <BackToWizard step="calendario">
+          <BackLink to="/ajustes/conexiones">Ajustes · Conexiones</BackLink>
+        </BackToWizard>
         <PageTitle title="Calendario" />
       </div>
 
