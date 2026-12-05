@@ -16,7 +16,7 @@ import { actions, newId, StoreError, useData } from '../../store';
 import { Button, Chip, Segmented, Switch, useToast } from '../../ui';
 import { EurosField, inputClass } from '../sesiones/parts';
 import { countText, eurosField, parseEuros } from '../sesiones/schedule';
-import { clinicDueBy, emitBlock, lastClinicQuantities, lineCounts, monthName, prepareClose, reviewRows, type Close, type Practice, type ReviewRow } from './billing';
+import { clinicDueBy, closesEarly, earlyCloseBlock, earlyCloseText, emitBlock, lastClinicQuantities, lineCounts, monthName, prepareClose, reviewRows, type Close, type Practice, type ReviewRow } from './billing';
 import { CobrarButton } from './Cobrar';
 import { InvoiceActions } from './InvoiceActions';
 import { useDownload } from './useDownload';
@@ -54,6 +54,8 @@ function CloseMonth({ month }: { month: Month }) {
   const [issuing, setIssuing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const issuingOnce = useRef(false);
+  // Before the month's last day she says, in so many words, that she closes it early.
+  const [earlyConfirmed, setEarlyConfirmed] = useState(false);
   const [clinicWhen, setClinicWhen] = useState<Exclude<ClinicWhen, 'skip'>>('now');
   // Last month's quantities to start from: most months are alike.
   const [quantityText, setQuantityText] = useState<Record<string, string>>(() =>
@@ -178,7 +180,7 @@ function CloseMonth({ month }: { month: Month }) {
                 ? 'Nada que facturar'
                 : null;
   // The same check issueInvoices makes, run first so Emitir says why it waits (a month whose last day is still ahead).
-  const emitReason = reason ?? emitBlock(verifactuProblems(toIssue, verifactuMode, new Date(), settings.verifactuProducer));
+  const emitReason = reason ?? earlyCloseBlock(month, today, earlyConfirmed) ?? emitBlock(verifactuProblems(toIssue, verifactuMode, new Date(), settings.verifactuProducer));
 
   const emit = async () => {
     if (issuingOnce.current || emitReason) return;
@@ -244,6 +246,7 @@ function CloseMonth({ month }: { month: Month }) {
             </Notice>
           )}
           {today > close.opensOn && <p className="mx-6 mb-3 text-sm text-ink-2 tabular-nums">Las facturas llevan la fecha de hoy, {dateShort(today)}.</p>}
+          {closesEarly(month, today) && today >= close.opensOn && <p className="mx-6 mb-3 rounded-control bg-warn-bg px-4 py-2.5 text-sm text-warn-fg">{earlyCloseText(month)}</p>}
 
           <ul>
             {rows.map((row) => (
@@ -335,6 +338,12 @@ function CloseMonth({ month }: { month: Month }) {
                 </tfoot>
               </table>
             </div>
+            {closesEarly(month, today) && (
+              <label className="flex items-start gap-3 border-t border-line-soft px-6 py-4 text-sm">
+                <input type="checkbox" checked={earlyConfirmed} onChange={(e) => setEarlyConfirmed(e.target.checked)} className="mt-0.5 size-5 flex-none accent-accent" />
+                <span>{earlyCloseText(month)}</span>
+              </label>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-6 py-4">
               <Button variant="ghost" onClick={() => setStep(1)}>
                 <Icon name="arrowLeft" />

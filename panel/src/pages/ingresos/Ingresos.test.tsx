@@ -55,4 +55,11 @@ describe('Ingresos, year picker', () => {
     expect(plain).toContain(`${sampleInvoices[0].number} a ${last.number} · ${r.number}`);
     expect(plain).not.toContain(`${sampleInvoices[0].number} a ${r.number}`);
   });
+
+  it('says a month still to invoice closes on its last day, or earlier only if she confirms', () => {
+    const plain = render('/ingresos').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(plain).toMatch(/Noviembre 1 factura · 60\s€ el 30\/11, o antes si lo confirmas/);
+    expect(plain).toContain('Octubre el 31/10 ');
+    expect(plain).toContain('Diciembre el 31/12 ');
+  });
 });

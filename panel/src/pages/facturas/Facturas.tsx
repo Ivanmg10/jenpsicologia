@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { downloadInvoicePdf, downloadInvoicesZip, monthZipName, quarterZipName } from '../../documents';
-import { lastDayOfMonth } from '../../domain/invoices';
 import { formatInvoiceNumber } from '../../domain/numbering';
 import { ledgerTotal, periodLedger } from '../../domain/rectify';
-import type { Invoice, Month, Settings } from '../../domain/types';
+import type { Invoice, Month, Session, Settings } from '../../domain/types';
 import { dateShort, euros, todayIso } from '../../format';
 import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { madridDate } from '../../domain/verifactu';
 import { useData } from '../../store';
 import { Button, Chip, LinkButton } from '../../ui';
-import { clinicPending, invoiceMonths, monthName, monthTitle, numberRanges, oldestPendingMonth, prepareClose, quarterOf, type ClinicDue, type MonthState, type Practice } from './billing';
+import { clinicPending, closeOpensOn, closesEarly, closeWhenText, invoiceMonths, monthName, monthTitle, numberRanges, oldestPendingMonth, prepareClose, quarterOf, type ClinicDue, type MonthState, type Practice } from './billing';
 import { kindCounts } from '../sesiones/schedule';
 import { documentName } from '../pacientes/patients';
 import { InvoiceTable } from './InvoiceTable';
@@ -108,7 +107,7 @@ export function Facturas() {
         </section>
       ) : selected ? (
         <div className="flex items-start gap-6">
-          <MonthNav months={months} invoices={invoices} selected={selected.month} onSelect={select} />
+          <MonthNav months={months} invoices={invoices} sessions={sessions} selected={selected.month} onSelect={select} />
           <section aria-labelledby="mes-h" className="min-w-0 flex-1 rounded-card border border-line bg-surface shadow-card">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3.5">
               <div className="flex flex-col gap-0.5">
@@ -187,11 +186,10 @@ function PendingBanner({ month, practice }: { month: Month; practice: Practice }
   const without = practice.patients.filter((p) => close.blocking.some((b) => b.kind === 'missingTaxId' && b.patientId === p.id));
   const missing = without.length;
   const total = drafts.reduce((sum, d) => sum + d.totalCents, 0);
-  // Until the month can close (its last day, or earlier once all its sessions have happened), the day it can.
-  const title =
-    today < close.opensOn
-      ? `${drafts.length === 1 ? '1 factura lista' : `${drafts.length} facturas listas`} el ${dateShort(close.opensOn).slice(0, 5)}`
-      : `${plural(drafts.length, 'factura', 'facturas')} por emitir`;
+  // Before its last day the month waits for it, or closes early only once she confirms (Cerrar el mes).
+  const title = closesEarly(month, today)
+    ? `${drafts.length === 1 ? '1 factura lista' : `${drafts.length} facturas listas`} ${closeWhenText(close.opensOn, month, today)}`
+    : `${plural(drafts.length, 'factura', 'facturas')} por emitir`;
   // The numbers they would take, also while the month has days to go.
   const numbered = close.patients.status === 'ready' ? close.patients.invoices : [];
   const detail = numbered.length ? numberRanges(numbered) : missing ? (missing === 1 ? `Falta 1 ${documentName(without)}` : `Faltan ${missing} ${documentName(without, true)}`) : null;
@@ -238,7 +236,8 @@ function ClinicBanner({ due }: { due: ClinicDue }) {
   );
 }
 
-function MonthNav({ months, invoices, selected, onSelect }: { months: MonthState[]; invoices: Invoice[]; selected: Month; onSelect: (month: Month) => void }) {
+function MonthNav({ months, invoices, sessions, selected, onSelect }: { months: MonthState[]; invoices: Invoice[]; sessions: Session[]; selected: Month; onSelect: (month: Month) => void }) {
+  const today = madridDate(new Date());
   const groups = new Map<string, MonthState[]>();
   for (const m of months) {
     const { year, quarter } = quarterOf(m.month);
@@ -259,7 +258,7 @@ function MonthNav({ months, invoices, selected, onSelect }: { months: MonthState
                   <span className="flex flex-col leading-tight">
                     <span className="font-semibold">{monthTitle(m.month)}</span>
                     <span className="text-[13px] text-ink-2 tabular-nums">
-                      {m.invoices.length ? `${plural(m.invoices.length, 'factura', 'facturas')} · ${euros(cents)}` : `el ${dateShort(lastDayOfMonth(m.month)).slice(0, 5)}`}
+                      {m.invoices.length ? `${plural(m.invoices.length, 'factura', 'facturas')} · ${euros(cents)}` : closeWhenText(closeOpensOn(sessions, m.month, today), m.month, today)}
                     </span>
                   </span>
                   {m.pending.length ? <Chip tone="warn">Pendiente</Chip> : <Chip tone="ok">Emitidas</Chip>}

@@ -173,6 +173,30 @@ export function closeOpensOn(sessions: Pick<Session, 'date' | 'status'>[], month
   return opens < last ? opens : last;
 }
 
+/** Closing `month` on `today` is early: before its last day, when its invoices bill only the sessions held so far. */
+export const closesEarly = (month: Month, today: IsoDate): boolean => today < lastDayOfMonth(month);
+
+const dayMonth = (date: IsoDate) => dateShort(date).slice(0, 5);
+
+/** What she confirms before closing a month early, in plain words. */
+export const earlyCloseText = (month: Month): string =>
+  `Cierras ${monthName(month)} antes del ${dayMonth(lastDayOfMonth(month))}: estas facturas cobran solo las sesiones hechas hasta hoy. ` +
+  `Si después añades otra sesión de ${monthName(month)}, irá en una segunda factura a final de mes.`;
+
+/** Why Emitir waits on an early close she has not confirmed, or null. */
+export const earlyCloseBlock = (month: Month, today: IsoDate, confirmed: boolean): string | null =>
+  closesEarly(month, today) && !confirmed ? 'Confirma que cierras el mes antes de tiempo' : null;
+
+/**
+ * When a month closes, for the lists: "el 30/11", and ", o antes si lo confirmas" while it is under way and may close
+ * early (closeOpensOn before its last day).
+ */
+export const closeWhenText = (opensOn: IsoDate, month: Month, today: IsoDate): string => {
+  const last = lastDayOfMonth(month);
+  const early = today >= `${month}-01` && closesEarly(month, today) && opensOn < last;
+  return early ? `el ${dayMonth(last)}, o antes si lo confirmas` : `el ${dayMonth(last)}`;
+};
+
 export interface Close {
   /**
    * The first day the month can be closed (closeOpensOn): its last day at the latest, earlier once every session in it
