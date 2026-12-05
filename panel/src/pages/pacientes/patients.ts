@@ -1,6 +1,7 @@
 import { spanishDniIsValid } from '../../domain/dni';
 import { isReport } from '../../domain/sessions';
 import type { IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
+import { maxPriceCents, tooHighText } from '../ajustes/fields';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
 
 /** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
@@ -147,7 +148,9 @@ export function draftErrors(d: PatientDraft): DraftErrors {
   const errors: DraftErrors = {};
   if (!d.name.trim()) errors.name = 'Escribe el nombre';
   if (d.dni.trim() && !spanishDniIsValid(d.dni)) errors.dni = 'DNI no válido: revisa la letra';
-  if (parseEuros(d.price) === null) errors.price = 'Importe no válido';
+  const cents = parseEuros(d.price);
+  if (cents === null) errors.price = 'Importe no válido';
+  else if (cents > maxPriceCents) errors.price = tooHighText;
   if (!d.modality) errors.modality = 'Elige la modalidad';
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
   if (d.minor && d.tutorDni.trim() && !spanishDniIsValid(d.tutorDni)) errors.tutorDni = 'DNI no válido: revisa la letra';
