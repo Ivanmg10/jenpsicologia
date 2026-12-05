@@ -5,7 +5,7 @@ import { templatePresets } from '../../domain/template';
 import type { Settings } from '../../domain/types';
 import { defaultSettings } from '../../store/defaults';
 import { isDirty, type Draft } from './form';
-import { billingToSave, choicesToSave, hoursToSave, profileShown, profileToSave, remindersToSave, securityToSave, templateToSave } from './prepare';
+import { billingToSave, choicesToSave, hoursToSave, profileShown, profileToSave, remindersToSave, securityToSave, templateToSave, producerToSave } from './prepare';
 
 // "Sin guardar" in Ajustes: a form set back to what is saved has nothing to save, however she got back there.
 // Invented practice only.
@@ -70,5 +70,21 @@ describe('Ajustes forms set back to what is saved', () => {
     const template = templatePresets['su-diseno'];
     expect(isDirty(draft(['template', 'logos', 'legalText'], { template, logos: {}, legalText: saved.legalText }, templateToSave([])), saved)).toBe(false);
     expect(isDirty(draft(['template', 'logos', 'legalText'], { template: { ...template, lines: 'session' }, logos: {}, legalText: saved.legalText }, templateToSave([])), saved)).toBe(true);
+  });
+});
+
+describe('VeriFactu producer', () => {
+  const none = { name: '', taxId: '', address: '', place: '', signedOn: '' as const };
+  const producer = { name: 'Ana Prueba', taxId: '12345678Z', address: 'Calle Falsa 1, Murcia', place: 'Murcia', signedOn: '2026-12-05' as const };
+
+  it('is no change when she types in a field and clears it again before any producer is saved', () => {
+    expect(isDirty(draft(['verifactuProducer'], { verifactuProducer: none }, producerToSave), saved)).toBe(false);
+    expect(isDirty(draft(['verifactuProducer'], { verifactuProducer: { ...none, name: 'a' } }, producerToSave), saved)).toBe(true);
+  });
+
+  it('is no change for spaces around saved values, and saves them trimmed with the NIF upper-cased', () => {
+    const withProducer = { ...saved, verifactuProducer: producer };
+    expect(isDirty(draft(['verifactuProducer'], { verifactuProducer: { ...producer, place: 'Murcia ', taxId: '12345678z ' } }, producerToSave), withProducer)).toBe(false);
+    expect(producerToSave({ verifactuProducer: { ...producer, name: ' Ana Prueba ' } }).verifactuProducer?.name).toBe('Ana Prueba');
   });
 });

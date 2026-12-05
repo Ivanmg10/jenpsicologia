@@ -2,7 +2,7 @@ import { formatIban } from '../../domain/iban';
 import { originsOf, paymentMethodsOf } from '../../domain/labels';
 import { remindersOf } from '../../domain/reminders';
 import { logosInUse, reportConcept, templatePresets } from '../../domain/template';
-import type { Invoice, Profile, SecuritySettings, Settings } from '../../domain/types';
+import type { Invoice, Profile, SecuritySettings, Settings, VerifactuProducer } from '../../domain/types';
 import { sortDays } from './fields';
 
 // What each Ajustes form writes on Guardar, from the value it shows: useSettingsForm saves through these and compares
@@ -76,3 +76,11 @@ export const templateToSave =
     const keep = logosInUse(clean, invoices);
     return { ...value, template: clean, logos: Object.fromEntries(Object.entries(value.logos ?? {}).filter(([key]) => keep.has(key))) };
   };
+
+/** VeriFactu's producer: every field trimmed and the NIF upper-cased; nothing typed at all is no producer, as before. */
+export function producerToSave(value: Pick<Settings, 'verifactuProducer'>): Pick<Settings, 'verifactuProducer'> {
+  const p = value.verifactuProducer;
+  if (!p) return { verifactuProducer: undefined };
+  const trimmed: VerifactuProducer = { name: p.name.trim(), taxId: p.taxId.trim().toUpperCase(), address: p.address.trim(), place: p.place.trim(), signedOn: p.signedOn };
+  return { verifactuProducer: Object.values(trimmed).some((v) => v !== '') ? trimmed : undefined };
+}

@@ -8,6 +8,7 @@ import { dateShort } from '../../format';
 import { useData } from '../../store';
 import { Button, Card, Chip, Field } from '../../ui';
 import { Group, SaveBar, TextAreaField, useSettingsForm, Warn } from './form';
+import { producerToSave } from './prepare';
 
 // Ajustes > VeriFactu: where the tax-office records stand, their export, and the producer's declaración responsable
 // (which Orden HAC/1177/2024 art. 15.3 requires to be readable inside the system).
@@ -59,7 +60,7 @@ const noProducer: VerifactuProducer = { name: '', taxId: '', address: '', place:
 
 /** The producer's details the declaración and every record name (Orden HAC/1177/2024 art. 15.1 h to j and l). */
 function ProducerForm() {
-  const f = useSettingsForm('verifactu', ['verifactuProducer']);
+  const f = useSettingsForm('verifactu', ['verifactuProducer'], producerToSave);
   const producer = f.value.verifactuProducer ?? noProducer;
   const set = (patch: Partial<VerifactuProducer>) => f.set({ verifactuProducer: { ...producer, ...patch } });
   const nifWrong = producer.taxId.trim() !== '' && !spanishNifIsValid(producer.taxId);
