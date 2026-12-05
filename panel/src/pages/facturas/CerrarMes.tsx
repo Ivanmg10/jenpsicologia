@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { downloadInvoicePdf, downloadInvoicesZip, monthZipName } from '../../documents';
 import { amountDue, unitCents } from '../../domain/clinic';
-import { spanishDniIsValid } from '../../domain/dni';
+import { idProblem, idText, normalizeId } from '../../domain/idDocument';
 import { numberHead } from '../../domain/numbering';
 import { correctionOf } from '../../domain/rectify';
 import { lastDayOfMonth } from '../../domain/invoices';
@@ -419,10 +419,10 @@ function ReviewLine({ row, name, month }: { row: ReviewRow; name: (n: string) =>
         {patient.tutor ? (
           <span className="text-[13px] text-ink-2">
             Menor · factura a {name(patient.tutor.name)}
-            {patient.tutor.dni && ` · DNI ${patient.tutor.dni}`}
+            {patient.tutor.dni && ` · ${patient.tutor.foreignId ? '' : 'DNI '}${idText(patient.tutor.dni, patient.tutor.foreignId)}`}
           </span>
         ) : (
-          patient.dni && <span className="text-[13px] text-ink-2 tabular-nums">DNI {patient.dni}</span>
+          patient.dni && <span className="text-[13px] text-ink-2 tabular-nums">{patient.foreignId ? '' : 'DNI '}{idText(patient.dni, patient.foreignId)}</span>
         )}
       </div>
       <div className="flex flex-[1_1_auto] flex-wrap items-center justify-end gap-2">
@@ -545,17 +545,21 @@ function ReportAdd({ patient, month, name }: { patient: Patient; month: Month; n
   );
 }
 
+/** The missing document of the person billed, typed in place: a DNI or NIE, or the kind of document their file names. */
 function DniFix({ patient }: { patient: Patient }) {
   const toast = useToast();
   const [value, setValue] = useState('');
-  const dni = value.replace(/[\s.-]/g, '').toUpperCase();
-  const valid = spanishDniIsValid(dni);
-  const wrong = dni.length >= 9 && !valid;
+  const { foreignId } = patient.tutor ?? patient;
+  const dni = normalizeId(value, foreignId);
+  const problem = idProblem(dni, foreignId);
+  const valid = problem === null;
+  // A DNI or NIE is judged once it has its nine characters; another document as soon as it is typed.
+  const wrong = (foreignId ? dni.length > 0 : dni.length >= 9) && !valid;
   const id = `dni-${patient.id}`;
   const save = () => {
     if (!valid) return;
     actions.savePatient(patient.tutor ? { ...patient, tutor: { ...patient.tutor, dni } } : { ...patient, dni });
-    toast('DNI guardado', () => actions.savePatient(patient));
+    toast(foreignId ? 'Documento guardado' : 'DNI guardado', () => actions.savePatient(patient));
   };
   return (
     <form
@@ -566,13 +570,13 @@ function DniFix({ patient }: { patient: Patient }) {
       className="flex flex-wrap items-center justify-end gap-2"
     >
       <label htmlFor={id} className="text-[13px] font-semibold text-miss-fg">
-        {patient.tutor ? 'Falta DNI del tutor' : 'Falta DNI'}
+        {foreignId ? (patient.tutor ? 'Falta el documento del tutor' : 'Falta el documento') : patient.tutor ? 'Falta DNI del tutor' : 'Falta DNI'}
       </label>
       <input
         id={id}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        maxLength={12}
+        maxLength={foreignId ? 24 : 12}
         autoComplete="off"
         aria-invalid={wrong}
         aria-describedby={wrong ? `${id}-error` : undefined}
@@ -583,7 +587,7 @@ function DniFix({ patient }: { patient: Patient }) {
       </Button>
       {wrong && (
         <span id={`${id}-error`} role="alert" className="basis-full text-right text-[13px] font-semibold text-miss-fg">
-          Revisa la letra
+          {problem}
         </span>
       )}
     </form>
@@ -728,7 +732,7 @@ function MiniInvoice({ invoice, name }: { invoice: Invoice; name: (n: string) =>
         <span className="flex min-w-0 flex-col">
           <span className="font-bold text-accent-ink">CLIENTE</span>
           <span>{name(invoice.billTo.name)}</span>
-          <span>{invoice.billTo.taxId}</span>
+          <span>{idText(invoice.billTo.taxId, invoice.billTo.foreignId)}</span>
         </span>
       </div>
       <ul className="tabular-nums">

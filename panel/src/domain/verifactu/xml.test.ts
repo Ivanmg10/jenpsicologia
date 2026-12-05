@@ -169,3 +169,17 @@ describe('exportFiles', () => {
     expect(exportFiles(many, '2026-11-23').map((f) => f.name)).toEqual(['verifactu-registros-2026-11-23-1.xml', 'verifactu-registros-2026-11-23-2.xml']);
   });
 });
+
+describe('a recipient with a foreign document', () => {
+  it('writes IDOtro in the XSD order: CodigoPais, IDType, ID (IDOtroType)', async () => {
+    const passport = { ...run.invoices[2], billTo: { ...run.invoices[2].billTo, taxId: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } };
+    const { state: withPassport } = await registerInvoices(initialVerifactuState, [passport], settings, now);
+    const [idOtro] = all(parse(regFactuXml(submissions(withPassport.records)[0])), 'IDOtro');
+    expectXsdOrder(idOtro, ['CodigoPais', 'IDType*', 'ID*']);
+    expect(idOtro.children.map((c) => [local(c), c.text])).toEqual([
+      ['CodigoPais', 'FR'],
+      ['IDType', '03'],
+      ['ID', 'AB1234567'],
+    ]);
+  });
+});

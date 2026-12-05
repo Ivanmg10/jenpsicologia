@@ -95,6 +95,16 @@ describe('buildMonthInvoices on the design data', () => {
     expect(run.warnings.filter((w) => w.kind === 'invalidTaxId')).toEqual([]);
   });
 
+  it('bills a foreign document as it is, and warns only about one that is wrong', () => {
+    const lucia = completed.find((p) => p.id === 'lucia')!;
+    const withPassport = completed.map((p) => (p.id === 'lucia' ? { ...p, dni: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } : p));
+    const run = buildMonthInvoices(withPassport, novemberSessions, '2026-11', sampleSettings, '2026-11-30');
+    expect(invoicesOf(run).find((i) => i.patientId === 'lucia')?.billTo).toMatchObject({ name: lucia.name, taxId: 'AB1234567', foreignId: { type: '03', country: 'FR' } });
+    expect(run.warnings.filter((w) => w.kind === 'invalidTaxId')).toEqual([]);
+    const noCountry = withPassport.map((p) => (p.id === 'lucia' ? { ...p, foreignId: { type: '03' as const, country: '' } } : p));
+    expect(buildMonthInvoices(noCountry, novemberSessions, '2026-11', sampleSettings, '2026-11-30').warnings).toContainEqual({ kind: 'invalidTaxId', patientId: 'lucia', taxId: 'AB1234567' });
+  });
+
   it('bills a minor to the tutor', () => {
     const invoices = invoicesOf(buildMonthInvoices(completed, novemberSessions, '2026-11', sampleSettings, '2026-11-30'));
     const daniel = invoices.find((i) => i.patientId === 'daniel');

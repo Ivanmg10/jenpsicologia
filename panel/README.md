@@ -52,7 +52,8 @@ Patient data is health data (GDPR art. 9): tests, demos and screenshots use inve
   moves the series with `advanceSeries` (`src/domain/numbering.ts`); once a series has an invoice nothing else
   moves it (`keep_issued_series` on the server, `keepIssuedSeries` on the panel's copy), so Ajustes locks Siguiente. Rectificativas take their own series
   (art. 6.1.a) and their PDF names the invoice they correct and why (art. 15). Every invoice prints her NIF, her address
-  and the recipient's NIF and address (art. 6.1.d, e): the template cannot hide them and a month or clinic invoice does
+  and the recipient's NIF and address (art. 6.1.d, e); someone without a Spanish DNI or NIE is identified by a passport
+  or another document with its country, which the invoice names and their record carries in IDOtro (`idDocument.ts`): the template cannot hide them and a month or clinic invoice does
   not issue without them. An invoice is dated the day it is issued (art. 11.1; its VeriFactu record the same day): a
   month closes on its last day, Madrid time, or earlier once every session in it has happened (art. 11 and 13.2:
   `closeOpensOn`, `billing.ts`; the clinic's invoice still waits for the last day), and the store refuses an invoice dated any

@@ -1,3 +1,4 @@
+import { normalizeId } from '../idDocument';
 import { lastDayOfMonth } from '../invoices';
 import type { Invoice, InvoiceVerifactu, Settings, VerifactuProducer } from '../types';
 import { fechaAeat, importe, madridDate, madridDateTime, normalNif } from './fields';
@@ -62,9 +63,15 @@ export function verifactuProblems(invoices: Invoice[], mode: VerifactuState['mod
   return problems;
 }
 
+/**
+ * The person billed. A document other than a Spanish NIF goes in IDOtro with its country and kind (domain/idDocument.ts
+ * checks them as Validaciones 3.1.3.13 does); a Spanish one in NIF, and one typed with no kind that is not 9 characters
+ * (an invoice from before foreign documents) as "otro documento probatorio" without a country.
+ */
 const destinatario = (billTo: Invoice['billTo']): Destinatario => {
+  const { foreignId } = billTo;
+  if (foreignId) return { NombreRazon: billTo.name, IDOtro: { CodigoPais: foreignId.country, IDType: foreignId.type, ID: normalizeId(billTo.taxId, foreignId) } };
   const id = normalNif(billTo.taxId);
-  // A Spanish NIF or NIE is 9 characters; anything else (a foreign passport) goes as "otro documento probatorio".
   return /^[0-9A-Z]{9}$/.test(id) ? { NombreRazon: billTo.name, NIF: id } : { NombreRazon: billTo.name, IDOtro: { IDType: '06', ID: billTo.taxId.trim() } };
 };
 

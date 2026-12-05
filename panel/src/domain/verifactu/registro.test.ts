@@ -152,10 +152,38 @@ describe('registerInvoices', () => {
     expect(record.Desglose).toEqual([{ Impuesto: '01', ClaveRegimen: '01', OperacionExenta: 'E1', BaseImponibleOimporteNoSujeto: '1800.00' }]);
   });
 
-  it('identifies a recipient without a Spanish NIF by IDOtro 06', async () => {
-    const foreign = { ...october[0], billTo: { ...october[0].billTo, taxId: 'P-1234567890' } };
-    const { state } = await registerInvoices(initialVerifactuState, [foreign], settings, now);
-    expect(altas(state.records)[0].Destinatarios).toEqual([{ NombreRazon: foreign.billTo.name, IDOtro: { IDType: '06', ID: 'P-1234567890' } }]);
+  it('identifies a recipient with a foreign document by IDOtro: its country, its kind (lista L7) and its number', async () => {
+    const kinds = [
+      { foreignId: { type: '02', country: 'FR' }, taxId: 'fr 12345678901', id: 'FR12345678901' },
+      { foreignId: { type: '03', country: 'FR' }, taxId: 'ab1234567', id: 'AB1234567' },
+      { foreignId: { type: '03', country: 'ES' }, taxId: 'PAA123456', id: 'PAA123456' },
+      { foreignId: { type: '04', country: 'DE' }, taxId: 'T22000129', id: 'T22000129' },
+      { foreignId: { type: '05', country: 'GB' }, taxId: 'RC-2024-0042', id: 'RC-2024-0042' },
+      { foreignId: { type: '06', country: 'MA' }, taxId: 'X-778899', id: 'X-778899' },
+    ] as const;
+    const invoices = kinds.map((k, i) => ({ ...october[i], billTo: { ...october[i].billTo, taxId: k.taxId, foreignId: k.foreignId } }));
+    const { state } = await registerInvoices(initialVerifactuState, invoices, settings, now);
+    expect(altas(state.records).map((r) => r.Destinatarios)).toEqual(
+      kinds.map((k, i) => [{ NombreRazon: invoices[i].billTo.name, IDOtro: { CodigoPais: k.foreignId.country, IDType: k.foreignId.type, ID: k.id } }]),
+    );
+  });
+
+  it('keeps a Spanish DNI or NIE in NIF, and an old document typed without its kind as IDOtro 06', async () => {
+    const nie = { ...october[0], billTo: { ...october[0].billTo, taxId: 'x0000000t' } };
+    const old = { ...october[1], billTo: { ...october[1].billTo, taxId: 'P-1234567890' } };
+    const { state } = await registerInvoices(initialVerifactuState, [nie, old], settings, now);
+    expect(altas(state.records).map((r) => r.Destinatarios)).toEqual([
+      [{ NombreRazon: nie.billTo.name, NIF: 'X0000000T' }],
+      [{ NombreRazon: old.billTo.name, IDOtro: { IDType: '06', ID: 'P-1234567890' } }],
+    ]);
+  });
+
+  it('chains the same whatever document identifies the recipient: the huella leaves it out', async () => {
+    const passport = october.slice(0, 2).map((i) => ({ ...i, billTo: { ...i.billTo, taxId: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } }));
+    const spanish = await registerInvoices(initialVerifactuState, october.slice(0, 2), settings, now);
+    const foreign = await registerInvoices(initialVerifactuState, passport, settings, now);
+    expect(foreign.state.records.map((r) => r.Huella)).toEqual(spanish.state.records.map((r) => r.Huella));
+    expect(foreign.state.lastHash).toBe(spanish.state.lastHash);
   });
 
   it('registers a corrective invoice by substitution, with its R type and what the replaced invoice declared', async () => {

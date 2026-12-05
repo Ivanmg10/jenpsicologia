@@ -339,6 +339,16 @@ async function imagesOf(bytes: Uint8Array): Promise<{ width: number; height: num
     });
 }
 
+describe('the document of the person billed', () => {
+  it('prints a foreign document named, with its country, where a DNI prints alone', async () => {
+    const passport = { ...lucia, billTo: { ...lucia.billTo, taxId: 'AB1234567', foreignId: { type: '03' as const, country: 'FR' } } };
+    const lines = await textOf(await render(passport));
+    expect(lines).toContain('Pasaporte AB1234567 (Francia)');
+    expect(lines).not.toContain('11111111H');
+    expect(await textOf(await render(lucia))).toContain('11111111H');
+  });
+});
+
 describe('her logo on the invoice', () => {
   it('prints clean: no light fringe round its letters and no stray specks of the page it was cut from', async () => {
     const [logo] = await imagesOf(await render(lucia));

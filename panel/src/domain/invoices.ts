@@ -1,5 +1,5 @@
 import { retentionOf, unitCents } from './clinic';
-import { spanishDniIsValid } from './dni';
+import { idProblem } from './idDocument';
 import { formatInvoiceNumber, nextSequence } from './numbering';
 import { inMonth, isReport, toInvoice } from './sessions';
 import { conceptOf, templateOf } from './template';
@@ -19,8 +19,9 @@ export function lastDayOfMonth(month: Month): IsoDate {
 function billToOf(payer: Patient | Tutor | Clinic, taxId: string | null): BillTo {
   const { name, address, postalCode, city, province } = payer;
   const phone = 'phone' in payer ? payer.phone : undefined;
+  const foreignId = 'foreignId' in payer ? payer.foreignId : undefined;
   const optional = Object.entries({ address, postalCode, city, province, phone }).filter(([, value]) => value?.trim());
-  return { name, taxId, ...Object.fromEntries(optional.map(([key, value]) => [key, value!.trim()])) };
+  return { name, taxId, ...(foreignId && { foreignId }), ...Object.fromEntries(optional.map(([key, value]) => [key, value!.trim()])) };
 }
 
 /**
@@ -54,7 +55,7 @@ export function buildMonthInvoices(patients: Patient[], sessions: Session[], mon
       const payer = patient.tutor ?? patient;
       const taxId = payer.dni?.trim() || null;
       if (!taxId) blocking.push({ kind: 'missingTaxId', patientId: patient.id, billTo: payer.name });
-      else if (!spanishDniIsValid(taxId)) warnings.push({ kind: 'invalidTaxId', patientId: patient.id, taxId });
+      else if (idProblem(taxId, payer.foreignId)) warnings.push({ kind: 'invalidTaxId', patientId: patient.id, taxId });
       if (!payer.address?.trim()) blocking.push({ kind: 'missingAddress', patientId: patient.id, billTo: payer.name });
       const unpaid = list.filter((session) => session.payment === null);
       if (unpaid.length) warnings.push({ kind: 'unpaid', patientId: patient.id, sessionIds: ids(unpaid) });

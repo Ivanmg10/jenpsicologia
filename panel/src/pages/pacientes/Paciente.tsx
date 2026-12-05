@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { InvoiceActions } from '../facturas/InvoiceActions';
 import { Link, useNavigate, useParams } from 'react-router';
 import { downloadInvoicePdf, downloadInvoicesZip } from '../../documents';
+import { idText } from '../../domain/idDocument';
 import { modalityLabel } from '../../domain/labels';
 import { patientStatuses, statusLabel } from '../../domain/patientStatus';
 import { isReport } from '../../domain/sessions';
@@ -205,7 +206,7 @@ function Details({ patient }: { patient: Patient }) {
       <dl className="px-6">
         <Item label="Teléfono">{patient.phone}</Item>
         <Item label="Email">{patient.email}</Item>
-        <Item label="DNI">{patient.dni ?? (patient.tutor ? '' : <span className="font-semibold text-warn-fg">Falta</span>)}</Item>
+        <Item label={patient.foreignId ? 'Documento' : 'DNI'}>{patient.dni ? idText(patient.dni, patient.foreignId) : patient.tutor ? '' : <span className="font-semibold text-warn-fg">Falta</span>}</Item>
         <Item label="Dirección">{addressText(patient)}</Item>
         <Item label="Precio por sesión">{euros(patient.priceCents)}</Item>
         <Item label="Modalidad">{modalityLabel[patient.modality]}</Item>
@@ -215,7 +216,7 @@ function Details({ patient }: { patient: Patient }) {
       <h3 className="px-6 pt-4 pb-1 text-[13px] font-semibold tracking-wider text-muted uppercase">Facturar a</h3>
       <dl className="px-6 pb-4">
         <Item label={patient.tutor ? 'Tutor o tutora' : 'Nombre'}>{displayName(billTo, discreet)}</Item>
-        <Item label="DNI">{billTo.dni ?? <span className="font-semibold text-warn-fg">Falta</span>}</Item>
+        <Item label={billTo.foreignId ? 'Documento' : 'DNI'}>{billTo.dni ? idText(billTo.dni, billTo.foreignId) : <span className="font-semibold text-warn-fg">Falta</span>}</Item>
         {patient.tutor && (
           <>
             <Item label="Teléfono">{patient.tutor.phone}</Item>
