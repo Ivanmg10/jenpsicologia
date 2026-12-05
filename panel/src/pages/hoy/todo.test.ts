@@ -4,6 +4,10 @@ import { herClinicLines } from '../../domain/clinic';
 import type { Clinic, Invoice, Session } from '../../domain/types';
 import { todo, todoCount } from './todo';
 
+/** A month's patient invoices as Hoy reads them: the sessions they bill. */
+const billing = (month: string, sessions: Session[]) =>
+  ({ month, kind: 'patient', lines: sessions.filter((s) => s.date.startsWith(month)).map((s) => ({ sessionId: s.id })) }) as Invoice;
+
 describe('Por hacer', () => {
   it('lists the sample practice\'s to-dos on 23 November', () => {
     const t = todo(samplePatients, sampleSessions, [], '2026-11-23');
@@ -14,7 +18,7 @@ describe('Por hacer', () => {
   });
 
   it('drops the month close once last month is invoiced, and in a month with nothing to invoice', () => {
-    const october = { month: '2026-10', kind: 'patient' } as Invoice;
+    const october = billing('2026-10', sampleSessions);
     expect(todo(samplePatients, sampleSessions, [october], '2026-11-23').closeMonth).toBeNull();
     expect(todo(samplePatients, sampleSessions, [], '2027-03-01').closeMonth).toBeNull();
   });
@@ -22,7 +26,7 @@ describe('Por hacer', () => {
   it('says "Hoy toca facturar" on the month\'s last day while it has sessions and no invoices', () => {
     expect(todo(samplePatients, sampleSessions, [], '2026-11-30').closeToday).toBe('2026-11');
     expect(todo(samplePatients, sampleSessions, [], '2026-11-29').closeToday).toBeNull();
-    expect(todo(samplePatients, sampleSessions, [{ month: '2026-11', kind: 'patient' } as Invoice], '2026-11-30').closeToday).toBeNull();
+    expect(todo(samplePatients, sampleSessions, [billing('2026-11', sampleSessions)], '2026-11-30').closeToday).toBeNull();
     expect(todoCount(todo(samplePatients, sampleSessions, [], '2026-11-30'))).toBe(todoCount(todo(samplePatients, sampleSessions, [], '2026-11-29')) + 1);
   });
 
@@ -37,7 +41,7 @@ describe('Por hacer', () => {
     const t = todo(samplePatients, sampleSessions, [], '2026-12-02', [], settings);
     expect(t.clinic).toEqual({ month: '2026-11', dueBy: '2026-12-15', late: false });
     expect(todoCount(t)).toBe(todoCount(todo(samplePatients, sampleSessions, [], '2026-12-02', [], { ...settings, clinic: null })) + 1);
-    expect(todo(samplePatients, sampleSessions, [{ month: '2026-11', kind: 'clinic' } as Invoice], '2026-12-02', [], settings).clinic).toBeNull();
+    expect(todo(samplePatients, sampleSessions, [{ month: '2026-11', kind: 'clinic', lines: [] } as unknown as Invoice], '2026-12-02', [], settings).clinic).toBeNull();
     expect(todo(samplePatients, sampleSessions, [], '2026-12-02', [], { ...settings, clinicSkipped: ['2026-11'] }).clinic).toBeNull();
     expect(todo(samplePatients, sampleSessions, [], '2026-12-20', [], settings).clinic?.late).toBe(true);
   });
@@ -94,5 +98,16 @@ describe('Por hacer', () => {
     const t = todo(samplePatients, [...sampleSessions, informe], [], '2027-02-03');
     expect(t.unpaid).toEqual({ count: 6, cents: 23_500 + 15_000 });
     expect(t.closeMonth).toBe('2027-01');
+  });
+
+  it('asks again for a month closed early when she adds a session to it afterwards, never leaving it unbilled', () => {
+    // November closed on the 26th with every session until then held; on the 27th she books one more for the 28th.
+    const held = sampleSessions.filter((s) => s.date < '2026-11-26').map((s) => (s.status === 'upcoming' ? { ...s, status: 'done' as const } : s));
+    const closed = billing('2026-11', held);
+    const late: Session = { ...held.find((s) => s.date.startsWith('2026-11'))!, id: 'late', date: '2026-11-28', status: 'done', payment: null };
+    expect(todo(samplePatients, held, [closed], '2026-11-30').closeToday).toBeNull();
+    expect(todo(samplePatients, [...held, late], [closed], '2026-11-30').closeToday).toBe('2026-11');
+    expect(todo(samplePatients, [...held, late], [closed], '2026-12-02').closeMonth).toBe('2026-11');
+    expect(todo(samplePatients, [...held, late], [closed, billing('2026-11', [late])], '2026-12-02').closeMonth).toBeNull();
   });
 });

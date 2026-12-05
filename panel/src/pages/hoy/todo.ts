@@ -4,7 +4,7 @@ import { lastDayOfMonth } from '../../domain/invoices';
 import { isCurrent } from '../../domain/patientStatus';
 import { toInvoice } from '../../domain/sessions';
 import type { Invoice, IsoDate, Month, Patient, Session, Settings, Task } from '../../domain/types';
-import { clinicPending, type ClinicDue } from '../facturas/billing';
+import { clinicPending, invoicedIds, type ClinicDue } from '../facturas/billing';
 import { missingDni } from '../pacientes/patients';
 import { addMonths, isUnmarked, isUnpaid } from '../sesiones/schedule';
 import { dueTasks } from './tasks';
@@ -16,9 +16,9 @@ export interface Todo {
   unmarked: { count: number };
   /** Held and not paid, any month: Sesiones lists them all under Sin cobrar (EVERY_MONTH). */
   unpaid: { count: number; cents: number };
-  /** Last month, while it has sessions to invoice and no invoice yet. */
+  /** Last month, while it has sessions no invoice covers yet. */
   closeMonth: Month | null;
-  /** This month on its last day, the day its invoices go out (RD 1619/2012 art. 13.2), while it has none yet. */
+  /** This month on its last day, the day its invoices go out at the latest (RD 1619/2012 art. 13.2), while a session in it has none. */
   closeToday: Month | null;
   /** The clinic's invoice still to issue, with its deadline, the 15th of the next month (art. 13.2). */
   clinic: ClinicDue | null;
@@ -53,8 +53,10 @@ export function todo(
   const unmarked = sessions.filter((s) => isUnmarked(s, today));
   const thisMonth = today.slice(0, 7);
   const lastMonth = addMonths(thisMonth, -1);
-  const due = (month: Month) =>
-    sessions.some((s) => s.date.startsWith(month) && toInvoice(s, billedOutsideUntil)) && !invoices.some((i) => i.month === month && i.kind === 'patient');
+  // A month is due while a session in it is still to invoice: before its close, and again when one is added after an
+  // early close (a late session gets an invoice of its own, Cerrar el mes).
+  const covered = invoicedIds(invoices);
+  const due = (month: Month) => sessions.some((s) => s.date.startsWith(month) && toInvoice(s, billedOutsideUntil) && !covered.has(s.id));
   return {
     missingDni: patients.filter((p) => isCurrent(p) && missingDni(p)),
     unmarked: { count: unmarked.length },
