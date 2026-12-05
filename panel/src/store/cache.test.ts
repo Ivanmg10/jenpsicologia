@@ -31,16 +31,25 @@ afterEach(() => vi.unstubAllGlobals());
 describe('cache', () => {
   it('reads back what it saved, per account', () => {
     expect(cache.load('a')).toBeNull();
-    cache.save('a', { data, queue });
-    expect(cache.load('a')).toEqual(JSON.parse(JSON.stringify({ data, queue })));
+    cache.save('a', { data, queue, unremovedFiles: ['p9'], heldRemovals: [] });
+    expect(cache.load('a')).toEqual(JSON.parse(JSON.stringify({ data, queue, unremovedFiles: ['p9'], heldRemovals: [] })));
     expect(cache.load('b')).toBeNull();
   });
 
   it('keeps unsent writes after the data is forgotten, and nothing once both are gone', () => {
-    cache.save('a', { data: null, queue });
-    expect(cache.load('a')).toEqual({ data: null, queue });
-    cache.save('a', { data: null, queue: [] });
+    cache.save('a', { data: null, queue, unremovedFiles: [], heldRemovals: [] });
+    expect(cache.load('a')).toEqual({ data: null, queue, unremovedFiles: [], heldRemovals: [] });
+    cache.save('a', { data: null, queue: [], unremovedFiles: [], heldRemovals: [] });
     expect(local.length).toBe(0);
+  });
+
+  it('keeps the documents storage refused to remove after the data is forgotten, and reads a copy from before the list with none', () => {
+    cache.save('a', { data: null, queue: [], unremovedFiles: ['p9'], heldRemovals: [] });
+    expect(cache.load('a')).toEqual({ data: null, queue: [], unremovedFiles: ['p9'], heldRemovals: [] });
+    cache.save('c', { data: null, queue: [], unremovedFiles: [], heldRemovals: ['p8'] });
+    expect(cache.load('c')).toEqual({ data: null, queue: [], unremovedFiles: [], heldRemovals: ['p8'] });
+    localStorage.setItem('eden.local.b', JSON.stringify({ data: null, queue }));
+    expect(cache.load('b')).toEqual({ data: null, queue, unremovedFiles: [], heldRemovals: [] });
   });
 
   it.each([
@@ -59,9 +68,9 @@ describe('cache', () => {
     };
     vi.stubGlobal('localStorage', { ...memoryStorage(), getItem: refuse, setItem: refuse });
     expect(cache.load('a')).toBeNull();
-    expect(() => cache.save('a', { data, queue })).not.toThrow();
+    expect(() => cache.save('a', { data, queue, unremovedFiles: [], heldRemovals: [] })).not.toThrow();
     vi.stubGlobal('localStorage', undefined);
     expect(cache.load('a')).toBeNull();
-    expect(() => cache.save('a', { data, queue })).not.toThrow();
+    expect(() => cache.save('a', { data, queue, unremovedFiles: [], heldRemovals: [] })).not.toThrow();
   });
 });

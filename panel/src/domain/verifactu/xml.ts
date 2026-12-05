@@ -77,7 +77,9 @@ const alta = (r: RegistroAlta): XmlNode =>
       r.Destinatarios.map((d) =>
         sf('IDDestinatario', [
           sf('NombreRazon', d.NombreRazon),
-          'NIF' in d ? sf('NIF', d.NIF) : sf('IDOtro', [sf('IDType', d.IDOtro.IDType), sf('ID', d.IDOtro.ID)]),
+          'NIF' in d
+            ? sf('NIF', d.NIF)
+            : sf('IDOtro', [...(d.IDOtro.CodigoPais ? [sf('CodigoPais', d.IDOtro.CodigoPais)] : []), sf('IDType', d.IDOtro.IDType), sf('ID', d.IDOtro.ID)]),
         ]),
       ),
     ),

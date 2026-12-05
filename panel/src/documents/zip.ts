@@ -1,5 +1,6 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { amountDue } from '../domain/clinic';
+import { idText } from '../domain/idDocument';
 import { ledgerTotal, periodLedger, type LedgerRow } from '../domain/rectify';
 import type { Choice, Invoice, Session } from '../domain/types';
 import { dateShort } from '../format';
@@ -33,7 +34,7 @@ export function summaryCsv(invoices: Invoice[], all: Invoice[], sessions: Readon
     const { paid, methods } = invoicePayment(invoice, sessions);
     const cobro = row.sign === -1 || paid === null ? '' : paid ? methodsText(methods, labels) : 'Pendiente';
     const signed = (cents: number) => amount(row.sign === -1 ? -cents : cents);
-    return [invoice.number, dateShort(invoice.date), invoice.billTo.name, invoice.billTo.taxId, signed(invoice.totalCents), signed(withheld(invoice)), signed(amountDue(invoice)), cobro, note(row)];
+    return [invoice.number, dateShort(invoice.date), invoice.billTo.name, idText(invoice.billTo.taxId, invoice.billTo.foreignId), signed(invoice.totalCents), signed(withheld(invoice)), signed(amountDue(invoice)), cobro, note(row)];
   });
   const sum = (of: (invoice: Invoice) => number) => amount(ledgerTotal(ledger, of));
   const totals = ['Total', '', '', '', sum((i) => i.totalCents), sum(withheld), sum(amountDue), '', ''];

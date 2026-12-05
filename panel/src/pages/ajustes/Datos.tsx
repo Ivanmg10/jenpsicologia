@@ -55,12 +55,20 @@ export function Datos() {
     setImporting(true);
     try {
       clearDrafts();
-      const { invoices } = await actions.importBackup(incoming);
+      const { invoices, dropped } = await actions.importBackup(incoming);
       setCopy(null);
-      // Invoices that came in stay for good, so Deshacer is offered only when none did.
+      // Invoices that came in stay for good, so Deshacer is offered only when none did. The documents of the patients the
+      // copy left out go once it is no longer offered; Deshacer brings those patients back with theirs.
       toast(
         'Copia importada',
-        invoices === 0 ? () => void actions.importBackup(before).catch((error: unknown) => toast(failure(error))) : undefined,
+        invoices === 0
+          ? () =>
+              void actions
+                .importBackup(before)
+                .then((undone) => actions.releaseRemovals(undone.dropped))
+                .catch((error: unknown) => toast(failure(error)))
+          : undefined,
+        () => actions.releaseRemovals(dropped),
       );
     } catch (error) {
       toast(failure(error));
@@ -103,7 +111,7 @@ export function Datos() {
             {hasInvoices
               ? `Se cambian pacientes, sesiones y ajustes por los de la copia: ${copy.patients.length} pacientes, ${copy.sessions.length} sesiones. Tus facturas no cambian.`
               : `Se cambian todos los datos por los de la copia: ${copy.patients.length} pacientes, ${copy.sessions.length} sesiones, ${copy.invoices.length} facturas.`}{' '}
-            Los documentos no se importan: cada ficha conserva los que ya tiene.
+            Los documentos no se importan: cada ficha que sigue conserva los suyos, y los de las fichas que no están en la copia se eliminan.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button autoFocus disabled={importing} className="border-warn-fg text-warn-fg" onClick={() => void importCopy(copy)}>

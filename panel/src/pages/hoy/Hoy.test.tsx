@@ -79,6 +79,31 @@ describe('Hoy', () => {
     expect(reminders.match(/wa\.me/g)).toHaveLength(1);
   });
 
+  it('opens every month\'s unpaid sessions from "cobros pendientes", the ones it counts', () => {
+    const link = /<a class="[^"]*" href="([^"]+)"[^>]*>(?:(?!<\/a>).)*2 cobros pendientes/.exec(html);
+    expect(link?.[1].replace(/&amp;/g, '&')).toBe('/sesiones?mes=todos&filtro=sincobrar');
+  });
+
+  it('opens exactly the patients it counts from "pacientes sin DNI"', () => {
+    const link = /<a class="[^"]*" href="([^"]+)"[^>]*>(?:(?!<\/a>).)*2 pacientes sin DNI/.exec(html);
+    expect(link?.[1]).toBe('/pacientes?filtro=sindocumento');
+  });
+
+  it('opens every month\'s unmarked past sessions from "sin marcar", the ones it counts', () => {
+    const before = store.data as { sessions: Session[] };
+    // Two past sessions nobody marked, weeks apart, so in two months whatever today is.
+    const unmarked = [session({ id: 'u1', date: addDays(today, -40), status: 'upcoming', payment: null }), session({ id: 'u2', date: addDays(today, -3), status: 'upcoming', payment: null })];
+    store.data = { ...before, sessions: [...before.sessions, ...unmarked] };
+    const withUnmarked = renderToStaticMarkup(
+      <MemoryRouter>
+        <Hoy />
+      </MemoryRouter>,
+    );
+    store.data = before;
+    const link = /<a class="[^"]*" href="([^"]+)"[^>]*>(?:(?!<\/a>).)*2 sesiones sin marcar/.exec(withUnmarked);
+    expect(link?.[1].replace(/&amp;/g, '&')).toBe('/sesiones?mes=todos&filtro=sinmarcar');
+  });
+
   it('charges a no-show in one tap, and offers the payment of one she charges', () => {
     const marta = html.slice(html.indexOf(named('marta')), html.indexOf(named('andres')));
     expect(marta).toContain('Cobrar igualmente');

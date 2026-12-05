@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-router';
+import { Link, matchPath, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import logo from '../../src/assets/eden-rotulo-transparente.png';
 import { idleExpired, signOut, useAuth, useIdleLock } from './auth';
 import { Icon, type IconName } from './Icon';
-import { clearNotice, reload, useData, useStatus } from './store';
+import { actions, clearNotice, reload, useData, usePending, useStatus, type StoreStatus } from './store';
 import { ThemeToggle } from './ThemeToggle';
 import { Button, useToast } from './ui';
 import { useNewVersion } from './version';
@@ -28,8 +28,18 @@ const phoneTabs: { path: string; label: string; icon: IconName; covers: string[]
 
 const gutter = 'px-[clamp(16px,4vw,48px)]';
 
-/** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes it links to. */
-const beforeOnboarding = (pathname: string) => /^\/(bienvenida|ayuda|ajustes)(\/|$)/.test(pathname);
+/**
+ * Where the round + (Nueva sesión) shows on a phone (and, on a wider screen, the header's + Sesión only once she has
+ * finished Bienvenida: before that Nueva sesión sends her back to it): not on the new-session form, which it would cover and lead back to,
+ * nor on screens that are a form of their own (Cerrar mes, Rectificar, Ajustes, Bienvenida), where it would sit over
+ * their buttons. A plain function of the address, so the hooks Shell calls never change from one page to the next.
+ */
+export const showsNewSessionButton = (pathname: string, onboarded: boolean): boolean =>
+  onboarded &&
+  !['/sesiones/nueva', '/facturas/cerrar/:month', '/facturas/:id/rectificar', '/ajustes/*', '/bienvenida'].some((pattern) => matchPath(pattern, pathname));
+
+/** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes and Pacientes it links to. */
+export const beforeOnboarding = (pathname: string): boolean => /^\/(bienvenida|ayuda|ajustes|pacientes)(\/|$)/.test(pathname);
 
 /** Every signed-in page: sends her to Acceso when signed out and to Bienvenida until she has set the panel up. */
 export function Shell() {
@@ -42,10 +52,6 @@ export function Shell() {
   const lock = auth.phase === 'signedIn' && store.phase === 'ready' ? lockMinutes : null;
   useIdleLock(lock);
   useNotices();
-  // On the new-session form the floating button would cover its fields and lead to the same page.
-  // The round + stays off screens that are a form of their own, where it would sit over their buttons.
-  const onNewSession = useMatch('/sesiones/nueva') !== null;
-  const onForm = useMatch('/facturas/cerrar/:month') !== null || useMatch('/facturas/:id/rectificar') !== null || useMatch('/ajustes/*') !== null;
 
   if (auth.phase === 'signedOut') return <Navigate to={`/acceso?volver=${encodeURIComponent(pathname + search)}`} replace />;
   if (auth.phase === 'starting' || store.phase !== 'ready' || idleExpired(lock)) return <Waiting offline={store.sync === 'offline'} />;
@@ -80,24 +86,27 @@ export function Shell() {
         <div className="flex items-center gap-3">
           <SyncState className="max-md:hidden" />
           <ThemeToggle />
-          <Link
-            to="/sesiones/nueva"
-            className="hidden h-11 items-center gap-2 rounded-control bg-accent px-[18px] font-semibold text-on-accent hover:bg-accent-hover sm:inline-flex"
-          >
-            <Icon name="plus" size={18} strokeWidth={2} />
-            Sesión
-          </Link>
+          {onboarded && (
+            <Link
+              to="/sesiones/nueva"
+              className="hidden h-11 items-center gap-2 rounded-control bg-accent px-[18px] font-semibold text-on-accent hover:bg-accent-hover sm:inline-flex"
+            >
+              <Icon name="plus" size={18} strokeWidth={2} />
+              Sesión
+            </Link>
+          )}
           <AccountMenu />
         </div>
       </header>
 
       <OfflineStrip />
+      <UnremovedFilesBar />
       <NewVersionBar />
       <main className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 pt-7 pb-[calc(160px+env(safe-area-inset-bottom))] sm:pb-12 ${gutter}`}>
         <Outlet />
       </main>
 
-      {!onNewSession && !onForm && (
+      {showsNewSessionButton(pathname, onboarded) && (
         <Link
           to="/sesiones/nueva"
           aria-label="Nueva sesión"
@@ -111,27 +120,50 @@ export function Shell() {
   );
 }
 
-const syncText = { saved: 'Guardado', saving: 'Guardando…', offline: 'Sin conexión, se guardará al volver' } as const;
-const syncShort = { saved: 'Guardado', saving: 'Guardando…', offline: 'Sin conexión' } as const;
+/** What the header says about her changes; offline, how many wait for the connection ("short": the phone's header). */
+export function syncText(sync: StoreStatus['sync'], pending: number, short = false): string {
+  if (sync === 'saved') return 'Guardado';
+  if (sync === 'saving') return 'Guardando…';
+  if (short) return 'Sin conexión';
+  if (pending === 0) return 'Sin conexión: lo que cambies se guardará al volver';
+  return `Sin conexión: ${pending === 1 ? '1 cambio se guardará' : `${pending} cambios se guardarán`} al volver`;
+}
 
 /** Whether her changes have reached the server: a dot and a word on a phone (the strip below says the rest offline). */
 function SyncState({ className }: { className: string }) {
   const { sync } = useStatus();
+  const pending = usePending();
   return (
     <span role="status" className={`flex items-center gap-1.5 text-xs md:text-[13px] ${sync === 'offline' ? 'font-semibold text-warn-fg' : 'text-muted'} ${className}`}>
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${sync === 'saved' ? 'bg-ok-fg' : 'bg-warn-dot'}`} />
-      <span className="md:hidden">{syncShort[sync]}</span>
-      <span className="max-md:hidden">{syncText[sync]}</span>
+      <span className="md:hidden">{syncText(sync, pending, true)}</span>
+      <span className="max-md:hidden">{syncText(sync, pending)}</span>
     </span>
   );
 }
 
 function OfflineStrip() {
   const { sync } = useStatus();
+  const pending = usePending();
   if (sync !== 'offline') return null;
   return (
     <p role="status" className={`bg-warn-bg py-2 text-center text-[13px] font-semibold text-warn-fg md:hidden ${gutter}`}>
-      {syncText.offline}
+      {syncText(sync, pending)}
+    </p>
+  );
+}
+
+/** Documents of deleted patients that storage refused to remove (store: unremovedFiles), until a retry removes them. */
+export function UnremovedFilesBar() {
+  const { unremovedFiles } = useStatus();
+  if (unremovedFiles.length === 0) return null;
+  const whose = unremovedFiles.length === 1 ? 'un paciente borrado' : `${unremovedFiles.length} pacientes borrados`;
+  return (
+    <p role="status" className={`flex flex-wrap items-center justify-center gap-x-1.5 bg-warn-bg text-center text-[13px] font-semibold text-warn-fg ${gutter}`}>
+      No se han podido eliminar los documentos de {whose} ·
+      <button type="button" onClick={() => actions.retryFileRemovals()} className="min-h-11 px-1 font-semibold text-warn-fg underline underline-offset-2">
+        Reintentar
+      </button>
     </p>
   );
 }

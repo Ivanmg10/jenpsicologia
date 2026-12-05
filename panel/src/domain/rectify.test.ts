@@ -51,6 +51,16 @@ describe('buildRectification', () => {
     });
   });
 
+  it('corrects the document of the person billed to a foreign one, checked like the patient file checks it (R4)', () => {
+    const edits = { ...editsOf(lucia), billTo: { ...lucia.billTo, taxId: 'ab 1234567', foreignId: { type: '03' as const, country: 'FR' } } };
+    const r = buildRectification(lucia, edits, 'data', sampleInvoices, settings, '2026-12-02');
+    expect(r.billTo).toMatchObject({ taxId: 'AB1234567', foreignId: { type: '03', country: 'FR' } });
+    expect(rectifyProblems(lucia, { ...edits, billTo: { ...edits.billTo, foreignId: { type: '03', country: '' } } }, sampleInvoices, settings, '2026-12-02')).toContain('Elige el país que lo expidió');
+    // Only the kind of document changed: that is a change too.
+    const relabelled = { ...lucia, billTo: { ...lucia.billTo, taxId: 'AB1234567', foreignId: { type: '06' as const, country: 'FR' } } };
+    expect(rectifyProblems(relabelled, { ...editsOf(relabelled), billTo: { ...relabelled.billTo, foreignId: { type: '03', country: 'FR' } } }, sampleInvoices, settings, '2026-12-02')).toEqual([]);
+  });
+
   it("corrects a clinic invoice keeping the clinic's retention rate, recomputed on the new amount", () => {
     const edits = { ...editsOf(clinicInvoice), lines: [{ ...clinicInvoice.lines[0], quantity: 48 }] };
     const r = buildRectification(clinicInvoice, edits, 'amount', sampleInvoices, settings, '2026-12-02');

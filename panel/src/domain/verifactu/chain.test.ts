@@ -15,7 +15,7 @@ const now = new Date('2026-11-23T16:40:00Z');
 
 async function chain(): Promise<VerifactuState> {
   const { state } = await registerInvoices(initialVerifactuState, october.slice(0, 4), settings, now);
-  return registerAnnulment(state, october[1].number, now);
+  return registerAnnulment(state, october[1].number, now, undefined);
 }
 
 const withRecord = (state: VerifactuState, index: number, record: VerifactuRecord): VerifactuState => ({

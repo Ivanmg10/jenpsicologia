@@ -93,17 +93,21 @@ export function Field({ id, label, hint, ...input }: React.InputHTMLAttributes<H
 }
 
 interface Toast { id: number; text: string; undo?: () => void }
-const ToastContext = createContext<(text: string, undo?: () => void) => void>(() => {});
+const ToastContext = createContext<(text: string, undo?: () => void, done?: () => void) => void>(() => {});
 
-/** Wrap the app once; screens call useToast()('Cobrado', undoFn). */
+/** Wrap the app once; screens call useToast()('Cobrado', undoFn, doneFn): done runs when the toast goes without Deshacer. */
 export function Toaster({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const next = useRef(0);
-  const show = useCallback((text: string, undo?: () => void) => {
+  const undone = useRef(new Set<number>());
+  const show = useCallback((text: string, undo?: () => void, done?: () => void) => {
     const id = ++next.current;
     setToasts((t) => [...t.slice(-2), { id, text, undo }]);
     // Long enough to read and reach Deshacer; a toast carries no state of its own.
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 6000);
+    setTimeout(() => {
+      setToasts((t) => t.filter((x) => x.id !== id));
+      if (!undone.current.delete(id)) done?.();
+    }, 6000);
   }, []);
   return (
     <ToastContext.Provider value={show}>
@@ -114,7 +118,7 @@ export function Toaster({ children }: { children: ReactNode }) {
             {/* A long name or a pasted link wraps: Deshacer always stays on screen. */}
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">{t.text}</span>
             {t.undo && (
-              <button type="button" className="shrink-0 font-semibold underline" onClick={() => { t.undo?.(); setToasts((x) => x.filter((y) => y.id !== t.id)); }}>
+              <button type="button" className="shrink-0 font-semibold underline" onClick={() => { undone.current.add(t.id); t.undo?.(); setToasts((x) => x.filter((y) => y.id !== t.id)); }}>
                 Deshacer
               </button>
             )}

@@ -1,10 +1,14 @@
 import { strToU8, zipSync } from 'fflate';
 import { useEffect, useState } from 'react';
 import { saveFile } from '../../documents/save';
-import { exportFiles, invoiceIdOf, madridDate, verifyChain, declaracionResponsable, type ChainCheck, type VerifactuRecord, type VerifactuState } from '../../domain/verifactu';
+import { spanishNifIsValid } from '../../domain/dni';
+import type { VerifactuProducer } from '../../domain/types';
+import { exportFiles, faltanText, invoiceIdOf, madridDate, verifyChain, declaracionResponsable, type ChainCheck, type VerifactuRecord, type VerifactuState } from '../../domain/verifactu';
 import { dateShort } from '../../format';
 import { useData } from '../../store';
-import { Button, Card, Chip } from '../../ui';
+import { Button, Card, Chip, Field } from '../../ui';
+import { Group, SaveBar, TextAreaField, useSettingsForm, Warn } from './form';
+import { producerToSave } from './prepare';
 
 // Ajustes > VeriFactu: where the tax-office records stand, their export, and the producer's declaración responsable
 // (which Orden HAC/1177/2024 art. 15.3 requires to be readable inside the system).
@@ -52,8 +56,41 @@ function exportRecords(records: VerifactuRecord[]): void {
   saveFile(zip, `verifactu-registros-${date}.zip`, 'application/zip');
 }
 
+const noProducer: VerifactuProducer = { name: '', taxId: '', address: '', place: '', signedOn: '' };
+
+/** The producer's details the declaración and every record name (Orden HAC/1177/2024 art. 15.1 h to j and l). */
+function ProducerForm() {
+  const f = useSettingsForm('verifactu', ['verifactuProducer'], producerToSave);
+  const producer = f.value.verifactuProducer ?? noProducer;
+  const set = (patch: Partial<VerifactuProducer>) => f.set({ verifactuProducer: { ...producer, ...patch } });
+  const nifWrong = producer.taxId.trim() !== '' && !spanishNifIsValid(producer.taxId);
+  return (
+    <Group title="Productor del sistema">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id="productor-nombre" label="Nombre o razón social" value={producer.name} onChange={(e) => set({ name: e.target.value })} />
+        <Field
+          id="productor-nif"
+          label="NIF"
+          autoComplete="off"
+          value={producer.taxId}
+          onChange={(e) => set({ taxId: e.target.value.toUpperCase() })}
+          aria-invalid={nifWrong}
+          hint={nifWrong && <Warn>Revisa el NIF</Warn>}
+        />
+        <TextAreaField id="productor-direccion" label="Dirección postal completa" value={producer.address} onChange={(address) => set({ address })} />
+        <div className="grid content-start gap-4">
+          <Field id="productor-lugar" label="Lugar de firma" value={producer.place} onChange={(e) => set({ place: e.target.value })} />
+          <Field id="productor-fecha" label="Fecha de firma" type="date" value={producer.signedOn} onChange={(e) => set({ signedOn: e.target.value })} />
+        </div>
+      </div>
+      <SaveBar dirty={f.dirty} blocked={nifWrong} onSave={() => f.save()} />
+    </Group>
+  );
+}
+
 export function VerifactuSection() {
   const verifactu = useData((d) => d.verifactu);
+  const producer = useData((d) => d.settings.verifactuProducer);
   const [check, setCheck] = useState<Check>(null);
 
   useEffect(() => {
@@ -70,7 +107,7 @@ export function VerifactuSection() {
   }, [verifactu]);
 
   const { records, mode } = verifactu;
-  const declaracion = declaracionResponsable();
+  const declaracion = declaracionResponsable(producer);
 
   return (
     <Card title="VeriFactu">
@@ -95,6 +132,8 @@ export function VerifactuSection() {
           </Button>
         </div>
 
+        <ProducerForm />
+
         <details className="group border-t border-line-soft pt-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-control font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink [&::-webkit-details-marker]:hidden">
             Declaración responsable
@@ -104,6 +143,7 @@ export function VerifactuSection() {
           </summary>
           <article className="mt-2 flex flex-col gap-3 rounded-control bg-surface-2 p-4 text-sm">
             <h3 className="font-semibold tracking-wide text-ink">{declaracion.titulo}</h3>
+            {declaracion.faltan.length > 0 && <Warn>Para firmarla {faltanText(declaracion.faltan)} del productor.</Warn>}
             <dl className="flex flex-col gap-3">
               {declaracion.apartados.map(([descripcion, valor]) => (
                 <div key={descripcion}>

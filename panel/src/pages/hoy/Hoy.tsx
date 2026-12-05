@@ -12,8 +12,9 @@ import { inboxWindow } from '../../connectors/inbox';
 import { useData } from '../../store';
 import { Card, Chip } from '../../ui';
 import { blockTone, ModalityChip, nameOf, OriginChip, StateChip, useNow, usePatientMap, usePaymentMethods } from '../sesiones/parts';
-import { byDateTime, clock, countText, mondayOf, sessionState, spansOn, weekDays } from '../sesiones/schedule';
+import { byDateTime, clock, countText, EVERY_MONTH, mondayOf, sessionState, spansOn, weekDays } from '../sesiones/schedule';
 import { SessionEditor, useChangeSession } from '../sesiones/SessionEditor';
+import { documentName } from '../pacientes/patients';
 import { RemindersCard } from './Reminders';
 import { MyTasks, TaskRow } from './Tasks';
 import { todo, todoCount, type Todo } from './todo';
@@ -332,21 +333,21 @@ function TodoLinks({ toDo, calendar, today, id, className }: { toDo: Todo; calen
   return (
     <div id={id} className={`flex flex-col ${className}`}>
       {missing.length > 0 && (
-        <Link to={missing.length === 1 ? `/pacientes/${missing[0].id}` : '/pacientes'} className={item}>
+        <Link to={missing.length === 1 ? `/pacientes/${missing[0].id}` : '/pacientes?filtro=sindocumento'} className={item}>
           {dot('bg-miss-fg')}
-          <span className="flex-1">{missing.length === 1 ? `Falta el DNI de ${displayName(missing[0], discreet)}` : `${missing.length} pacientes sin DNI`}</span>
+          <span className="flex-1">{missing.length === 1 ? `Falta el ${documentName(missing)} de ${displayName(missing[0], discreet)}` : `${missing.length} pacientes sin ${documentName(missing)}`}</span>
           <Icon name="chevron" />
         </Link>
       )}
       {toDo.unmarked.count > 0 && (
-        <Link to={`/sesiones?mes=${toDo.unmarked.month}`} className={item}>
+        <Link to={`/sesiones?mes=${EVERY_MONTH}&filtro=sinmarcar`} className={item}>
           {dot('bg-warn-dot')}
           <span className="flex-1">{plural(toDo.unmarked.count, 'sesión sin marcar', 'sesiones sin marcar')}</span>
           <Icon name="chevron" />
         </Link>
       )}
       {toDo.unpaid.count > 0 && (
-        <Link to={`/sesiones?mes=${toDo.unpaid.month}&filtro=sincobrar`} className={item}>
+        <Link to={`/sesiones?mes=${EVERY_MONTH}&filtro=sincobrar`} className={item}>
           {dot('bg-warn-dot')}
           <span className="flex-1">{plural(toDo.unpaid.count, 'cobro pendiente', 'cobros pendientes')}</span>
           <span className="font-semibold text-warn-fg tabular-nums">{euros(toDo.unpaid.cents)}</span>

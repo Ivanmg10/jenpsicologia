@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { choiceLabel, directOrigin, enabledChoices, modalityLabel, originOf, originsOf, paymentMethodsOf } from '../../domain/labels';
 import { isReport } from '../../domain/sessions';
 import type { Choice, Modality, Patient, Session } from '../../domain/types';
@@ -178,6 +179,39 @@ export function SheetHeader({ id, title, subtitle, onClose }: { id: string; titl
         <Icon name="x" size={20} />
       </button>
     </div>
+  );
+}
+
+/**
+ * The year a page shows, kept in the URL ("anio") as the month pickers keep theirs: one of `years` (yearsOf), else this
+ * one, so a stale or mistyped link opens this year.
+ */
+export function useYear(years: string[]): [year: string, setYear: (year: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('anio');
+  const setYear = (year: string) => {
+    const next = new URLSearchParams(params);
+    next.set('anio', year);
+    setParams(next, { replace: true });
+  };
+  return [asked && years.includes(asked) ? asked : todayIso().slice(0, 4), setYear];
+}
+
+/** One of `years`, newest first, in the size of the heading it sits in. */
+export function YearPicker({ years, value, onChange }: { years: string[]; value: string; onChange: (year: string) => void }) {
+  return (
+    <select
+      aria-label="Año"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="min-h-11 rounded-control border border-field bg-surface px-2 font-serif text-[22px] font-medium text-ink tabular-nums sm:min-h-9"
+    >
+      {years.map((y) => (
+        <option key={y} value={y}>
+          {y}
+        </option>
+      ))}
+    </select>
   );
 }
 

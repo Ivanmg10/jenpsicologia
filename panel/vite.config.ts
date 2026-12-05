@@ -1,7 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { contentSecurityPolicy } from './scripts/csp.ts';
 
 /** The built page's Content-Security-Policy, first in <head>, for the Supabase project this build talks to. */
@@ -55,5 +56,7 @@ export default defineConfig(({ mode }) => {
     base: '/panel/',
     plugins: [react(), tailwindcss(), securityPolicy(loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL), buildVersion()],
     build: { outDir: '../dist/panel', emptyOutDir: true },
+    // The dev server also serves her site's fonts, which styles.css takes from the repository root's public/fonts.
+    server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../public/fonts', import.meta.url))] } },
   };
 });

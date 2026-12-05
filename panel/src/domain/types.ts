@@ -22,10 +22,24 @@ export type Month = string;
 /** A calendar date, 'YYYY-MM-DD'. */
 export type IsoDate = string;
 
+/**
+ * A document other than a Spanish DNI or NIE that identifies the person billed (domain/idDocument.ts): its kind as
+ * VeriFactu's IDOtro names it (lista L7: 02 NIF-IVA, 03 pasaporte, 04 documento oficial de identificación expedido por el
+ * país de residencia, 05 certificado de residencia, 06 otro documento probatorio) and the country that issued it.
+ */
+export interface ForeignId {
+  type: '02' | '03' | '04' | '05' | '06';
+  /** ISO 3166-1 alpha-2 (CodigoPais). */
+  country: string;
+}
+
 /** The parent or guardian a minor's invoices go to. */
 export interface Tutor {
   name: string;
+  /** The number of their DNI or NIE, or of the document `foreignId` names. */
   dni: string | null;
+  /** Absent for a Spanish DNI or NIE. */
+  foreignId?: ForeignId;
   address?: string;
   postalCode?: string;
   city?: string;
@@ -42,7 +56,10 @@ export interface Patient {
   name: string;
   /** active: in treatment; followUp: seguimiento (occasional check-ins, still a current patient); ended: fin de tratamiento. */
   status: PatientStatus;
+  /** The number of their DNI or NIE, or of the document `foreignId` names. */
   dni: string | null;
+  /** Absent for a Spanish DNI or NIE. */
+  foreignId?: ForeignId;
   /** Defaults for a new session. */
   modality: Modality;
   priceCents: number;
@@ -136,7 +153,10 @@ export interface InvoiceLine {
 /** Who an invoice is addressed to ("A la atención de"): the patient, a minor's guardian, or the clinic. */
 export interface BillTo {
   name: string;
+  /** Their NIF, DNI or NIE, or the number of the document `foreignId` names. */
   taxId: string | null;
+  /** Absent for a Spanish NIF, DNI or NIE. */
+  foreignId?: ForeignId;
   address?: string;
   postalCode?: string;
   city?: string;
@@ -314,6 +334,22 @@ export interface Settings {
   notion?: NotionSettings;
   /** Session reminders (Ajustes > Recordatorios); readSettings fills the defaults (domain/reminders.ts). */
   reminders?: ReminderSettings;
+  /** Who produced this billing system (Ajustes > VeriFactu): its declaración responsable and every record name them. */
+  verifactuProducer?: VerifactuProducer;
+}
+
+/** The producer of the billing system, as Orden HAC/1177/2024 art. 15.1 h) to j) and l) ask; empty until typed. */
+export interface VerifactuProducer {
+  /** Nombre y apellidos o razón social. */
+  name: string;
+  /** Its Spanish NIF (a person's or an entity's). */
+  taxId: string;
+  /** Dirección postal completa de contacto. */
+  address: string;
+  /** Where the declaración is signed (lugar de suscripción). */
+  place: string;
+  /** The day it is signed, 'YYYY-MM-DD', or '' until then. */
+  signedOn: IsoDate | '';
 }
 
 export interface ReminderSettings {

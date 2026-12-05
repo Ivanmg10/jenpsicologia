@@ -44,7 +44,9 @@ Patient data is health data (GDPR art. 9): tests, demos and screenshots use inve
 - `npm run preview`: serves the root `dist/` with the root `vercel.json` the way Vercel matches it (run the root build first).
 - Accounts: sign-ups are off. `<password source> | node --env-file=<admin env file> scripts/create-user.mjs <email>`
   creates an account or sets its password (stdin, never an argument); `scripts/seed-staging.mjs <email>` fills an empty
-  staging or local account with the fictional practice of `src/store/seed.ts`.
+  staging or local account with the fictional practice of `src/store/seed.ts`. `scripts/delete-account.mjs <email>` says
+  what an account holds, and with `--yes` deletes its documents in Storage, its rows and its sign-in (`scripts/account.ts`);
+  it refuses an account with issued invoices, which are kept for good.
 
 ## Rules the code keeps
 
@@ -52,11 +54,15 @@ Patient data is health data (GDPR art. 9): tests, demos and screenshots use inve
   moves the series with `advanceSeries` (`src/domain/numbering.ts`); once a series has an invoice nothing else
   moves it (`keep_issued_series` on the server, `keepIssuedSeries` on the panel's copy), so Ajustes locks Siguiente. Rectificativas take their own series
   (art. 6.1.a) and their PDF names the invoice they correct and why (art. 15). Every invoice prints her NIF, her address
-  and the recipient's NIF and address (art. 6.1.d, e): the template cannot hide them and a month or clinic invoice does
+  and the recipient's NIF and address (art. 6.1.d, e); someone without a Spanish DNI or NIE is identified by a passport
+  or another document with its country, which the invoice names and their record carries in IDOtro (`idDocument.ts`): the template cannot hide them and a month or clinic invoice does
   not issue without them. An invoice is dated the day it is issued (art. 11.1; its VeriFactu record the same day): a
-  month closes from its last day, Madrid time (art. 13.2), and the store refuses an invoice dated any other day. Every invoice prints the
+  month closes on its last day, Madrid time, or earlier once every session in it has happened and she confirms that
+  it bills only those, a later one going in a second invoice (art. 11 and 13.2: `closeOpensOn`, `earlyCloseBlock`, `billing.ts`; the clinic's invoice still waits for the last day), and the store refuses an invoice dated any
+  other day. Every invoice prints the
   month it bills ("Servicios prestados en noviembre de 2026", art. 6.1.i) and each line's unit price ("7 × 42,00 €", art. 6.1.f; a
-  modality line per price), and its record carries FechaOperacion, that month's last day, when issued on another day (`registro.ts`). VeriFactu mode `registro`, the
+  modality line per price), and its record carries FechaOperacion when issued on another day: that month's last day, or its last session's day
+  when the month closed early (`registro.ts`). VeriFactu mode `registro`, the
   default, chains every record and prints no tax QR; only `production` prints one.
 - Her monthly clinic invoice (Ajustes > Clínica, `src/domain/clinic.ts`) carries the IRPF retention the clinic
   withholds: `totalCents` and VeriFactu's ImporteTotal stay the total before it (AEAT, "Aclaraciones a dudas de los

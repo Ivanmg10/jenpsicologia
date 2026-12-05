@@ -66,7 +66,7 @@ export function RemovePatient({ patient, confirming = false, onDone }: { patient
 
   const remove = () => {
     const removed = actions.deletePatient(patient.id);
-    toast(`Ficha eliminada: ${name}`, () => actions.restoreDeleted(removed));
+    toast(`Ficha eliminada: ${name}`, () => actions.restoreDeleted(removed), () => actions.releaseRemovals([patient.id]));
     onDone?.('deleted');
   };
   return (

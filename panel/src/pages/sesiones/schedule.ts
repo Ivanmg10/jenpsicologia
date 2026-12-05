@@ -29,6 +29,12 @@ export const addMonths = (month: Month, n: number): Month => {
   return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`;
 };
 
+/** The years a year picker offers: this one and every year `dates` (days or months) fall in, newest first. */
+export const yearsOf = (dates: string[], today: IsoDate): string[] => [...new Set([today.slice(0, 4), ...dates.map((d) => d.slice(0, 4))])].sort().reverse();
+
+/** Sesiones' month for every month at once, under Sin cobrar: where Hoy's "cobros pendientes" opens. */
+export const EVERY_MONTH = 'todos';
+
 /** The years the calendar opens: a link or a jump outside them (a typo, 9999-12 then "next") falls back to today. */
 export const FIRST_YEAR = 1900;
 export const LAST_YEAR = 2999;
@@ -122,6 +128,9 @@ export const rowOf = (times: string[], time: string): number => Math.floor((minu
 export type SessionState = 'upcoming' | 'noShow' | 'paid' | 'unpaid';
 export const sessionState = (s: Session): SessionState =>
   s.status === 'upcoming' ? 'upcoming' : s.status === 'noShow' && !s.noShowBillable ? 'noShow' : s.payment ? 'paid' : 'unpaid';
+
+/** A session whose day has passed and nobody marked Hecha or No acude (an informe takes no marking). */
+export const isUnmarked = (s: Session, today: IsoDate): boolean => s.status === 'upcoming' && !isReport(s) && s.date < today;
 
 /** Held (or a billed no-show), not paid yet. */
 export const isUnpaid = (s: Session): boolean => s.status !== 'upcoming' && isBillable(s) && s.payment === null;

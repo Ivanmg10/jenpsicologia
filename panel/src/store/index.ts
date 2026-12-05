@@ -36,6 +36,11 @@ export interface StoreStatus {
   sync: 'saved' | 'saving' | 'offline';
   /** A change the server refused, for Shell to show once (clearNotice). */
   notice: string | null;
+  /**
+   * Deleted patients whose documents storage refused to remove for good: Shell shows them until retryFileRemovals
+   * removes them, so no document outlives its patient unseen. Kept on this device with the queue.
+   */
+  unremovedFiles: string[];
 }
 
 /** A store failure with a message she can read; screens show its message. */
@@ -62,7 +67,7 @@ const emptyData = (): AppData => ({
 });
 
 let data: AppData = emptyData();
-let status: StoreStatus = { phase: 'signedOut', sync: 'saved', notice: null };
+let status: StoreStatus = { phase: 'signedOut', sync: 'saved', notice: null, unremovedFiles: [] };
 /** The signed-in account whose data this is; null when signed out. */
 let owner: string | null = null;
 let queue: Op[] = [];
@@ -93,6 +98,9 @@ export function useData<T>(select: (data: AppData) => T): T {
 
 export const getStatus = (): StoreStatus => status;
 export const useStatus = (): StoreStatus => useSyncExternalStore(subscribe, () => status);
+/** How many changes on this device still wait to reach the server. */
+export const getPending = (): number => queue.length;
+export const usePending = (): number => useSyncExternalStore(subscribe, getPending);
 export const clearNotice = (): void => setStatus({ notice: null });
 
 function setStatus(patch: Partial<StoreStatus>): void {
@@ -100,7 +108,14 @@ function setStatus(patch: Partial<StoreStatus>): void {
   notify();
 }
 
-const save = () => owner && cache.save(owner, { data, queue });
+/**
+ * Deleted patients whose documents wait while Deshacer can still bring them back: a removal sent at once would leave a
+ * patient Deshacer restores without their documents. releaseRemovals queues them once the offer is gone.
+ */
+let heldRemovals: string[] = [];
+const filesOp = (patientId: string): Op => ({ kind: 'files', patientId });
+
+const save = () => owner && cache.save(owner, { data, queue, unremovedFiles: status.unremovedFiles, heldRemovals });
 
 /** Applies a change here at once and queues what the server needs to match it. */
 function commit(next: AppData, ...ops: Op[]): void {
@@ -119,13 +134,13 @@ let failures = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Starts sending the queue (or asks the running send to look again); resolves when that send ends. */
-function flush(): Promise<void> {
+function flush(probe = false): Promise<void> {
   if (flushing) {
     flushAgain = true;
     return flushing;
   }
   clearTimeout(retryTimer);
-  flushing = send().finally(() => {
+  flushing = send(probe).finally(() => {
     flushing = null;
     if (flushAgain) {
       flushAgain = false;
@@ -135,8 +150,21 @@ function flush(): Promise<void> {
   return flushing;
 }
 
-async function send(): Promise<void> {
+/** The browser knows it has no network: no request can reach the server until its online event. */
+const browserOffline = (): boolean => globalThis.navigator?.onLine === false;
+
+/** How often the panel tries the server anyway while the browser says it is offline, in case the browser is wrong. */
+const offlineProbe = 30_000;
+
+/** Sends the queue; `probe` tries even when the browser says there is no network. */
+async function send(probe: boolean): Promise<void> {
   const me = owner;
+  if (me && browserOffline() && !probe) {
+    setStatus({ sync: 'offline' });
+    // The online event sends at once; this slow try keeps a wrong offline report from holding her changes forever.
+    if (queue.length) retryTimer = setTimeout(() => void flush(true), offlineProbe);
+    return;
+  }
   while (me && owner === me && queue.length) {
     const count = batchSize(queue);
     inFlight = count;
@@ -146,6 +174,15 @@ async function send(): Promise<void> {
     } catch (error) {
       inFlight = 0;
       if (owner !== me) return;
+      if (error instanceof RemoteError && !error.retryable && queue[0].kind === 'files') {
+        // Storage refused for good: there is no server version to take, so the patient stays listed until she retries.
+        const { patientId } = queue[0];
+        queue = queue.slice(count);
+        status = { ...status, unremovedFiles: [...status.unremovedFiles.filter((id) => id !== patientId), patientId] };
+        save();
+        notify();
+        continue;
+      }
       if (error instanceof RemoteError && !error.retryable) {
         // Refused for good (say, a patient another device just invoiced): drop it and take the server's version.
         queue = queue.slice(count);
@@ -317,6 +354,8 @@ function listen(me: string): void {
 }
 
 const onOnline = () => retry();
+// Says so at once, not at her next change; the online event above sends what waits and says Guardado again.
+const onOffline = () => setStatus({ sync: 'offline' });
 
 // Signing in and out (auth/index.ts calls these) ---------------------------------------------------------------------
 
@@ -326,12 +365,15 @@ export function openStore(userId: string): void {
   if (owner) void closeStore({ forget: false });
   owner = userId;
   const local = cache.load(userId);
-  queue = local?.queue ?? [];
+  // Deshacer went with the page that offered it: what it held back goes now.
+  queue = [...(local?.queue ?? []), ...(local?.heldRemovals ?? []).map(filesOp)];
+  heldRemovals = [];
   freshOpen = !local?.data;
   data = local?.data ? { ...withTasks(local.data), settings: readSettings(local.data.settings) } : emptyData();
-  status = { phase: local?.data ? 'ready' : 'loading', sync: queue.length ? 'saving' : 'saved', notice: null };
+  status = { phase: local?.data ? 'ready' : 'loading', sync: browserOffline() ? 'offline' : queue.length ? 'saving' : 'saved', notice: null, unremovedFiles: local?.unremovedFiles ?? [] };
   notify();
   globalThis.addEventListener?.('online', onOnline);
+  globalThis.addEventListener?.('offline', onOffline);
   listen(userId);
   void reload();
   if (queue.length) void flush();
@@ -344,19 +386,23 @@ export function openStore(userId: string): void {
 export async function closeStore({ forget }: { forget: boolean }): Promise<void> {
   const me = owner;
   if (!me) return;
+  // Deshacer goes with the page: what it held back is sent with the rest.
+  for (const patientId of heldRemovals) queue = enqueue(queue, filesOp(patientId), inFlight);
+  heldRemovals = [];
   if (forget && queue.length) await flush();
   if (owner !== me) return;
   owner = null;
   clearTimeout(retryTimer);
   globalThis.removeEventListener?.('online', onOnline);
+  globalThis.removeEventListener?.('offline', onOffline);
   if (channel) void db().removeChannel(channel);
   channel = null;
-  cache.save(me, { data: forget ? null : data, queue });
+  cache.save(me, { data: forget ? null : data, queue, unremovedFiles: status.unremovedFiles, heldRemovals: [] });
   data = emptyData();
   queue = [];
   inFlight = 0;
   failures = 0;
-  status = { phase: 'signedOut', sync: 'saved', notice: null };
+  status = { phase: 'signedOut', sync: 'saved', notice: null, unremovedFiles: [] };
   notify();
 }
 
@@ -383,8 +429,8 @@ export const actions = {
     if (session) actions.saveSession({ ...session, ...patch });
   },
   /**
-   * Removes a patient with no issued invoices, all their sessions and their documents (files.ts, sent once the delete has
-   * reached the server); returns what it removed, for Deshacer. Archiving keeps everything.
+   * Removes a patient with no issued invoices and all their sessions; returns what it removed, for Deshacer. Their
+   * documents (files.ts) wait until releaseRemovals, once Deshacer is no longer offered. Archiving keeps everything.
    */
   deletePatient(id: string): Removed {
     if (data.invoices.some((invoice) => invoice.patientId === id)) throw new Error('Este paciente tiene facturas: archívalo.');
@@ -392,14 +438,27 @@ export const actions = {
     if (!patient) throw new Error('Paciente no encontrado.');
     const sessions = data.sessions.filter((s) => s.patientId === id);
     const op: Op = { kind: 'delete', table: 'patients', id };
-    commit(applyOps(data, [op]), op, { kind: 'files', patientId: id });
+    heldRemovals = [...heldRemovals.filter((p) => p !== id), id];
+    commit(applyOps(data, [op]), op);
     return { patient, sessions };
   },
-  /** Puts back what deletePatient removed; their documents too while their removal has not been sent (offline). */
+  /** Puts back what deletePatient removed, their documents untouched. */
   restoreDeleted({ patient, sessions }: Removed): void {
-    queue = queue.filter((op, index) => index < inFlight || op.kind !== 'files' || op.patientId !== patient.id);
+    heldRemovals = heldRemovals.filter((id) => id !== patient.id);
     const ops: Op[] = [{ kind: 'upsert', table: 'patients', row: patient }, ...sessions.map((row): Op => ({ kind: 'upsert', table: 'sessions', row }))];
     commit(applyOps(data, ops), ...ops);
+  },
+  /** Sends the document removals of these patients, held while Deshacer was offered; a patient it brought back has none. */
+  releaseRemovals(patientIds: string[]): void {
+    const going = heldRemovals.filter((id) => patientIds.includes(id));
+    heldRemovals = heldRemovals.filter((id) => !patientIds.includes(id));
+    commit(data, ...going.map(filesOp));
+  },
+  /** Tries again to remove the documents storage refused (unremovedFiles); one it refuses again comes back to the list. */
+  retryFileRemovals(): void {
+    const ops = status.unremovedFiles.map((patientId): Op => ({ kind: 'files', patientId }));
+    status = { ...status, unremovedFiles: [] };
+    commit(data, ...ops);
   },
   deleteSession(id: string): void {
     const op: Op = { kind: 'delete', table: 'sessions', id };
@@ -470,9 +529,10 @@ export const actions = {
    * Restores a downloaded copy (Ajustes > Datos): its patients, sessions, settings and tasks replace hers (a copy made
    * before tasks existed leaves hers as they are). Issued invoices are
    * append-only, so the copy's invoices and VeriFactu chain come in only when the account has none; otherwise hers stay,
-   * with her three series, and so do the patients they name. Returns how many invoices came in.
+   * with her three series, and so do the patients they name. Returns how many invoices came in and the patients it
+   * dropped, whose documents wait for releaseRemovals (as deletePatient's); a patient the copy brings back keeps theirs.
    */
-  async importBackup(copy: AppData): Promise<{ invoices: number }> {
+  async importBackup(copy: AppData): Promise<{ invoices: number; dropped: string[] }> {
     requireOwner();
     await sendAll();
     const empty = data.invoices.length === 0 && data.verifactu.records.length === 0;
@@ -511,7 +571,8 @@ export const actions = {
       ...tasks.map((row): Op => ({ kind: 'upsert', table: 'tasks', row })),
       { kind: 'settings', patch: withoutIssuedLast(settings, base.invoices) },
     ];
+    heldRemovals = [...heldRemovals.filter((id) => !kept.has(id) && !dropped.includes(id)), ...dropped];
     commit(applyOps(base, ops), ...ops);
-    return { invoices: empty ? copy.invoices.length : 0 };
+    return { invoices: empty ? copy.invoices.length : 0, dropped };
   },
 };

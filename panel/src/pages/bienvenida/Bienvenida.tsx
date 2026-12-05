@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { spanishDniIsValid } from '../../domain/dni';
 import { formatIban, ibanIsValid } from '../../domain/iban';
 import { rectificationFor } from '../../domain/numbering';
-import type { FiscalData } from '../../domain/types';
+import type { FiscalData, Settings } from '../../domain/types';
 import { Icon } from '../../Icon';
 import { actions, useData } from '../../store';
 import { Button, Field, LinkButton, useToast } from '../../ui';
@@ -11,17 +11,20 @@ import { numberingProblem, numberingYear, otherSeries } from '../ajustes/numberi
 import { billedOutsideProblem } from '../facturas/billing';
 import { addMonths } from '../sesiones/schedule';
 import { todayIso } from '../../format';
+import { BackLink } from '../ajustes/form';
+import { hoursToSave } from '../ajustes/prepare';
 import { AppMovil } from '../ajustes/sections/App';
-import { joinAddress, numberingFor, splitAddress } from './wizard';
+import { sessionsBlocked, SessionsFields } from '../ajustes/sections/Sesiones';
+import { joinAddress, numberingFor, splitAddress, wizardPath, wizardStepAt, wizardSteps, type WizardStep } from './wizard';
 
-const steps = ['Tus datos', 'Numeración', 'Pacientes', 'Calendario', 'App'] as const;
-
-/** /bienvenida: her first sign-in, five skippable steps; Listo marks her as onboarded. */
+/** /bienvenida: her first sign-in, six skippable steps; Listo marks her as onboarded. */
 export function Bienvenida() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const step = Math.min(steps.length, Math.max(1, Number(params.get('paso')) || 1));
+  const steps = wizardSteps.map((s) => s.label);
+  const step = wizardStepAt(params.get('paso'));
+  const at = (id: WizardStep) => wizardSteps[step - 1].id === id;
   const go = (next: number) => setParams({ paso: String(next) });
   const finish = () => {
     actions.saveSettings({ onboarded: true });
@@ -43,22 +46,23 @@ export function Bienvenida() {
           ))}
         </ol>
       </div>
-      {step === 1 && <Datos onNext={next} />}
-      {step === 2 && <Numeracion onNext={next} />}
-      {step === 3 && (
+      {at('datos') && <Datos onNext={next} />}
+      {at('numeracion') && <Numeracion onNext={next} />}
+      {at('sesiones') && <SessionsStep onNext={next} />}
+      {at('pacientes') && (
         <Step title="Tus pacientes" onNext={next} nextLabel="Siguiente">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <LinkButton to="/ajustes/conexiones/notion?desde=bienvenida" className="flex-1">
+            <LinkButton to="/ajustes/conexiones/notion" className="flex-1">
               Importar de Notion
             </LinkButton>
-            <LinkButton to="/pacientes" className="flex-1">
+            <LinkButton to="/pacientes?nuevo=1" className="flex-1">
               <Icon name="plus" />
               Añadir pacientes
             </LinkButton>
           </div>
         </Step>
       )}
-      {step === 4 && (
+      {at('calendario') && (
         <Step title="Google Calendar" onNext={next} nextLabel="Siguiente">
           <LinkButton to="/ajustes/conexiones/calendario" className="self-start">
             <Icon name="calendar" />
@@ -66,7 +70,7 @@ export function Bienvenida() {
           </LinkButton>
         </Step>
       )}
-      {step === 5 && (
+      {at('app') && (
         <>
           <AppMovil />
           <Nav onNext={finish} nextLabel="Listo" />
@@ -107,6 +111,27 @@ function Nav({ onNext, nextLabel, blocked = false, onSkip }: { onNext: () => voi
         </Button>
       )}
     </div>
+  );
+}
+
+/** While she has not finished Bienvenida, a page it sends her to leads back to its step; once she has, `children` (that page's usual way back). */
+export function BackToWizard({ step, children = null }: { step: WizardStep; children?: ReactNode }) {
+  const onboarded = useData((d) => d.settings.onboarded);
+  return onboarded ? children : <BackLink to={wizardPath(step)}>Bienvenida</BackLink>;
+}
+
+/** Her prices, session length and week: the same settings as Ajustes > Sesiones y horario, saved the same way. */
+export function SessionsStep({ onNext }: { onNext: () => void }) {
+  const saved = useData((d) => d.settings);
+  const [value, setValue] = useState<Pick<Settings, 'prices' | 'hours'>>(() => ({ prices: saved.prices, hours: saved.hours }));
+  const save = () => {
+    actions.saveSettings(hoursToSave(value));
+    onNext();
+  };
+  return (
+    <Step title="Precios y horario" onNext={save} nextLabel="Guardar y seguir" blocked={sessionsBlocked(value)} onSkip={onNext}>
+      <SessionsFields value={value} saved={saved.hours.days} onChange={(patch) => setValue((current) => ({ ...current, ...patch }))} />
+    </Step>
   );
 }
 

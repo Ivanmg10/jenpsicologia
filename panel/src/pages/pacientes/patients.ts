@@ -1,6 +1,7 @@
-import { spanishDniIsValid } from '../../domain/dni';
+import { foreignIdProblem, idProblem, normalizeId } from '../../domain/idDocument';
 import { isReport } from '../../domain/sessions';
-import type { IsoDate, Modality, Month, Patient, PaymentMethod, Session } from '../../domain/types';
+import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
+import { maxPriceCents, tooHighText } from '../ajustes/fields';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
 
 /** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
@@ -15,6 +16,9 @@ export const isArchived = (p: Patient): boolean => p.archived === true;
 
 /** The DNI an invoice needs is missing: the tutor's for a minor, the patient's otherwise. */
 export const missingDni = (p: Patient): boolean => (p.tutor ? !p.tutor.dni : !p.dni);
+
+/** What their document is called: "DNI" while each of these is to show a DNI or NIE, "documento(s)" once one has another. */
+export const documentName = (list: Patient[], many = false): string => (list.every((p) => !(p.tutor ?? p).foreignId) ? 'DNI' : many ? 'documentos' : 'documento');
 
 export const nextPatientNumber = (patients: Patient[]): number => Math.max(0, ...patients.map((p) => p.number)) + 1;
 
@@ -70,10 +74,26 @@ export function sortPatients(list: Patient[], order: PatientOrder, sessions: Ses
   return order === 'antiguos' ? oldestFirst : oldestFirst.reverse();
 }
 
+/** The document kind the form picks: a Spanish DNI or NIE, or another one (ForeignId.type). */
+export type IdKind = 'dni' | ForeignId['type'];
+
+/** The document the form describes, if it is not a DNI or NIE; its kind and country stay while the number is missing. */
+const foreignOf = (kind: IdKind, country: string): ForeignId | undefined => (kind === 'dni' ? undefined : { type: kind, country });
+
+/** What is wrong with a document as typed: its number when there is one, else its kind and country. */
+const documentProblem = (number: string, kind: IdKind, country: string): string | null => {
+  const foreignId = foreignOf(kind, country);
+  if (number.trim()) return idProblem(number, foreignId);
+  return foreignId ? foreignIdProblem(foreignId) : null;
+};
+
 /** The patient form as she types it. */
 export interface PatientDraft {
   name: string;
+  /** The document's number: a DNI or NIE, or the one `idKind` names, issued by `idCountry`. */
   dni: string;
+  idKind: IdKind;
+  idCountry: string;
   phone: string;
   email: string;
   address: string;
@@ -86,6 +106,8 @@ export interface PatientDraft {
   minor: boolean;
   tutorName: string;
   tutorDni: string;
+  tutorIdKind: IdKind;
+  tutorIdCountry: string;
   tutorPhone: string;
   tutorEmail: string;
   tutorAddress: string;
@@ -95,13 +117,30 @@ export interface PatientDraft {
 }
 
 export const emptyDraft: PatientDraft = {
-  name: '', dni: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
-  minor: false, tutorName: '', tutorDni: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
+  name: '', dni: '', idKind: 'dni', idCountry: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
+  minor: false, tutorName: '', tutorDni: '', tutorIdKind: 'dni', tutorIdCountry: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
 };
+
+/** Her usual price for a modality as the field shows it; with none picked, the one both share. Empty while she has none set. */
+function usualPrice(prices: Settings['prices'], modality: Modality | null): string {
+  const cents = modality ? prices[modality] : prices.online === prices.inPerson ? prices.online : NaN;
+  return Number.isNaN(cents) ? '' : eurosField(cents);
+}
+
+/** Nuevo paciente's form: her usual price already in when it does not depend on the modality, and her usual payment method. */
+export const newPatientDraft = (prices: Settings['prices'], defaultPayment: PaymentMethod | null): PatientDraft => ({ ...emptyDraft, price: usualPrice(prices, null), defaultPayment });
+
+/** The form with a modality picked: the price follows her usual price for it, unless she typed one of her own. */
+export function withModality(draft: PatientDraft, modality: Modality, prices: Settings['prices']): PatientDraft {
+  const own = draft.price.trim() !== '' && draft.price !== usualPrice(prices, draft.modality);
+  return { ...draft, modality, price: own ? draft.price : usualPrice(prices, modality) || draft.price };
+}
 
 export const draftOf = (p: Patient): PatientDraft => ({
   name: p.name,
   dni: p.dni ?? '',
+  idKind: p.foreignId?.type ?? 'dni',
+  idCountry: p.foreignId?.country ?? '',
   phone: p.phone ?? '',
   email: p.email ?? '',
   address: p.address ?? '',
@@ -114,6 +153,8 @@ export const draftOf = (p: Patient): PatientDraft => ({
   minor: !!p.tutor,
   tutorName: p.tutor?.name ?? '',
   tutorDni: p.tutor?.dni ?? '',
+  tutorIdKind: p.tutor?.foreignId?.type ?? 'dni',
+  tutorIdCountry: p.tutor?.foreignId?.country ?? '',
   tutorPhone: p.tutor?.phone ?? '',
   tutorEmail: p.tutor?.email ?? '',
   tutorAddress: p.tutor?.address ?? '',
@@ -122,30 +163,37 @@ export const draftOf = (p: Patient): PatientDraft => ({
   tutorProvince: p.tutor?.province ?? '',
 });
 
-/** "12.345.678-z" as "12345678Z". */
-export const normalizeDni = (dni: string): string => dni.replace(/[\s.-]/g, '').toUpperCase();
-
 export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'tutorName' | 'tutorDni', string>>;
 
-/** What stops the form from saving. A DNI may be left empty (it shows as "Falta DNI"), never wrong. */
+/**
+ * What stops the form from saving. A document's number may be left empty (it shows as "Falta DNI" or "Falta el
+ * documento"), never wrong; another document's kind and country are checked even while its number is missing.
+ */
 export function draftErrors(d: PatientDraft): DraftErrors {
   const errors: DraftErrors = {};
   if (!d.name.trim()) errors.name = 'Escribe el nombre';
-  if (d.dni.trim() && !spanishDniIsValid(d.dni)) errors.dni = 'DNI no válido: revisa la letra';
-  if (parseEuros(d.price) === null) errors.price = 'Importe no válido';
+  const id = documentProblem(d.dni, d.idKind, d.idCountry);
+  if (id) errors.dni = id;
+  const cents = parseEuros(d.price);
+  if (cents === null) errors.price = 'Importe no válido';
+  else if (cents > maxPriceCents) errors.price = tooHighText;
   if (!d.modality) errors.modality = 'Elige la modalidad';
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
-  if (d.minor && d.tutorDni.trim() && !spanishDniIsValid(d.tutorDni)) errors.tutorDni = 'DNI no válido: revisa la letra';
+  const tutorId = d.minor && documentProblem(d.tutorDni, d.tutorIdKind, d.tutorIdCountry);
+  if (tutorId) errors.tutorDni = tutorId;
   return errors;
 }
 
 /** The patient with the form applied; call only when draftErrors is empty. */
 export function applyDraft(d: PatientDraft, base: Patient): Patient {
   const text = (value: string) => value.trim() || undefined;
+  const foreignId = foreignOf(d.idKind, d.idCountry);
+  const tutorForeignId = foreignOf(d.tutorIdKind, d.tutorIdCountry);
   return {
     ...base,
     name: d.name.trim().replace(/\s+/g, ' '),
-    dni: d.dni.trim() ? normalizeDni(d.dni) : null,
+    dni: d.dni.trim() ? normalizeId(d.dni, foreignId) : null,
+    foreignId,
     phone: text(d.phone),
     email: text(d.email),
     address: text(d.address),
@@ -159,7 +207,8 @@ export function applyDraft(d: PatientDraft, base: Patient): Patient {
       ? {
           ...base.tutor,
           name: d.tutorName.trim(),
-          dni: d.tutorDni.trim() ? normalizeDni(d.tutorDni) : null,
+          dni: d.tutorDni.trim() ? normalizeId(d.tutorDni, tutorForeignId) : null,
+          foreignId: tutorForeignId,
           phone: text(d.tutorPhone),
           email: text(d.tutorEmail),
           address: text(d.tutorAddress),

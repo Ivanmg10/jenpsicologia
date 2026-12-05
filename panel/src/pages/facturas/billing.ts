@@ -1,11 +1,11 @@
 import { buildClinicInvoice, buildMonthInvoices, lastDayOfMonth, type InvoiceRun } from '../../domain/invoices';
 import { advanceNumbering } from '../../domain/numbering';
-import { standingInvoices } from '../../domain/rectify';
+import { correctionOf, standingInvoices } from '../../domain/rectify';
 import { inMonth, toInvoice } from '../../domain/sessions';
 import type { Invoice, InvoiceDraft, InvoiceLine, IsoDate, Month, Patient, Problem, Session, Settings } from '../../domain/types';
 import type { VerifactuProblem } from '../../domain/verifactu';
 import { dateShort } from '../../format';
-import { addMonths } from '../sesiones/schedule';
+import { addDays, addMonths } from '../sesiones/schedule';
 
 // What the invoice screens derive from the store: which months still need invoices and what closing one would issue.
 
@@ -21,6 +21,17 @@ export function lineCounts(lines: Pick<InvoiceLine, 'sessionId' | 'quantity'>[],
   const sum = (list: Pick<InvoiceLine, 'quantity'>[]) => list.reduce((n, line) => n + line.quantity, 0);
   const reports = sum(lines.filter((line) => line.sessionId !== undefined && sessions.get(line.sessionId)?.kind === 'report'));
   return { count: sum(lines) - reports, reports };
+}
+
+/**
+ * "11 facturas · 1 rectificada, no suma": every invoice a list shows, then those of them a rectificativa in `all`
+ * replaced, which the list's totals leave out (each sale counts once).
+ */
+export function invoiceCountText(list: Invoice[], all: Invoice[]): string {
+  const shown = list.length === 1 ? '1 factura' : `${list.length} facturas`;
+  const replaced = list.filter((invoice) => correctionOf(all, invoice)).length;
+  if (replaced === 0) return shown;
+  return `${shown} · ${replaced === 1 ? '1 rectificada, no suma' : `${replaced} rectificadas, no suman`}`;
 }
 
 /** Ids of the sessions that issued invoices already cover. */
@@ -149,10 +160,47 @@ export function lastClinicQuantities(invoices: Invoice[], month: Month): Record<
   return Object.fromEntries((latest?.lines ?? []).flatMap((l) => (l.clinicLine ? [[l.clinicLine, l.quantity]] : [])));
 }
 
+/**
+ * The first day `month` can be closed, as its sessions stand on `today`. A monthly invoice goes out by the month's last
+ * day and bills operations already done (RD 1619/2012 art. 11 and 13.2), so the month may close early once every session
+ * in it has happened: one still to come opens it the day after (or the day she marks it held), and one dated later than
+ * today waits for its day. Never before the month starts, never after its last day.
+ */
+export function closeOpensOn(sessions: Pick<Session, 'date' | 'status'>[], month: Month, today: IsoDate): IsoDate {
+  const last = lastDayOfMonth(month);
+  const done = sessions.filter((s) => inMonth(s.date, month)).map((s) => (s.status === 'upcoming' && s.date >= today ? addDays(s.date, 1) : s.date));
+  const opens = done.reduce((latest, date) => (date > latest ? date : latest), `${month}-01`);
+  return opens < last ? opens : last;
+}
+
+/** Closing `month` on `today` is early: before its last day, when its invoices bill only the sessions held so far. */
+export const closesEarly = (month: Month, today: IsoDate): boolean => today < lastDayOfMonth(month);
+
+const dayMonth = (date: IsoDate) => dateShort(date).slice(0, 5);
+
+/** What she confirms before closing a month early, in plain words. */
+export const earlyCloseText = (month: Month): string =>
+  `Cierras ${monthName(month)} antes del ${dayMonth(lastDayOfMonth(month))}: estas facturas cobran solo las sesiones hechas hasta hoy. ` +
+  `Si después añades otra sesión de ${monthName(month)}, irá en una segunda factura a final de mes.`;
+
+/** Why Emitir waits on an early close she has not confirmed, or null. */
+export const earlyCloseBlock = (month: Month, today: IsoDate, confirmed: boolean): string | null =>
+  closesEarly(month, today) && !confirmed ? 'Confirma que cierras el mes antes de tiempo' : null;
+
+/**
+ * When a month closes, for the lists: "el 30/11", and ", o antes si lo confirmas" while it is under way and may close
+ * early (closeOpensOn before its last day).
+ */
+export const closeWhenText = (opensOn: IsoDate, month: Month, today: IsoDate): string => {
+  const last = lastDayOfMonth(month);
+  const early = today >= `${month}-01` && closesEarly(month, today) && opensOn < last;
+  return early ? `el ${dayMonth(last)}, o antes si lo confirmas` : `el ${dayMonth(last)}`;
+};
+
 export interface Close {
   /**
-   * The first day the month can be closed: its last day, the latest a monthly invoice to a person may be issued
-   * (RD 1619/2012 art. 13.2). Before it `invoices` is null.
+   * The first day the month can be closed (closeOpensOn): its last day at the latest, earlier once every session in it
+   * has happened. Before it `invoices` is null.
    */
   opensOn: IsoDate;
   /** She invoiced this month outside the panel (Settings.billedOutsideUntil): nothing is issued for it. */
@@ -171,12 +219,13 @@ export interface Close {
 /**
  * What closing `month` on `today` (her date, Madrid) issues: an invoice per patient for the sessions no invoice covers
  * yet (so a late session gets its own invoice instead of a second copy of the month), then the clinic's, which continues
- * a shared series. Every one is dated `today`, the day it is issued.
+ * a shared series. Every one is dated `today`, the day it is issued. The clinic's goes out only from the month's last day:
+ * the panel holds her patients' sessions, not the ones the clinic settles.
  */
 export function prepareClose(practice: Practice, month: Month, clinic: ClinicChoice | null, today: IsoDate): Close {
   const { patients, sessions, invoices, settings } = practice;
   const covered = invoicedIds(invoices);
-  const opensOn = lastDayOfMonth(month);
+  const opensOn = closeOpensOn(sessions, month, today);
   const none: InvoiceRun = { status: 'ready', invoices: [], warnings: [] };
   const idle = { opensOn, patients: none, clinic: null, invoices: null, blocking: [], warnings: [] };
   if (settings.billedOutsideUntil && month <= settings.billedOutsideUntil) return { ...idle, billedOutside: true, numberingError: null };
@@ -184,7 +233,7 @@ export function prepareClose(practice: Practice, month: Month, clinic: ClinicCho
     const patientRun = buildMonthInvoices(patients, sessions.filter((s) => !covered.has(s.id)), month, settings, today);
     const issuedFirst = patientRun.status === 'ready' ? patientRun.invoices : [];
     const clinicRun =
-      clinic?.include && settings.clinic
+      clinic?.include && settings.clinic && today >= lastDayOfMonth(month)
         ? buildClinicInvoice(settings.clinic, clinic.quantities, month, { ...settings, numbering: advanceNumbering(settings.numbering, issuedFirst) }, today)
         : null;
     const runs = clinicRun ? [patientRun, clinicRun] : [patientRun];
@@ -217,6 +266,8 @@ export function emitBlock(problems: VerifactuProblem[]): string | null {
       return `El número ${first.number} lleva caracteres que Hacienda no admite`;
     case 'issuerNif':
       return 'Revisa tu NIF en Ajustes';
+    case 'producer':
+      return 'Faltan los datos del productor en Ajustes, VeriFactu';
   }
 }
 

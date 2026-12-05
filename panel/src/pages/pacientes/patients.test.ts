@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { samplePatients, sampleSessions } from '../../sample';
 import type { Patient } from '../../domain/types';
-import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, nextPatientNumber, removalText, sortPatients, statsByPatient } from './patients';
+import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, removalText, sortPatients, statsByPatient, withModality } from './patients';
 
 const named = (id: string): Patient => samplePatients.find((p) => p.id === id)!;
 
@@ -73,6 +73,39 @@ describe('patient form', () => {
     expect(draftErrors({ ...valid, dni: '12345678z' })).toEqual({});
   });
 
+  it('takes a foreign document with its kind and country instead of a DNI, and checks it', () => {
+    const passport = { ...valid, dni: 'ab 1234567', idKind: '03' as const, idCountry: 'FR' };
+    expect(draftErrors(passport)).toEqual({});
+    expect(draftErrors({ ...passport, idCountry: '' }).dni).toBe('Elige el país que lo expidió');
+    expect(draftErrors({ ...passport, idKind: '04', idCountry: 'ES' }).dni).toBe('De España, elige DNI o NIE, o pasaporte');
+    // Typed as a DNI, the same number is refused.
+    expect(draftErrors({ ...valid, dni: 'AB1234567' }).dni).toBe('DNI o NIE no válido: revisa la letra');
+    const saved = applyDraft(passport, named('lucia'));
+    expect(saved).toMatchObject({ dni: 'AB1234567', foreignId: { type: '03', country: 'FR' } });
+    expect(draftOf(saved)).toMatchObject({ dni: 'AB1234567', idKind: '03', idCountry: 'FR' });
+    // Back to a DNI, the foreign document goes.
+    expect(applyDraft({ ...draftOf(saved), dni: '12345678Z', idKind: 'dni' }, saved).foreignId).toBeUndefined();
+  });
+
+  it('keeps a foreign document\'s kind and country while its number is still missing, like a missing DNI', () => {
+    const noNumber = { ...valid, idKind: '03' as const, idCountry: 'FR' };
+    expect(draftErrors(noNumber)).toEqual({});
+    const saved = applyDraft(noNumber, named('lucia'));
+    expect(saved).toMatchObject({ dni: null, foreignId: { type: '03', country: 'FR' } });
+    expect(missingDni(saved)).toBe(true);
+    expect(draftOf(saved)).toMatchObject({ dni: '', idKind: '03', idCountry: 'FR' });
+    // Its kind and country are checked all the same.
+    expect(draftErrors({ ...noNumber, idCountry: '' }).dni).toBe('Elige el país que lo expidió');
+    expect(draftErrors({ ...valid, minor: true, tutorName: 'Luis', tutorIdKind: '04', tutorIdCountry: 'ES' }).tutorDni).toBe('De España, elige DNI o NIE, o pasaporte');
+  });
+
+  it("takes a tutor's foreign document too", () => {
+    const tutor = { ...valid, minor: true, tutorName: 'Luis', tutorDni: 'T22000129', tutorIdKind: '04' as const, tutorIdCountry: 'DE' };
+    expect(draftErrors(tutor)).toEqual({});
+    expect(applyDraft(tutor, named('daniel')).tutor).toMatchObject({ dni: 'T22000129', foreignId: { type: '04', country: 'DE' } });
+    expect(draftErrors({ ...tutor, tutorIdCountry: '' }).tutorDni).toBe('Elige el país que lo expidió');
+  });
+
   it('asks for the tutor of a minor and checks the tutor DNI letter', () => {
     expect(draftErrors({ ...valid, minor: true }).tutorName).toBeDefined();
     expect(draftErrors({ ...valid, minor: true, tutorName: 'Luis', tutorDni: '00000000A' }).tutorDni).toBeDefined();
@@ -118,5 +151,40 @@ describe('patient form', () => {
     expect(removalText('Ana', 3, 0)).toBe('Se eliminan Ana y 3 sesiones');
     expect(removalText('Ana', 1, 2)).toBe('Se eliminan Ana, 1 sesión y 2 documentos');
     expect(removalText('Ana', 0, 1)).toBe('Se eliminan Ana y 1 documento');
+  });
+});
+
+describe('Nuevo paciente: her usual price', () => {
+  const same = { online: 6000, inPerson: 6000 };
+  const differ = { online: 6000, inPerson: 5000 };
+
+  it('is in the price field when she opens the form, if both modalities cost the same', () => {
+    expect(newPatientDraft(same, 'bizum')).toEqual({ ...emptyDraft, price: '60', defaultPayment: 'bizum' });
+    expect(newPatientDraft(differ, null).price).toBe('');
+    // Before she sets her prices in Ajustes: empty, never "NaN".
+    expect(newPatientDraft({ online: NaN, inPerson: NaN }, null).price).toBe('');
+  });
+
+  it('follows the modality she picks, also when she changes it', () => {
+    const online = withModality(newPatientDraft(differ, null), 'online', differ);
+    expect(online.price).toBe('60');
+    expect(withModality(online, 'inPerson', differ).price).toBe('50');
+    expect(withModality(newPatientDraft(same, null), 'inPerson', same).price).toBe('60');
+    expect(withModality(newPatientDraft({ online: NaN, inPerson: NaN }, null), 'online', { online: NaN, inPerson: NaN }).price).toBe('');
+  });
+
+  it('keeps a price she typed herself', () => {
+    const own = { ...withModality(newPatientDraft(differ, null), 'online', differ), price: '45' };
+    expect(withModality(own, 'inPerson', differ).price).toBe('45');
+  });
+});
+
+describe('a patient\'s price', () => {
+  const valid = { ...emptyDraft, name: 'Ana Prueba', modality: 'online' as const };
+  it('may be 0 €, and not more than 9.999,99 € (a typo guard)', () => {
+    expect(draftErrors({ ...valid, price: '0' }).price).toBeUndefined();
+    expect(draftErrors({ ...valid, price: '9999,99' }).price).toBeUndefined();
+    expect(draftErrors({ ...valid, price: '6000' }).price).toBeUndefined();
+    expect(draftErrors({ ...valid, price: '60000' }).price).toBe('Como mucho 9.999,99 €');
   });
 });
