@@ -44,7 +44,9 @@ Patient data is health data (GDPR art. 9): tests, demos and screenshots use inve
 - `npm run preview`: serves the root `dist/` with the root `vercel.json` the way Vercel matches it (run the root build first).
 - Accounts: sign-ups are off. `<password source> | node --env-file=<admin env file> scripts/create-user.mjs <email>`
   creates an account or sets its password (stdin, never an argument); `scripts/seed-staging.mjs <email>` fills an empty
-  staging or local account with the fictional practice of `src/store/seed.ts`.
+  staging or local account with the fictional practice of `src/store/seed.ts`. `scripts/delete-account.mjs <email>` says
+  what an account holds, and with `--yes` deletes its documents in Storage, its rows and its sign-in (`scripts/account.ts`);
+  it refuses an account with issued invoices, which are kept for good.
 
 ## Rules the code keeps
 
