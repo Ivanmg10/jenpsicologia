@@ -103,7 +103,7 @@ export function Datos() {
             {hasInvoices
               ? `Se cambian pacientes, sesiones y ajustes por los de la copia: ${copy.patients.length} pacientes, ${copy.sessions.length} sesiones. Tus facturas no cambian.`
               : `Se cambian todos los datos por los de la copia: ${copy.patients.length} pacientes, ${copy.sessions.length} sesiones, ${copy.invoices.length} facturas.`}{' '}
-            Los documentos no se importan: cada ficha conserva los que ya tiene.
+            Los documentos no se importan: cada ficha que sigue conserva los suyos, y los de las fichas que no están en la copia se eliminan.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button autoFocus disabled={importing} className="border-warn-fg text-warn-fg" onClick={() => void importCopy(copy)}>
