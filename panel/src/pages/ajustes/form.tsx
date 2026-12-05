@@ -235,7 +235,9 @@ function TypedField<Optional extends boolean>({
   useEffect(() => {
     if (!sameValue(read(text), value)) setText(value === null ? '' : show(value));
   }, [value]);
-  const warning = problemIn(text);
+  // An empty field she has not been to yet is not a mistake: it warns once she leaves it, or as soon as she types.
+  const [visited, setVisited] = useState(false);
+  const warning = visited || text.trim() !== '' ? problemIn(text) : null;
   const invalid = warning !== null;
   return (
     <UnitField
@@ -249,6 +251,7 @@ function TypedField<Optional extends boolean>({
         setText(e.target.value);
         onChange(read(e.target.value));
       }}
+      onBlur={() => setVisited(true)}
       hint={invalid ? <Warn>{warning}</Warn> : hint}
     />
   );

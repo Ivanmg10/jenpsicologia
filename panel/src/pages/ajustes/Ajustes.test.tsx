@@ -35,4 +35,10 @@ describe('price fields in Ajustes', () => {
     expect(field(1_000_000)).toContain('Como mucho 9.999,99 €');
     expect(field(0)).not.toContain('role="alert"');
   });
+
+  it('do not ask for an amount before she has been to an empty one (a new account)', () => {
+    const empty = renderToStaticMarkup(<MoneyField id="p" label="Precio online" cents={NaN} onChange={() => {}} />);
+    expect(empty).not.toContain('Escribe un importe');
+    expect(empty).toContain('aria-invalid="false"');
+  });
 });
