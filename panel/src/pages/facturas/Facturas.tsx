@@ -256,7 +256,7 @@ function MonthNav({ months, invoices, selected, onSelect }: { months: MonthState
                   <span className="flex flex-col leading-tight">
                     <span className="font-semibold">{monthTitle(m.month)}</span>
                     <span className="text-[13px] text-ink-2 tabular-nums">
-                      {m.invoices.length ? `${plural(m.invoices.filter((i) => i.series !== 'rectification').length, 'factura', 'facturas')} · ${euros(cents)}` : `el ${dateShort(lastDayOfMonth(m.month)).slice(0, 5)}`}
+                      {m.invoices.length ? `${plural(m.invoices.length, 'factura', 'facturas')} · ${euros(cents)}` : `el ${dateShort(lastDayOfMonth(m.month)).slice(0, 5)}`}
                     </span>
                   </span>
                   {m.pending.length ? <Chip tone="warn">Pendiente</Chip> : <Chip tone="ok">Emitidas</Chip>}

@@ -1,6 +1,6 @@
 import { buildClinicInvoice, buildMonthInvoices, lastDayOfMonth, type InvoiceRun } from '../../domain/invoices';
 import { advanceNumbering } from '../../domain/numbering';
-import { standingInvoices } from '../../domain/rectify';
+import { correctionOf, standingInvoices } from '../../domain/rectify';
 import { inMonth, toInvoice } from '../../domain/sessions';
 import type { Invoice, InvoiceDraft, InvoiceLine, IsoDate, Month, Patient, Problem, Session, Settings } from '../../domain/types';
 import type { VerifactuProblem } from '../../domain/verifactu';
@@ -21,6 +21,17 @@ export function lineCounts(lines: Pick<InvoiceLine, 'sessionId' | 'quantity'>[],
   const sum = (list: Pick<InvoiceLine, 'quantity'>[]) => list.reduce((n, line) => n + line.quantity, 0);
   const reports = sum(lines.filter((line) => line.sessionId !== undefined && sessions.get(line.sessionId)?.kind === 'report'));
   return { count: sum(lines) - reports, reports };
+}
+
+/**
+ * "11 facturas · 1 rectificada, no suma": every invoice a list shows, then those of them a rectificativa in `all`
+ * replaced, which the list's totals leave out (each sale counts once).
+ */
+export function invoiceCountText(list: Invoice[], all: Invoice[]): string {
+  const shown = list.length === 1 ? '1 factura' : `${list.length} facturas`;
+  const replaced = list.filter((invoice) => correctionOf(all, invoice)).length;
+  if (replaced === 0) return shown;
+  return `${shown} · ${replaced === 1 ? '1 rectificada, no suma' : `${replaced} rectificadas, no suman`}`;
 }
 
 /** Ids of the sessions that issued invoices already cover. */

@@ -5,7 +5,7 @@ import { dateShort, displayName, euros } from '../../format';
 import { invoicePayment } from '../../documents/payment';
 import { Icon } from '../../Icon';
 import { Chip } from '../../ui';
-import { lineCounts } from './billing';
+import { invoiceCountText, lineCounts } from './billing';
 import { InvoiceActions } from './InvoiceActions';
 
 export interface InvoiceTableProps {
@@ -31,6 +31,8 @@ export function InvoiceTable({ invoices, patients, sessions, discreet, busy, onD
   const cents = standing.reduce((sum, invoice) => sum + invoice.totalCents, 0);
   const count = standing.reduce((sum, invoice) => sum + sessionCount(invoice), 0);
   const name = (n: string) => displayName({ name: n }, discreet);
+  // Every row the table shows; the totals beside it are the standing ones'.
+  const shown = invoiceCountText(invoices, all);
   return (
     <table className="w-full border-collapse tabular-nums">
       <thead>
@@ -83,8 +85,8 @@ export function InvoiceTable({ invoices, patients, sessions, discreet, busy, onD
       </tbody>
       <tfoot>
         <tr className="border-t border-line font-semibold">
-          <td colSpan={3} className="hidden py-3 pr-3 pl-5 sm:table-cell">{standing.length === 1 ? '1 factura' : `${standing.length} facturas`}</td>
-          <td className="py-3 pr-3 pl-5 sm:hidden">{standing.length === 1 ? '1 factura' : `${standing.length} facturas`}</td>
+          <td colSpan={3} className="hidden py-3 pr-3 pl-5 sm:table-cell">{shown}</td>
+          <td className="py-3 pr-3 pl-5 sm:hidden">{shown}</td>
           <td className="hidden px-3 py-3 text-right sm:table-cell">{count}</td>
           <td className="px-3 py-3 text-right">{euros(cents)}</td>
           <td className="hidden md:table-cell" />
