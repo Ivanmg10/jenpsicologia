@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Patient, Session } from '../../domain/types';
 import { samplePatients, sampleSettings } from '../../sample';
 import type { AppData } from '../../store';
@@ -12,7 +12,8 @@ const session = (patientId: string, date: string): Session => ({ id: `${patientI
 // Raúl arrived last, Elena first: their first sessions say so, whatever their numbers.
 const sessions = [session('raul', '2026-11-23'), session('elena', '2024-11-04'), session('lucia', '2025-03-03')];
 const data = { version: 1, patients, sessions, tasks: [], invoices: [], settings: sampleSettings, ui: { discreet: false } } as unknown as AppData;
-vi.mock('../../store', async (original) => ({ ...(await original<typeof import('../../store')>()), useData: <T,>(select: (d: AppData) => T) => select(data) }));
+const store = { data };
+vi.mock('../../store', async (original) => ({ ...(await original<typeof import('../../store')>()), useData: <T,>(select: (d: AppData) => T) => select(store.data) }));
 
 const { Pacientes } = await import('./Pacientes');
 const render = (url: string) =>
@@ -23,6 +24,10 @@ const render = (url: string) =>
   );
 /** Patient ids in the order the desktop table lists them. */
 const order = (html: string) => [...html.matchAll(/<a title="[^"]*" class="max-w-\[18rem\][^"]*" href="\/pacientes\/([^"]+)"/g)].map((m) => m[1]);
+
+afterEach(() => {
+  store.data = data;
+});
 
 describe('Pacientes', () => {
   it('offers Seguimiento between Activos and Fin de tratamiento, and lists its patients', () => {
@@ -42,5 +47,22 @@ describe('Pacientes', () => {
     expect(render('/pacientes?orden=recientes')).toContain('Más recientes');
     expect(render('/pacientes?orden=antiguos')).toContain('Más antiguos');
     expect(render('/pacientes')).not.toContain('Más recientes');
+  });
+
+  it('with no patients yet, says so and offers the first one and Notion, with no bare table', () => {
+    store.data = { ...data, patients: [], sessions: [] };
+    const html = render('/pacientes');
+    expect(html).toContain('Aún no tienes pacientes');
+    expect(html).toMatch(/<button[^>]*>.*Nuevo paciente<\/button>/s);
+    expect(html).toContain('href="/ajustes/conexiones/notion"');
+    expect(html).not.toContain('<table');
+  });
+
+  it('names the list that is empty instead of a header with no rows', () => {
+    store.data = { ...data, patients: patients.filter((p) => p.status !== 'followUp') };
+    const html = render('/pacientes?filtro=seguimiento');
+    expect(html).toContain('Ningún paciente en Seguimiento');
+    expect(html).not.toContain('<table');
+    expect(render('/pacientes?filtro=archivados')).toContain('Ningún paciente archivado');
   });
 });

@@ -6,7 +6,7 @@ import { displayName, euros, todayIso } from '../../format';
 import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { actions, newId, useData } from '../../store';
-import { Button, Chip, useToast } from '../../ui';
+import { Button, Chip, LinkButton, useToast } from '../../ui';
 import { Choices, inputClass, ModalityChip, Sheet, SheetHeader } from '../sesiones/parts';
 import { PatientFields } from './PatientFields';
 import { applyDraft, draftErrors, isArchived, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, sortPatients, statsByPatient, type PatientOrder } from './patients';
@@ -16,6 +16,16 @@ type Filter = 'activos' | 'seguimiento' | 'fin' | 'todos' | 'archivados';
 const filters: Filter[] = ['activos', 'seguimiento', 'fin', 'todos', 'archivados'];
 const orders: PatientOrder[] = ['nombre', 'recientes', 'antiguos'];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const nobody: Record<Filter, string> = {
+  activos: 'Ningún paciente activo',
+  seguimiento: 'Ningún paciente en Seguimiento',
+  fin: 'Ningún paciente en Fin de tratamiento',
+  todos: 'Ningún paciente',
+  archivados: 'Ningún paciente archivado',
+};
+/** What an empty list says: which list is empty, and what she searched for. */
+const noneText = (filter: Filter, query: string) => (query.trim() ? `${nobody[filter]} coincide con «${query.trim()}»` : nobody[filter]);
 
 export function Pacientes() {
   const patients = useData((d) => d.patients);
@@ -52,6 +62,28 @@ export function Pacientes() {
       {p.status !== 'active' && <Chip>{statusLabel[p.status]}</Chip>}
     </>
   );
+
+  if (patients.length === 0) {
+    return (
+      <>
+        <PageTitle title="Pacientes" />
+        <section aria-labelledby="pac-vacio" className="flex flex-col items-center gap-4 rounded-card border border-line bg-surface px-6 py-12 text-center shadow-card">
+          <h2 id="pac-vacio" className="font-serif text-[22px] leading-tight font-medium text-ink">
+            Aún no tienes pacientes
+          </h2>
+          <p className="max-w-md text-ink-2">Añade el primero, o tráelos de Notion si ya los tienes allí.</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Icon name="plus" />
+              Nuevo paciente
+            </Button>
+            <LinkButton to="/ajustes/conexiones/notion">Importar de Notion</LinkButton>
+          </div>
+        </section>
+        {adding && <NewPatient onClose={() => setAdding(false)} />}
+      </>
+    );
+  }
 
   return (
     <>
@@ -108,89 +140,94 @@ export function Pacientes() {
       </div>
 
       <section aria-label="Lista de pacientes" className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-        <div className="hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[760px] border-collapse text-left">
-            <thead className="text-xs font-semibold tracking-wider text-muted uppercase">
-              <tr className="border-b border-line">
-                <th scope="col" className="py-3 pr-3 pl-6 font-semibold">Nombre</th>
-                <th scope="col" className="px-3 font-semibold">Modalidad</th>
-                <th scope="col" className="px-3 text-right font-semibold">Precio</th>
-                <th scope="col" className="px-3 font-semibold">Este mes</th>
-                <th scope="col" className="px-3 text-right font-semibold">Pendiente</th>
-                <th scope="col" className="py-3 pr-6 pl-3 font-semibold"><span className="sr-only">Ficha</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((p) => {
-                const st = stats.get(p.id);
-                const name = displayName(p, discreet);
-                return (
-                  <Fragment key={p.id}>
-                  <tr className="border-b border-line-soft last:border-b-0 hover:bg-surface-2">
-                    <td className="py-2.5 pr-3 pl-6">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <Link to={`/pacientes/${p.id}`} title={name} className="max-w-[18rem] truncate font-semibold text-ink hover:underline">{name}</Link>
-                        {flags(p)}
-                      </span>
-                    </td>
-                    <td className="px-3"><ModalityChip modality={p.modality} /></td>
-                    <td className="px-3 text-right tabular-nums">{euros(p.priceCents)}</td>
-                    <td className={`px-3 tabular-nums ${st?.month ? '' : 'text-muted'}`}>{st?.month ? plural(st.month, 'sesión', 'sesiones') : '-'}</td>
-                    <td className={`px-3 text-right tabular-nums ${st?.pendingCents ? 'font-semibold text-warn-fg' : 'text-muted'}`}>{st?.pendingCents ? euros(st.pendingCents) : '-'}</td>
-                    <td className="py-1.5 pr-6 pl-3 text-right whitespace-nowrap">
-                      <RowMenuButton name={name} open={menu === p.id} onToggle={() => setMenu(menu === p.id ? null : p.id)} />
-                      <Link to={`/pacientes/${p.id}`} aria-label={`Abrir ficha de ${name}`} className="inline-grid size-9 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
-                        <Icon name="chevron" />
-                      </Link>
-                    </td>
-                  </tr>
-                  {menu === p.id && (
-                    <tr className="border-b border-line-soft bg-surface-2">
-                      <td colSpan={6} className="px-6 py-2">
-                        <RowMenu patient={p} name={name} onDone={() => setMenu(null)} />
+        {shown.length === 0 ? (
+          <p className="px-6 py-8 text-center text-ink-2">{noneText(filter, query)}</p>
+        ) : (
+          <>
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <thead className="text-xs font-semibold tracking-wider text-muted uppercase">
+                <tr className="border-b border-line">
+                  <th scope="col" className="py-3 pr-3 pl-6 font-semibold">Nombre</th>
+                  <th scope="col" className="px-3 font-semibold">Modalidad</th>
+                  <th scope="col" className="px-3 text-right font-semibold">Precio</th>
+                  <th scope="col" className="px-3 font-semibold">Este mes</th>
+                  <th scope="col" className="px-3 text-right font-semibold">Pendiente</th>
+                  <th scope="col" className="py-3 pr-6 pl-3 font-semibold"><span className="sr-only">Ficha</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((p) => {
+                  const st = stats.get(p.id);
+                  const name = displayName(p, discreet);
+                  return (
+                    <Fragment key={p.id}>
+                    <tr className="border-b border-line-soft last:border-b-0 hover:bg-surface-2">
+                      <td className="py-2.5 pr-3 pl-6">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Link to={`/pacientes/${p.id}`} title={name} className="max-w-[18rem] truncate font-semibold text-ink hover:underline">{name}</Link>
+                          {flags(p)}
+                        </span>
+                      </td>
+                      <td className="px-3"><ModalityChip modality={p.modality} /></td>
+                      <td className="px-3 text-right tabular-nums">{euros(p.priceCents)}</td>
+                      <td className={`px-3 tabular-nums ${st?.month ? '' : 'text-muted'}`}>{st?.month ? plural(st.month, 'sesión', 'sesiones') : '-'}</td>
+                      <td className={`px-3 text-right tabular-nums ${st?.pendingCents ? 'font-semibold text-warn-fg' : 'text-muted'}`}>{st?.pendingCents ? euros(st.pendingCents) : '-'}</td>
+                      <td className="py-1.5 pr-6 pl-3 text-right whitespace-nowrap">
+                        <RowMenuButton name={name} open={menu === p.id} onToggle={() => setMenu(menu === p.id ? null : p.id)} />
+                        <Link to={`/pacientes/${p.id}`} aria-label={`Abrir ficha de ${name}`} className="inline-grid size-9 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink">
+                          <Icon name="chevron" />
+                        </Link>
                       </td>
                     </tr>
-                  )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex flex-col sm:hidden">
-          {shown.map((p) => {
-            const st = stats.get(p.id);
-            const name = displayName(p, discreet);
-            return (
-              <div key={p.id} className="border-b border-line-soft last:border-b-0">
-              <div className="flex items-center">
-              <Link to={`/pacientes/${p.id}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-ink hover:bg-surface-2">
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="font-semibold">{name}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-2">
-                    <ModalityChip modality={p.modality} />
-                    <span className="tabular-nums">{euros(p.priceCents)}</span>
-                    {!!st?.month && <span>{plural(st.month, 'sesión', 'sesiones')}</span>}
-                    {!!st?.pendingCents && <span className="font-semibold text-warn-fg">{euros(st.pendingCents)} pendiente</span>}
-                    {flags(p)}
+                    {menu === p.id && (
+                      <tr className="border-b border-line-soft bg-surface-2">
+                        <td colSpan={6} className="px-6 py-2">
+                          <RowMenu patient={p} name={name} onDone={() => setMenu(null)} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-col sm:hidden">
+            {shown.map((p) => {
+              const st = stats.get(p.id);
+              const name = displayName(p, discreet);
+              return (
+                <div key={p.id} className="border-b border-line-soft last:border-b-0">
+                <div className="flex items-center">
+                <Link to={`/pacientes/${p.id}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-ink hover:bg-surface-2">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="font-semibold">{name}</span>
+                    <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-2">
+                      <ModalityChip modality={p.modality} />
+                      <span className="tabular-nums">{euros(p.priceCents)}</span>
+                      {!!st?.month && <span>{plural(st.month, 'sesión', 'sesiones')}</span>}
+                      {!!st?.pendingCents && <span className="font-semibold text-warn-fg">{euros(st.pendingCents)} pendiente</span>}
+                      {flags(p)}
+                    </span>
                   </span>
+                  <span className="text-muted"><Icon name="chevron" /></span>
+                </Link>
+                <span className="px-2">
+                  <RowMenuButton name={name} open={menu === p.id} onToggle={() => setMenu(menu === p.id ? null : p.id)} />
                 </span>
-                <span className="text-muted"><Icon name="chevron" /></span>
-              </Link>
-              <span className="px-2">
-                <RowMenuButton name={name} open={menu === p.id} onToggle={() => setMenu(menu === p.id ? null : p.id)} />
-              </span>
-              </div>
-              {menu === p.id && (
-                <div className="bg-surface-2 px-4 py-2">
-                  <RowMenu patient={p} name={name} onDone={() => setMenu(null)} />
                 </div>
-              )}
-              </div>
-            );
-          })}
-        </div>
-        {shown.length === 0 && <p className="px-6 py-8 text-center text-ink-2">Sin resultados</p>}
+                {menu === p.id && (
+                  <div className="bg-surface-2 px-4 py-2">
+                    <RowMenu patient={p} name={name} onDone={() => setMenu(null)} />
+                  </div>
+                )}
+                </div>
+              );
+            })}
+          </div>
+          </>
+        )}
       </section>
       {adding && <NewPatient onClose={() => setAdding(false)} />}
     </>
