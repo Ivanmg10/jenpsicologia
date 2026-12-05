@@ -1,6 +1,6 @@
 import { spanishDniIsValid } from '../../domain/dni';
 import { isReport } from '../../domain/sessions';
-import type { IsoDate, Modality, Month, Patient, PaymentMethod, Session } from '../../domain/types';
+import type { IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
 
 /** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
@@ -98,6 +98,21 @@ export const emptyDraft: PatientDraft = {
   name: '', dni: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
   minor: false, tutorName: '', tutorDni: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
 };
+
+/** Her usual price for a modality as the field shows it; with none picked, the one both share. Empty while she has none set. */
+function usualPrice(prices: Settings['prices'], modality: Modality | null): string {
+  const cents = modality ? prices[modality] : prices.online === prices.inPerson ? prices.online : NaN;
+  return Number.isNaN(cents) ? '' : eurosField(cents);
+}
+
+/** Nuevo paciente's form: her usual price already in when it does not depend on the modality, and her usual payment method. */
+export const newPatientDraft = (prices: Settings['prices'], defaultPayment: PaymentMethod | null): PatientDraft => ({ ...emptyDraft, price: usualPrice(prices, null), defaultPayment });
+
+/** The form with a modality picked: the price follows her usual price for it, unless she typed one of her own. */
+export function withModality(draft: PatientDraft, modality: Modality, prices: Settings['prices']): PatientDraft {
+  const own = draft.price.trim() !== '' && draft.price !== usualPrice(prices, draft.modality);
+  return { ...draft, modality, price: own ? draft.price : usualPrice(prices, modality) || draft.price };
+}
 
 export const draftOf = (p: Patient): PatientDraft => ({
   name: p.name,

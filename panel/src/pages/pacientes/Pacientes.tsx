@@ -9,7 +9,7 @@ import { actions, newId, useData } from '../../store';
 import { Button, Chip, useToast } from '../../ui';
 import { Choices, inputClass, ModalityChip, Sheet, SheetHeader } from '../sesiones/parts';
 import { PatientFields } from './PatientFields';
-import { applyDraft, draftErrors, emptyDraft, isArchived, matchesPatient, missingDni, nextPatientNumber, sortPatients, statsByPatient, type PatientOrder } from './patients';
+import { applyDraft, draftErrors, isArchived, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, sortPatients, statsByPatient, type PatientOrder } from './patients';
 import { RemovePatient } from './RemovePatient';
 
 type Filter = 'activos' | 'seguimiento' | 'fin' | 'todos' | 'archivados';
@@ -235,7 +235,7 @@ function NewPatient({ onClose }: { onClose: () => void }) {
   const prices = useData((d) => d.settings.prices);
   const defaultPayment = useData((d) => d.settings.defaultPayment);
   const toast = useToast();
-  const [draft, setDraft] = useState(() => ({ ...emptyDraft, defaultPayment: defaultPayment ?? null }));
+  const [draft, setDraft] = useState(() => newPatientDraft(prices, defaultPayment ?? null));
   const [tried, setTried] = useState(false);
   const number = nextPatientNumber(patients);
   const errors = draftErrors(draft);
