@@ -1,0 +1,848 @@
+{
+ "hoy": "lunes 23 de noviembre de 2026, 17:40",
+ "pacientes": {
+  "lucia": {
+   "n": "Lucía Fernández Ortega",
+   "ini": "L. F. O.",
+   "mod": "online",
+   "precio": 60,
+   "metodo": "Transferencia",
+   "dni": "11111111H",
+   "desde": "03/2025"
+  },
+  "pablo": {
+   "n": "Pablo Sánchez Rubio",
+   "ini": "P. S. R.",
+   "mod": "presencial",
+   "precio": 50,
+   "metodo": "Efectivo",
+   "dni": "22222222J",
+   "desde": "09/2025"
+  },
+  "marta": {
+   "n": "Marta Gil Navarro",
+   "ini": "M. G. N.",
+   "mod": "online",
+   "precio": 60,
+   "metodo": "Bizum",
+   "dni": "33333333P",
+   "desde": "01/2026"
+  },
+  "daniel": {
+   "n": "Daniel Romero Lozano",
+   "ini": "D. R. L.",
+   "mod": "online",
+   "precio": 45,
+   "metodo": "Transferencia",
+   "dni": null,
+   "menor": "Ana Lozano Prats · DNI 44444444A",
+   "desde": "06/2026"
+  },
+  "clara": {
+   "n": "Clara Iglesias Prieto",
+   "ini": "C. I. P.",
+   "mod": "presencial",
+   "precio": 60,
+   "metodo": "Bizum",
+   "dni": null,
+   "faltaDni": true,
+   "desde": "10/2026"
+  },
+  "sergio": {
+   "n": "Sergio Benítez Mora",
+   "ini": "S. B. M.",
+   "mod": "online",
+   "precio": 50,
+   "metodo": "Transferencia",
+   "dni": "55555555K",
+   "desde": "02/2026"
+  },
+  "elena": {
+   "n": "Elena Castro Morales",
+   "ini": "E. C. M.",
+   "mod": "online",
+   "precio": 60,
+   "metodo": "Transferencia",
+   "dni": "66666666Q",
+   "desde": "11/2024"
+  },
+  "andres": {
+   "n": "Andrés Ortiz Serrano",
+   "ini": "A. O. S.",
+   "mod": "presencial",
+   "precio": 40,
+   "metodo": "Efectivo",
+   "dni": "77777777B",
+   "desde": "04/2026"
+  },
+  "nuria": {
+   "n": "Nuria Delgado Pastor",
+   "ini": "N. D. P.",
+   "mod": "online",
+   "precio": 60,
+   "metodo": "Bizum",
+   "dni": "88888888Y",
+   "desde": "07/2025"
+  },
+  "hugo": {
+   "n": "Hugo Martín Cano",
+   "ini": "H. M. C.",
+   "mod": "presencial",
+   "precio": 45,
+   "metodo": "Transferencia",
+   "dni": null,
+   "menor": "Jorge Martín Ibáñez · DNI 99999999R",
+   "desde": "09/2026"
+  },
+  "raul": {
+   "n": "Raúl Herrero Marín",
+   "ini": "R. H. M.",
+   "mod": "online",
+   "precio": 60,
+   "metodo": null,
+   "dni": null,
+   "faltaDni": true,
+   "desde": "23/11/2026"
+  }
+ },
+ "pacienteFinTratamiento": "Irene Campos Rey (fin de tratamiento 06/2026, online, 50 €)",
+ "sesionesNoviembre": [
+  {
+   "fecha": "02/11/2026",
+   "dia": "lun 2",
+   "hora": "16:00",
+   "paciente": "Lucía Fernández Ortega",
+   "iniciales": "L. F. O.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "02/11/2026",
+   "dia": "lun 2",
+   "hora": "17:00",
+   "paciente": "Daniel Romero Lozano",
+   "iniciales": "D. R. L.",
+   "modalidad": "online",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "02/11/2026",
+   "dia": "lun 2",
+   "hora": "18:00",
+   "paciente": "Clara Iglesias Prieto",
+   "iniciales": "C. I. P.",
+   "modalidad": "presencial",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Bizum",
+   "nota": ""
+  },
+  {
+   "fecha": "03/11/2026",
+   "dia": "mar 3",
+   "hora": "10:00",
+   "paciente": "Sergio Benítez Mora",
+   "iniciales": "S. B. M.",
+   "modalidad": "online",
+   "precio": 50,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "03/11/2026",
+   "dia": "mar 3",
+   "hora": "16:00",
+   "paciente": "Andrés Ortiz Serrano",
+   "iniciales": "A. O. S.",
+   "modalidad": "presencial",
+   "precio": 40,
+   "estado": "hecha",
+   "cobro": "Efectivo",
+   "nota": ""
+  },
+  {
+   "fecha": "03/11/2026",
+   "dia": "mar 3",
+   "hora": "17:00",
+   "paciente": "Hugo Martín Cano",
+   "iniciales": "H. M. C.",
+   "modalidad": "presencial",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "04/11/2026",
+   "dia": "mié 4",
+   "hora": "16:00",
+   "paciente": "Pablo Sánchez Rubio",
+   "iniciales": "P. S. R.",
+   "modalidad": "presencial",
+   "precio": 50,
+   "estado": "hecha",
+   "cobro": "Efectivo",
+   "nota": ""
+  },
+  {
+   "fecha": "04/11/2026",
+   "dia": "mié 4",
+   "hora": "17:00",
+   "paciente": "Nuria Delgado Pastor",
+   "iniciales": "N. D. P.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Bizum",
+   "nota": ""
+  },
+  {
+   "fecha": "05/11/2026",
+   "dia": "jue 5",
+   "hora": "16:00",
+   "paciente": "Marta Gil Navarro",
+   "iniciales": "M. G. N.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "noacude",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "09/11/2026",
+   "dia": "lun 9",
+   "hora": "16:00",
+   "paciente": "Lucía Fernández Ortega",
+   "iniciales": "L. F. O.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "09/11/2026",
+   "dia": "lun 9",
+   "hora": "17:00",
+   "paciente": "Daniel Romero Lozano",
+   "iniciales": "D. R. L.",
+   "modalidad": "online",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "09/11/2026",
+   "dia": "lun 9",
+   "hora": "18:00",
+   "paciente": "Clara Iglesias Prieto",
+   "iniciales": "C. I. P.",
+   "modalidad": "presencial",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Bizum",
+   "nota": ""
+  },
+  {
+   "fecha": "10/11/2026",
+   "dia": "mar 10",
+   "hora": "10:00",
+   "paciente": "Sergio Benítez Mora",
+   "iniciales": "S. B. M.",
+   "modalidad": "online",
+   "precio": 50,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "10/11/2026",
+   "dia": "mar 10",
+   "hora": "16:00",
+   "paciente": "Andrés Ortiz Serrano",
+   "iniciales": "A. O. S.",
+   "modalidad": "presencial",
+   "precio": 40,
+   "estado": "hecha",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "10/11/2026",
+   "dia": "mar 10",
+   "hora": "17:00",
+   "paciente": "Hugo Martín Cano",
+   "iniciales": "H. M. C.",
+   "modalidad": "presencial",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "11/11/2026",
+   "dia": "mié 11",
+   "hora": "10:00",
+   "paciente": "Elena Castro Morales",
+   "iniciales": "E. C. M.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "11/11/2026",
+   "dia": "mié 11",
+   "hora": "16:00",
+   "paciente": "Pablo Sánchez Rubio",
+   "iniciales": "P. S. R.",
+   "modalidad": "presencial",
+   "precio": 50,
+   "estado": "hecha",
+   "cobro": "Efectivo",
+   "nota": ""
+  },
+  {
+   "fecha": "11/11/2026",
+   "dia": "mié 11",
+   "hora": "17:00",
+   "paciente": "Nuria Delgado Pastor",
+   "iniciales": "N. D. P.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Bizum",
+   "nota": ""
+  },
+  {
+   "fecha": "16/11/2026",
+   "dia": "lun 16",
+   "hora": "16:00",
+   "paciente": "Lucía Fernández Ortega",
+   "iniciales": "L. F. O.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "16/11/2026",
+   "dia": "lun 16",
+   "hora": "17:00",
+   "paciente": "Daniel Romero Lozano",
+   "iniciales": "D. R. L.",
+   "modalidad": "online",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "16/11/2026",
+   "dia": "lun 16",
+   "hora": "18:00",
+   "paciente": "Clara Iglesias Prieto",
+   "iniciales": "C. I. P.",
+   "modalidad": "presencial",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Bizum",
+   "nota": ""
+  },
+  {
+   "fecha": "17/11/2026",
+   "dia": "mar 17",
+   "hora": "10:00",
+   "paciente": "Sergio Benítez Mora",
+   "iniciales": "S. B. M.",
+   "modalidad": "online",
+   "precio": 50,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "17/11/2026",
+   "dia": "mar 17",
+   "hora": "16:00",
+   "paciente": "Andrés Ortiz Serrano",
+   "iniciales": "A. O. S.",
+   "modalidad": "presencial",
+   "precio": 40,
+   "estado": "hecha",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "17/11/2026",
+   "dia": "mar 17",
+   "hora": "17:00",
+   "paciente": "Hugo Martín Cano",
+   "iniciales": "H. M. C.",
+   "modalidad": "presencial",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "18/11/2026",
+   "dia": "mié 18",
+   "hora": "16:00",
+   "paciente": "Pablo Sánchez Rubio",
+   "iniciales": "P. S. R.",
+   "modalidad": "presencial",
+   "precio": 50,
+   "estado": "hecha",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "18/11/2026",
+   "dia": "mié 18",
+   "hora": "17:00",
+   "paciente": "Nuria Delgado Pastor",
+   "iniciales": "N. D. P.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "19/11/2026",
+   "dia": "jue 19",
+   "hora": "16:00",
+   "paciente": "Marta Gil Navarro",
+   "iniciales": "M. G. N.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Bizum",
+   "nota": ""
+  },
+  {
+   "fecha": "23/11/2026",
+   "dia": "lun 23",
+   "hora": "16:00",
+   "paciente": "Lucía Fernández Ortega",
+   "iniciales": "L. F. O.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "hecha",
+   "cobro": "Transferencia",
+   "nota": ""
+  },
+  {
+   "fecha": "23/11/2026",
+   "dia": "lun 23",
+   "hora": "17:00",
+   "paciente": "Daniel Romero Lozano",
+   "iniciales": "D. R. L.",
+   "modalidad": "online",
+   "precio": 45,
+   "estado": "hecha",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "23/11/2026",
+   "dia": "lun 23",
+   "hora": "18:00",
+   "paciente": "Clara Iglesias Prieto",
+   "iniciales": "C. I. P.",
+   "modalidad": "presencial",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "23/11/2026",
+   "dia": "lun 23",
+   "hora": "19:00",
+   "paciente": "Raúl Herrero Marín",
+   "iniciales": "R. H. M.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": "Primera sesión"
+  },
+  {
+   "fecha": "24/11/2026",
+   "dia": "mar 24",
+   "hora": "10:00",
+   "paciente": "Sergio Benítez Mora",
+   "iniciales": "S. B. M.",
+   "modalidad": "online",
+   "precio": 50,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "24/11/2026",
+   "dia": "mar 24",
+   "hora": "16:00",
+   "paciente": "Andrés Ortiz Serrano",
+   "iniciales": "A. O. S.",
+   "modalidad": "presencial",
+   "precio": 40,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "24/11/2026",
+   "dia": "mar 24",
+   "hora": "17:00",
+   "paciente": "Hugo Martín Cano",
+   "iniciales": "H. M. C.",
+   "modalidad": "presencial",
+   "precio": 45,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "25/11/2026",
+   "dia": "mié 25",
+   "hora": "10:00",
+   "paciente": "Elena Castro Morales",
+   "iniciales": "E. C. M.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": "Google Calendar (Doctoralia), sin registrar"
+  },
+  {
+   "fecha": "25/11/2026",
+   "dia": "mié 25",
+   "hora": "16:00",
+   "paciente": "Pablo Sánchez Rubio",
+   "iniciales": "P. S. R.",
+   "modalidad": "presencial",
+   "precio": 50,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "25/11/2026",
+   "dia": "mié 25",
+   "hora": "17:00",
+   "paciente": "Nuria Delgado Pastor",
+   "iniciales": "N. D. P.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "30/11/2026",
+   "dia": "lun 30",
+   "hora": "16:00",
+   "paciente": "Lucía Fernández Ortega",
+   "iniciales": "L. F. O.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "30/11/2026",
+   "dia": "lun 30",
+   "hora": "17:00",
+   "paciente": "Daniel Romero Lozano",
+   "iniciales": "D. R. L.",
+   "modalidad": "online",
+   "precio": 45,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "30/11/2026",
+   "dia": "lun 30",
+   "hora": "18:00",
+   "paciente": "Clara Iglesias Prieto",
+   "iniciales": "C. I. P.",
+   "modalidad": "presencial",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  },
+  {
+   "fecha": "30/11/2026",
+   "dia": "lun 30",
+   "hora": "19:00",
+   "paciente": "Raúl Herrero Marín",
+   "iniciales": "R. H. M.",
+   "modalidad": "online",
+   "precio": 60,
+   "estado": "proxima",
+   "cobro": null,
+   "nota": ""
+  }
+ ],
+ "totales": {
+  "previstoMes": {
+   "sesiones": 40,
+   "importe": 2105
+  },
+  "hechasHastaHoy": {
+   "sesiones": 28,
+   "importe": 1455
+  },
+  "cobrado": 1220,
+  "pendiente": {
+   "sesiones": 5,
+   "importe": 235
+  },
+  "cobradoPorMetodo": {
+   "Transferencia": 720,
+   "Bizum": 360,
+   "Efectivo": 140
+  },
+  "quedan": {
+   "sesiones": 12,
+   "importe": 650
+  },
+  "noAcude": [
+   "Marta Gil Navarro 05/11/2026"
+  ],
+  "facturasNoviembre": {
+   "cantidad": 11,
+   "desde": "2026-108",
+   "hasta": "2026-118",
+   "importe": 2105
+  },
+  "facturasOctubre": {
+   "cantidad": 10,
+   "desde": "2026-098",
+   "hasta": "2026-107",
+   "importe": 1820
+  }
+ },
+ "facturasNoviembre": [
+  {
+   "numero": "2026-108",
+   "fecha": "30/11/2026",
+   "paciente": "Lucía Fernández Ortega",
+   "facturarA": "Lucía Fernández Ortega",
+   "sesiones": 5,
+   "importe": 300
+  },
+  {
+   "numero": "2026-109",
+   "fecha": "30/11/2026",
+   "paciente": "Pablo Sánchez Rubio",
+   "facturarA": "Pablo Sánchez Rubio",
+   "sesiones": 4,
+   "importe": 200
+  },
+  {
+   "numero": "2026-110",
+   "fecha": "30/11/2026",
+   "paciente": "Marta Gil Navarro",
+   "facturarA": "Marta Gil Navarro",
+   "sesiones": 1,
+   "importe": 60
+  },
+  {
+   "numero": "2026-111",
+   "fecha": "30/11/2026",
+   "paciente": "Daniel Romero Lozano",
+   "facturarA": "Ana Lozano Prats · DNI 44444444A",
+   "sesiones": 5,
+   "importe": 225
+  },
+  {
+   "numero": "2026-112",
+   "fecha": "30/11/2026",
+   "paciente": "Clara Iglesias Prieto",
+   "facturarA": "Clara Iglesias Prieto",
+   "sesiones": 5,
+   "importe": 300
+  },
+  {
+   "numero": "2026-113",
+   "fecha": "30/11/2026",
+   "paciente": "Sergio Benítez Mora",
+   "facturarA": "Sergio Benítez Mora",
+   "sesiones": 4,
+   "importe": 200
+  },
+  {
+   "numero": "2026-114",
+   "fecha": "30/11/2026",
+   "paciente": "Elena Castro Morales",
+   "facturarA": "Elena Castro Morales",
+   "sesiones": 2,
+   "importe": 120
+  },
+  {
+   "numero": "2026-115",
+   "fecha": "30/11/2026",
+   "paciente": "Andrés Ortiz Serrano",
+   "facturarA": "Andrés Ortiz Serrano",
+   "sesiones": 4,
+   "importe": 160
+  },
+  {
+   "numero": "2026-116",
+   "fecha": "30/11/2026",
+   "paciente": "Nuria Delgado Pastor",
+   "facturarA": "Nuria Delgado Pastor",
+   "sesiones": 4,
+   "importe": 240
+  },
+  {
+   "numero": "2026-117",
+   "fecha": "30/11/2026",
+   "paciente": "Hugo Martín Cano",
+   "facturarA": "Jorge Martín Ibáñez · DNI 99999999R",
+   "sesiones": 4,
+   "importe": 180
+  },
+  {
+   "numero": "2026-118",
+   "fecha": "30/11/2026",
+   "paciente": "Raúl Herrero Marín",
+   "facturarA": "Raúl Herrero Marín",
+   "sesiones": 2,
+   "importe": 120
+  }
+ ],
+ "facturasOctubre": [
+  {
+   "numero": "2026-098",
+   "fecha": "31/10/2026",
+   "paciente": "Lucía Fernández Ortega",
+   "sesiones": 4,
+   "importe": 240,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-099",
+   "fecha": "31/10/2026",
+   "paciente": "Pablo Sánchez Rubio",
+   "sesiones": 4,
+   "importe": 200,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-100",
+   "fecha": "31/10/2026",
+   "paciente": "Marta Gil Navarro",
+   "sesiones": 3,
+   "importe": 180,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-101",
+   "fecha": "31/10/2026",
+   "paciente": "Daniel Romero Lozano",
+   "sesiones": 4,
+   "importe": 180,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-102",
+   "fecha": "31/10/2026",
+   "paciente": "Clara Iglesias Prieto",
+   "sesiones": 2,
+   "importe": 120,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-103",
+   "fecha": "31/10/2026",
+   "paciente": "Sergio Benítez Mora",
+   "sesiones": 4,
+   "importe": 200,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-104",
+   "fecha": "31/10/2026",
+   "paciente": "Elena Castro Morales",
+   "sesiones": 2,
+   "importe": 120,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-105",
+   "fecha": "31/10/2026",
+   "paciente": "Andrés Ortiz Serrano",
+   "sesiones": 4,
+   "importe": 160,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-106",
+   "fecha": "31/10/2026",
+   "paciente": "Nuria Delgado Pastor",
+   "sesiones": 4,
+   "importe": 240,
+   "cobro": "Cobrada"
+  },
+  {
+   "numero": "2026-107",
+   "fecha": "31/10/2026",
+   "paciente": "Hugo Martín Cano",
+   "sesiones": 4,
+   "importe": 180,
+   "cobro": "Cobrada"
+  }
+ ],
+ "ingresos2026": {
+  "ene": 1540,
+  "feb": 1610,
+  "mar": 1820,
+  "abr": 1700,
+  "may": 1910,
+  "jun": 1760,
+  "jul": 1380,
+  "ago": 640,
+  "sep": 1950,
+  "oct": 1820,
+  "nov": 1220,
+  "novPrevisto": 2105
+ },
+ "clinica": {
+  "nombre": "[NOMBRE CLÍNICA]",
+  "sesionesNoviembre": 48,
+  "precioSesion": "[PRECIO CLÍNICA]",
+  "nota": "opcional, se activa en Ajustes"
+ },
+ "calendario": {
+  "conectado": true,
+  "calendario": "Consulta",
+  "sinRegistrar": "mié 25, 10:00, \"Elena C.\" (reserva de Doctoralia vía Google Calendar)"
+ },
+ "notion": {
+  "conectado": true,
+  "basesDeDatos": [
+   "Pacientes",
+   "Sesiones Mensuales"
+  ],
+  "sentido": "Ambos sentidos",
+  "ultima": "hace 2 min"
+ }
+}

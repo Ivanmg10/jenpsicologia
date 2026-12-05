@@ -1,0 +1,180 @@
+import { spanishDniIsValid } from '../../domain/dni';
+import { isReport } from '../../domain/sessions';
+import type { IsoDate, Modality, Month, Patient, PaymentMethod, Session } from '../../domain/types';
+import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
+
+/** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
+export function addressText(a: { address?: string; postalCode?: string; city?: string; province?: string }): string {
+  const place = [a.postalCode, a.city].filter(Boolean).join(' ');
+  const withProvince = a.province && a.province !== a.city ? `${place}${place ? ' ' : ''}(${a.province})` : place;
+  return [a.address, withProvince].filter(Boolean).join(', ');
+}
+
+/** Whether a patient leaves the lists: archived because invoices name them. */
+export const isArchived = (p: Patient): boolean => p.archived === true;
+
+/** The DNI an invoice needs is missing: the tutor's for a minor, the patient's otherwise. */
+export const missingDni = (p: Patient): boolean => (p.tutor ? !p.tutor.dni : !p.dni);
+
+export const nextPatientNumber = (patients: Patient[]): number => Math.max(0, ...patients.map((p) => p.number)) + 1;
+
+/** Name, phone or DNI contains the query, ignoring accents, case and spaces in numbers. */
+export function matchesPatient(p: Patient, query: string): boolean {
+  const q = fold(query.trim());
+  if (!q) return true;
+  const digits = q.replace(/\s/g, '');
+  return fold(p.name).includes(q) || (!!p.phone && p.phone.replace(/\s/g, '').includes(digits)) || (!!p.dni && fold(p.dni).includes(digits));
+}
+
+export interface PatientStats {
+  /** Sessions this month that she held or will hold (no-shows and informes left out). */
+  month: number;
+  /** Held and not paid, any month. */
+  pendingCents: number;
+  last: IsoDate | null;
+}
+
+export function statsByPatient(sessions: Session[], month: Month): Map<string, PatientStats> {
+  const stats = new Map<string, PatientStats>();
+  for (const s of sessions) {
+    const st = stats.get(s.patientId) ?? { month: 0, pendingCents: 0, last: null };
+    if (s.date.startsWith(month) && s.status !== 'noShow' && !isReport(s)) st.month += 1;
+    if (isUnpaid(s)) st.pendingCents += s.priceCents;
+    if (!st.last || st.last < s.date) st.last = s.date;
+    stats.set(s.patientId, st);
+  }
+  return stats;
+}
+
+/** How Pacientes orders its list (`?orden=`): by name, or by arrival, the most recent or the oldest first. */
+export type PatientOrder = 'nombre' | 'recientes' | 'antiguos';
+
+/**
+ * When each patient arrived: the day of their first session (an informe is no session), else the first day of the month
+ * `since` names, else none (a patient with nothing booked yet).
+ */
+export function arrivals(patients: Patient[], sessions: Session[]): Map<string, IsoDate | null> {
+  const first = new Map<string, IsoDate>();
+  for (const s of sessions) if (!isReport(s) && (first.get(s.patientId) ?? '9999') > s.date) first.set(s.patientId, s.date);
+  return new Map(patients.map((p) => [p.id, first.get(p.id) ?? (p.since ? `${p.since}-01` : null)]));
+}
+
+/**
+ * The list in her order. By arrival: by that day, then by patient number (her numbers follow arrival); a patient with no
+ * day yet has just arrived, so counts as the newest. By name: alphabetical, as Spanish sorts it.
+ */
+export function sortPatients(list: Patient[], order: PatientOrder, sessions: Session[]): Patient[] {
+  if (order === 'nombre') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const arrived = arrivals(list, sessions);
+  const oldestFirst = [...list].sort((a, b) => (arrived.get(a.id) ?? '9999').localeCompare(arrived.get(b.id) ?? '9999') || a.number - b.number);
+  return order === 'antiguos' ? oldestFirst : oldestFirst.reverse();
+}
+
+/** The patient form as she types it. */
+export interface PatientDraft {
+  name: string;
+  dni: string;
+  phone: string;
+  email: string;
+  address: string;
+  postalCode: string;
+  city: string;
+  province: string;
+  price: string;
+  modality: Modality | null;
+  defaultPayment: PaymentMethod | null;
+  minor: boolean;
+  tutorName: string;
+  tutorDni: string;
+  tutorPhone: string;
+  tutorEmail: string;
+  tutorAddress: string;
+  tutorPostalCode: string;
+  tutorCity: string;
+  tutorProvince: string;
+}
+
+export const emptyDraft: PatientDraft = {
+  name: '', dni: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
+  minor: false, tutorName: '', tutorDni: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
+};
+
+export const draftOf = (p: Patient): PatientDraft => ({
+  name: p.name,
+  dni: p.dni ?? '',
+  phone: p.phone ?? '',
+  email: p.email ?? '',
+  address: p.address ?? '',
+  postalCode: p.postalCode ?? '',
+  city: p.city ?? '',
+  province: p.province ?? '',
+  price: eurosField(p.priceCents),
+  modality: p.modality,
+  defaultPayment: p.defaultPayment,
+  minor: !!p.tutor,
+  tutorName: p.tutor?.name ?? '',
+  tutorDni: p.tutor?.dni ?? '',
+  tutorPhone: p.tutor?.phone ?? '',
+  tutorEmail: p.tutor?.email ?? '',
+  tutorAddress: p.tutor?.address ?? '',
+  tutorPostalCode: p.tutor?.postalCode ?? '',
+  tutorCity: p.tutor?.city ?? '',
+  tutorProvince: p.tutor?.province ?? '',
+});
+
+/** "12.345.678-z" as "12345678Z". */
+export const normalizeDni = (dni: string): string => dni.replace(/[\s.-]/g, '').toUpperCase();
+
+export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'tutorName' | 'tutorDni', string>>;
+
+/** What stops the form from saving. A DNI may be left empty (it shows as "Falta DNI"), never wrong. */
+export function draftErrors(d: PatientDraft): DraftErrors {
+  const errors: DraftErrors = {};
+  if (!d.name.trim()) errors.name = 'Escribe el nombre';
+  if (d.dni.trim() && !spanishDniIsValid(d.dni)) errors.dni = 'DNI no válido: revisa la letra';
+  if (parseEuros(d.price) === null) errors.price = 'Importe no válido';
+  if (!d.modality) errors.modality = 'Elige la modalidad';
+  if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
+  if (d.minor && d.tutorDni.trim() && !spanishDniIsValid(d.tutorDni)) errors.tutorDni = 'DNI no válido: revisa la letra';
+  return errors;
+}
+
+/** The patient with the form applied; call only when draftErrors is empty. */
+export function applyDraft(d: PatientDraft, base: Patient): Patient {
+  const text = (value: string) => value.trim() || undefined;
+  return {
+    ...base,
+    name: d.name.trim().replace(/\s+/g, ' '),
+    dni: d.dni.trim() ? normalizeDni(d.dni) : null,
+    phone: text(d.phone),
+    email: text(d.email),
+    address: text(d.address),
+    postalCode: text(d.postalCode),
+    city: text(d.city),
+    province: text(d.province),
+    priceCents: parseEuros(d.price)!,
+    modality: d.modality!,
+    defaultPayment: d.defaultPayment,
+    tutor: d.minor
+      ? {
+          ...base.tutor,
+          name: d.tutorName.trim(),
+          dni: d.tutorDni.trim() ? normalizeDni(d.tutorDni) : null,
+          phone: text(d.tutorPhone),
+          email: text(d.tutorEmail),
+          address: text(d.tutorAddress),
+          postalCode: text(d.tutorPostalCode),
+          city: text(d.tutorCity),
+          province: text(d.tutorProvince),
+        }
+      : undefined,
+  };
+}
+
+/** "Se elimina Ana", "Se eliminan Ana y 3 sesiones", "Se eliminan Ana, 3 sesiones y 1 documento". */
+export function removalText(name: string, sessions: number, documents: number): string {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const parts = [name, ...(sessions > 0 ? [plural(sessions, 'sesión', 'sesiones')] : []), ...(documents > 0 ? [plural(documents, 'documento', 'documentos')] : [])];
+  const list = parts.length === 1 ? name : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`;
+  return `Se elimina${parts.length > 1 ? 'n' : ''} ${list}`;
+}

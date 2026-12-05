@@ -1,0 +1,12 @@
+{
+  "//": "The Supabase project each build talks to. Public by design (every browser gets these): row-level security, not these values, keeps her data private. vite.config.ts picks production on Vercel's production builds and staging everywhere else, unless VITE_* values are set (npm run local:env for the local stack).",
+  "production": {
+    "url": "https://hxzltrdsorbzanjfjpmk.supabase.co",
+    "publishableKey": "sb_publishable_C6vWSsE4kEK20W7mzSzcvw_8bWdoXxf",
+    "panelUrl": "https://edenpsicologia.com/panel/"
+  },
+  "staging": {
+    "url": "https://ogvwgewmmjgajynnqydc.supabase.co",
+    "publishableKey": "sb_publishable_49xL8KkKEiZbD1akqjwMvg_kNtoChFO"
+  }
+}
