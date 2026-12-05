@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useMatch } from 'react-ro
 import logo from '../../src/assets/eden-rotulo-transparente.png';
 import { idleExpired, signOut, useAuth, useIdleLock } from './auth';
 import { Icon, type IconName } from './Icon';
-import { clearNotice, reload, useData, useStatus } from './store';
+import { clearNotice, reload, useData, usePending, useStatus, type StoreStatus } from './store';
 import { ThemeToggle } from './ThemeToggle';
 import { Button, useToast } from './ui';
 import { useNewVersion } from './version';
@@ -111,27 +111,35 @@ export function Shell() {
   );
 }
 
-const syncText = { saved: 'Guardado', saving: 'Guardando…', offline: 'Sin conexión, se guardará al volver' } as const;
-const syncShort = { saved: 'Guardado', saving: 'Guardando…', offline: 'Sin conexión' } as const;
+/** What the header says about her changes; offline, how many wait for the connection ("short": the phone's header). */
+export function syncText(sync: StoreStatus['sync'], pending: number, short = false): string {
+  if (sync === 'saved') return 'Guardado';
+  if (sync === 'saving') return 'Guardando…';
+  if (short) return 'Sin conexión';
+  if (pending === 0) return 'Sin conexión: lo que cambies se guardará al volver';
+  return `Sin conexión: ${pending === 1 ? '1 cambio se guardará' : `${pending} cambios se guardarán`} al volver`;
+}
 
 /** Whether her changes have reached the server: a dot and a word on a phone (the strip below says the rest offline). */
 function SyncState({ className }: { className: string }) {
   const { sync } = useStatus();
+  const pending = usePending();
   return (
     <span role="status" className={`flex items-center gap-1.5 text-xs md:text-[13px] ${sync === 'offline' ? 'font-semibold text-warn-fg' : 'text-muted'} ${className}`}>
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${sync === 'saved' ? 'bg-ok-fg' : 'bg-warn-dot'}`} />
-      <span className="md:hidden">{syncShort[sync]}</span>
-      <span className="max-md:hidden">{syncText[sync]}</span>
+      <span className="md:hidden">{syncText(sync, pending, true)}</span>
+      <span className="max-md:hidden">{syncText(sync, pending)}</span>
     </span>
   );
 }
 
 function OfflineStrip() {
   const { sync } = useStatus();
+  const pending = usePending();
   if (sync !== 'offline') return null;
   return (
     <p role="status" className={`bg-warn-bg py-2 text-center text-[13px] font-semibold text-warn-fg md:hidden ${gutter}`}>
-      {syncText.offline}
+      {syncText(sync, pending)}
     </p>
   );
 }
