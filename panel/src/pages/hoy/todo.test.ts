@@ -65,7 +65,7 @@ describe('Por hacer', () => {
       { ...base, id: 'report', date: '2026-11-19', kind: 'report' as const },
     ];
     const t = todo(samplePatients, sessions, [], '2026-11-23');
-    expect(t.unmarked).toEqual({ count: 2, month: '2026-11' });
+    expect(t.unmarked).toEqual({ count: 2 });
     expect(todoCount(todo(samplePatients, [{ ...base, id: 'past-1', date: '2026-11-20' }], [], '2026-11-23'))).toBeGreaterThanOrEqual(1);
   });
 

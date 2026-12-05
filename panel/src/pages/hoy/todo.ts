@@ -6,14 +6,14 @@ import { toInvoice } from '../../domain/sessions';
 import type { Invoice, IsoDate, Month, Patient, Session, Settings, Task } from '../../domain/types';
 import { clinicPending, type ClinicDue } from '../facturas/billing';
 import { missingDni } from '../pacientes/patients';
-import { addMonths, isUnpaid } from '../sesiones/schedule';
+import { addMonths, isUnmarked, isUnpaid } from '../sesiones/schedule';
 import { dueTasks } from './tasks';
 
 export interface Todo {
   /** Current patients (Activo or Seguimiento, not archived) whose invoice would lack a DNI. */
   missingDni: Patient[];
-  /** Days already past whose session nobody marked Hecha or No acude; `month` is the latest with one. */
-  unmarked: { count: number; month: Month | null };
+  /** Days already past whose session nobody marked Hecha or No acude, any month: Sesiones lists them all under Sin marcar. */
+  unmarked: { count: number };
   /** Held and not paid, any month: Sesiones lists them all under Sin cobrar (EVERY_MONTH). */
   unpaid: { count: number; cents: number };
   /** Last month, while it has sessions to invoice and no invoice yet. */
@@ -50,15 +50,14 @@ export function todo(
   const takenIds = new Set(shown.flatMap((i) => (i.match ? [i.match.id] : [])));
   const calendar = [...shown, ...inboxItems(events.filter((e) => e.hidden), sessions.filter((s) => !takenIds.has(s.id)), patients)];
   const unpaid = sessions.filter(isUnpaid);
-  const unmarked = sessions.filter((s) => s.status === 'upcoming' && s.kind !== 'report' && s.date < today);
-  const latest = (list: Session[]) => list.reduce<Month | null>((m, s) => (m && m > s.date.slice(0, 7) ? m : s.date.slice(0, 7)), null);
+  const unmarked = sessions.filter((s) => isUnmarked(s, today));
   const thisMonth = today.slice(0, 7);
   const lastMonth = addMonths(thisMonth, -1);
   const due = (month: Month) =>
     sessions.some((s) => s.date.startsWith(month) && toInvoice(s, billedOutsideUntil)) && !invoices.some((i) => i.month === month && i.kind === 'patient');
   return {
     missingDni: patients.filter((p) => isCurrent(p) && missingDni(p)),
-    unmarked: { count: unmarked.length, month: latest(unmarked) },
+    unmarked: { count: unmarked.length },
     unpaid: { count: unpaid.length, cents: unpaid.reduce((t, s) => t + s.priceCents, 0) },
     closeMonth: due(lastMonth) ? lastMonth : null,
     closeToday: today === lastDayOfMonth(thisMonth) && due(thisMonth) ? thisMonth : null,

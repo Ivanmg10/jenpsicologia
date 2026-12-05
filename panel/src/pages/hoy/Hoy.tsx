@@ -339,7 +339,7 @@ function TodoLinks({ toDo, calendar, today, id, className }: { toDo: Todo; calen
         </Link>
       )}
       {toDo.unmarked.count > 0 && (
-        <Link to={`/sesiones?mes=${toDo.unmarked.month}`} className={item}>
+        <Link to={`/sesiones?mes=${EVERY_MONTH}&filtro=sinmarcar`} className={item}>
           {dot('bg-warn-dot')}
           <span className="flex-1">{plural(toDo.unmarked.count, 'sesión sin marcar', 'sesiones sin marcar')}</span>
           <Icon name="chevron" />

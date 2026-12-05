@@ -129,6 +129,9 @@ export type SessionState = 'upcoming' | 'noShow' | 'paid' | 'unpaid';
 export const sessionState = (s: Session): SessionState =>
   s.status === 'upcoming' ? 'upcoming' : s.status === 'noShow' && !s.noShowBillable ? 'noShow' : s.payment ? 'paid' : 'unpaid';
 
+/** A session whose day has passed and nobody marked Hecha or No acude (an informe takes no marking). */
+export const isUnmarked = (s: Session, today: IsoDate): boolean => s.status === 'upcoming' && !isReport(s) && s.date < today;
+
 /** Held (or a billed no-show), not paid yet. */
 export const isUnpaid = (s: Session): boolean => s.status !== 'upcoming' && isBillable(s) && s.payment === null;
 

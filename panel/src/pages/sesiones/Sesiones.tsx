@@ -11,16 +11,18 @@ import { PageTitle } from '../../PageTitle';
 import { useData } from '../../store';
 import { Chip, useToast } from '../../ui';
 import { blockTone, Choices, KindChip, nameOf, OriginChip, Sheet, SheetHeader, StateChip, TimeText, useNow, usePatientMap, usePaymentMethods } from './parts';
-import { addDays, addMonths, byDateTime, clashes, countText, dropTime, EVERY_MONTH, FIRST_YEAR, gridTimes, isOpen, isShownDay, isShownMonth, kindCounts, LAST_YEAR, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
+import { addDays, addMonths, byDateTime, clashes, countText, dropTime, EVERY_MONTH, FIRST_YEAR, gridTimes, isUnmarked, isOpen, isShownDay, isShownMonth, kindCounts, LAST_YEAR, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
 import { SessionEditor, useChangeSession } from './SessionEditor';
 
 type View = 'tabla' | 'semana';
-type Filter = 'todas' | 'sincobrar' | 'noacude';
+type Filter = 'todas' | 'sincobrar' | 'sinmarcar' | 'noacude';
+/** The filters that also list every month at once (EVERY_MONTH), as Hoy counts them. */
+const everyMonthFilters: Filter[] = ['sincobrar', 'sinmarcar'];
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const passes = (filter: Filter, s: Session) =>
-  filter === 'sincobrar' ? sessionState(s) === 'unpaid' : filter === 'noacude' ? s.status === 'noShow' : true;
+const passes = (filter: Filter, s: Session, today: IsoDate) =>
+  filter === 'sincobrar' ? sessionState(s) === 'unpaid' : filter === 'sinmarcar' ? isUnmarked(s, today) : filter === 'noacude' ? s.status === 'noShow' : true;
 
 type Calendar = Pick<CalendarEvents, 'hide' | 'unhide'>;
 
@@ -54,9 +56,9 @@ export function Sesiones() {
   // Anything else in the URL (typed by hand, or past the last year) opens today's month or week, never a crash.
   const asked = params.get('mes');
   const month: Month = isShownMonth(asked) ? asked : today.slice(0, 7);
-  const filter = (['sincobrar', 'noacude'].includes(params.get('filtro') ?? '') ? params.get('filtro') : 'todas') as Filter;
-  // Sin cobrar also lists every month at once, as Hoy counts its cobros pendientes.
-  const everyMonth = asked === EVERY_MONTH && filter === 'sincobrar';
+  const filter = (['sincobrar', 'sinmarcar', 'noacude'].includes(params.get('filtro') ?? '') ? params.get('filtro') : 'todas') as Filter;
+  // Sin cobrar and Sin marcar also list every month at once, as Hoy counts them.
+  const everyMonth = asked === EVERY_MONTH && everyMonthFilters.includes(filter);
   const week = params.get('semana');
   const monday = mondayOf(isShownDay(week) ? week : today);
   const day = params.get('dia');
@@ -140,7 +142,7 @@ function Stepper({ label, prev, next, children }: { label: [string, string]; pre
   );
 }
 
-/** A month's sessions, or with `everyMonth` those of every month (under Sin cobrar), each then dated in full. */
+/** A month's sessions, or with `everyMonth` those of every month (under Sin cobrar or Sin marcar), each then dated in full. */
 function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen }: { month: Month; everyMonth: boolean; filter: Filter; today: IsoDate; onMonth: (m: Month) => void; onFilter: (f: Filter) => void; onOpen: (id: string) => void }) {
   const sessions = useData((d) => d.sessions);
   const discreet = useData((d) => d.ui.discreet);
@@ -151,13 +153,13 @@ function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen
 
   const ofMonth = useMemo(() => (everyMonth ? [...sessions] : sessions.filter((s) => s.date.startsWith(month))).sort(byDateTime), [sessions, month, everyMonth]);
   const dayText = everyMonth ? dateShort : dayShort;
-  const listed = ofMonth.filter((s) => passes(filter, s));
+  const listed = ofMonth.filter((s) => passes(filter, s, today));
   // Her calendar's events show with every session, not under a filter of sessions.
   const entries = filter === 'todas' ? ofCalendar : [];
   // The table reads newest first, still-to-come sessions ("Próxima") included, so its total is the month's.
   const tableLines = lines(listed, entries).reverse();
   const totals = listTotals(listed);
-  const count = (f: Filter) => ofMonth.filter((s) => passes(f, s)).length;
+  const count = (f: Filter) => ofMonth.filter((s) => passes(f, s, today)).length;
 
   // The phone list starts today in the current month; earlier days unfold on request.
   const dates = [...listed.map((s) => s.date), ...entries.map((i) => i.event.date)];
@@ -187,10 +189,11 @@ function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen
             options={[
               { value: 'todas', label: 'Todas' },
               { value: 'sincobrar', label: `Sin cobrar · ${count('sincobrar')}` },
+              { value: 'sinmarcar', label: `Sin marcar · ${count('sinmarcar')}` },
               { value: 'noacude', label: `No acude · ${count('noacude')}` },
             ]}
           />
-          {filter === 'sincobrar' && !everyMonth && (
+          {everyMonthFilters.includes(filter) && !everyMonth && (
             <button type="button" onClick={() => onMonth(EVERY_MONTH)} className={todayButton}>
               Todos los meses
             </button>

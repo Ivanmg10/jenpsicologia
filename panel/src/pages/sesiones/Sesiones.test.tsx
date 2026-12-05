@@ -22,6 +22,9 @@ const sessions: Session[] = [
   // Held and not paid, in two months: Hoy counts both as cobros pendientes.
   session('owed-oct', 'pablo', '2026-10-14', '18:00', { status: 'done' }),
   session('owed-nov', 'marta', '2026-11-18', '17:00', { status: 'done', priceCents: 6000 }),
+  // Past and never marked, in two months: Hoy counts both as sesiones sin marcar.
+  session('unmarked-oct', 'pablo', '2026-10-20', '18:00'),
+  session('unmarked-nov', 'marta', '2026-11-24', '17:00'),
 ];
 const events: InboxEvent[] = [
   { id: 'e-lucia', date: '2026-12-02', time: '17:00', minutes: 50, title: 'Lucía Fernández' },
@@ -113,6 +116,19 @@ describe('Sesiones > Tabla', () => {
     expect(november).toContain('Todos los meses');
     // "todos" means every month only under Sin cobrar.
     expect(text(render('/sesiones?mes=todos'))).toContain('Noviembre 2026');
+  });
+
+  it('lists under Sin marcar every month\'s past sessions nobody marked, the ones Hoy counts, from the link Hoy opens', () => {
+    const plain = text(render('/sesiones?mes=todos&filtro=sinmarcar'));
+    expect(todo(samplePatients, sessions, [], '2026-11-29').unmarked).toEqual({ count: 2 });
+    expect(plain).toContain('Todos los meses');
+    expect(plain).toContain('20/10/2026');
+    expect(plain).toContain('24/11/2026');
+    expect(plain).toContain('Sin marcar · 2');
+    expect(plain).toMatch(/Total 2 sesiones/);
+    // Still to come (2 and 3 December) is not unmarked.
+    expect(plain).not.toContain('02/12/2026');
+    expect(text(render('/sesiones?mes=2026-11&filtro=sinmarcar'))).toContain('Sin marcar · 1');
   });
 
   it('says "Sin sesiones" only for a month with nothing in it', () => {
