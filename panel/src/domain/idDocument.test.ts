@@ -21,10 +21,19 @@ describe('idProblem', () => {
     expect(idProblem('X-778899', doc('06', 'MA'))).toBeNull();
   });
 
-  it('takes a NIF-IVA that starts with its country letters', () => {
+  it("takes a NIF-IVA with its member state's prefix and shape (Validaciones v1.2.2, note 1)", () => {
     expect(idProblem('FR12345678901', doc('02', 'FR'))).toBeNull();
     expect(idProblem('de 123.456.789', doc('02', 'DE'))).toBeNull();
-    expect(idProblem('12345678901', doc('02', 'FR'))).toBe('El NIF-IVA empieza por las dos letras de su país');
+    // Greece is EL, not GR; Northern Ireland XI.
+    expect(idProblem('EL123456789', doc('02', 'GR'))).toBeNull();
+    expect(idProblem('GR123456789', doc('02', 'GR'))).toBe('El NIF-IVA de Grecia empieza por EL');
+    expect(idProblem('XI123456789', doc('02', 'GB'))).toBeNull();
+    expect(idProblem('12345678901', doc('02', 'FR'))).toBe('El NIF-IVA de Francia empieza por FR');
+    // Another state's prefix, the wrong length, or a country with no NIF-IVA.
+    expect(idProblem('DE123456789', doc('02', 'FR'))).toBe('El NIF-IVA de Francia empieza por FR');
+    expect(idProblem('DE12345678', doc('02', 'DE'))).toBe('Revisa el NIF-IVA: no tiene la forma de los de Alemania');
+    expect(idProblem('RO0123', doc('02', 'RO'))).toBe('Revisa el NIF-IVA: no tiene la forma de los de Rumanía');
+    expect(idProblem('US123456789', doc('02', 'US'))).toBe('Estados Unidos no da NIF-IVA europeo: elige otro documento');
   });
 
   it('asks for a country the AEAT lists, and from Spain takes only a passport (Validaciones 3.1.3.13)', () => {

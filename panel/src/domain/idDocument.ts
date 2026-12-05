@@ -34,6 +34,49 @@ export const countryName = (code: string): string => regionNames.of(code) ?? cod
 export const countries: { code: string; name: string }[] = countryCodes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
 /**
+ * The NIF-IVA of each member state: its prefix and the shape of the number after it (Validaciones v1.2.2, note (1),
+ * "Estructura NIF-IVA"). Greece writes EL, not its ISO code GR; Northern Ireland XI, its numbers issued since February
+ * 2021 (the United Kingdom's own GB ones are no NIF-IVA after Brexit).
+ */
+const vatNumbers: Record<string, { prefix: string; number: RegExp }> = {
+  DE: { prefix: 'DE', number: /^\d{9}$/ },
+  AT: { prefix: 'AT', number: /^[0-9A-Z]{9}$/ },
+  BE: { prefix: 'BE', number: /^\d{10}$/ },
+  CY: { prefix: 'CY', number: /^[0-9A-Z]{9}$/ },
+  CZ: { prefix: 'CZ', number: /^\d{8,10}$/ },
+  HR: { prefix: 'HR', number: /^\d{11}$/ },
+  DK: { prefix: 'DK', number: /^\d{8}$/ },
+  SK: { prefix: 'SK', number: /^\d{10}$/ },
+  SI: { prefix: 'SI', number: /^\d{8}$/ },
+  EE: { prefix: 'EE', number: /^\d{9}$/ },
+  FI: { prefix: 'FI', number: /^\d{8}$/ },
+  FR: { prefix: 'FR', number: /^[0-9A-Z]{11}$/ },
+  GR: { prefix: 'EL', number: /^\d{9}$/ },
+  GB: { prefix: 'XI', number: /^([0-9A-Z]{5}|[0-9A-Z]{9}|[0-9A-Z]{12})$/ },
+  NL: { prefix: 'NL', number: /^[0-9A-Z]{12}$/ },
+  HU: { prefix: 'HU', number: /^\d{8}$/ },
+  IT: { prefix: 'IT', number: /^\d{11}$/ },
+  IE: { prefix: 'IE', number: /^[0-9A-Z]{8,9}$/ },
+  LV: { prefix: 'LV', number: /^\d{11}$/ },
+  LT: { prefix: 'LT', number: /^(\d{9}|\d{12})$/ },
+  LU: { prefix: 'LU', number: /^\d{8}$/ },
+  MT: { prefix: 'MT', number: /^\d{8}$/ },
+  PL: { prefix: 'PL', number: /^\d{10}$/ },
+  PT: { prefix: 'PT', number: /^\d{9}$/ },
+  SE: { prefix: 'SE', number: /^\d{12}$/ },
+  BG: { prefix: 'BG', number: /^\d{9,10}$/ },
+  RO: { prefix: 'RO', number: /^[1-9]\d{1,9}$/ },
+};
+
+/** Why a NIF-IVA does not fit the country chosen (its prefix and shape), or null. */
+function vatProblem(id: string, country: string): string | null {
+  const vat = vatNumbers[country];
+  if (!vat) return `${countryName(country)} no da NIF-IVA europeo: elige otro documento`;
+  if (!id.startsWith(vat.prefix)) return `El NIF-IVA de ${countryName(country)} empieza por ${vat.prefix}`;
+  return vat.number.test(id.slice(2)) ? null : `Revisa el NIF-IVA: no tiene la forma de los de ${countryName(country)}`;
+}
+
+/**
  * A document number as it is stored and sent: upper case without spaces; a DNI, NIE or NIF-IVA also without the dots
  * and hyphens people type, which are not part of them.
  */
@@ -45,7 +88,7 @@ export function normalizeId(value: string, foreignId: ForeignId | undefined): st
 /**
  * Why a document cannot identify the person billed, or null. A DNI or NIE needs its check letter; another document its
  * country (one the AEAT lists), at most 20 characters (TextMax20Type), and, from Spain, only a passport (Validaciones
- * 3.1.3.13: CodigoPais ES goes with IDType 03). A NIF-IVA begins with its country's two letters.
+ * 3.1.3.13: CodigoPais ES goes with IDType 03). A NIF-IVA has its member state's prefix and shape (vatNumbers).
  */
 export function idProblem(value: string, foreignId: ForeignId | undefined): string | null {
   const id = normalizeId(value, foreignId);
@@ -54,8 +97,7 @@ export function idProblem(value: string, foreignId: ForeignId | undefined): stri
   if (foreignId.country === 'ES' && foreignId.type !== '03') return 'De España, elige DNI o NIE, o pasaporte';
   if (!id) return 'Escribe el número';
   if (id.length > 20) return 'Como mucho 20 caracteres';
-  if (foreignId.type === '02' && !/^[A-Z]{2}[0-9A-Z+*]{2,18}$/.test(id)) return 'El NIF-IVA empieza por las dos letras de su país';
-  return null;
+  return foreignId.type === '02' ? vatProblem(id, foreignId.country) : null;
 }
 
 /** The document as the invoice prints it: a DNI or NIE alone, as always; another one named, with its country. */
