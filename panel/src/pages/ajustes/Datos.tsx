@@ -55,12 +55,20 @@ export function Datos() {
     setImporting(true);
     try {
       clearDrafts();
-      const { invoices } = await actions.importBackup(incoming);
+      const { invoices, dropped } = await actions.importBackup(incoming);
       setCopy(null);
-      // Invoices that came in stay for good, so Deshacer is offered only when none did.
+      // Invoices that came in stay for good, so Deshacer is offered only when none did. The documents of the patients the
+      // copy left out go once it is no longer offered; Deshacer brings those patients back with theirs.
       toast(
         'Copia importada',
-        invoices === 0 ? () => void actions.importBackup(before).catch((error: unknown) => toast(failure(error))) : undefined,
+        invoices === 0
+          ? () =>
+              void actions
+                .importBackup(before)
+                .then((undone) => actions.releaseRemovals(undone.dropped))
+                .catch((error: unknown) => toast(failure(error)))
+          : undefined,
+        () => actions.releaseRemovals(dropped),
       );
     } catch (error) {
       toast(failure(error));
