@@ -90,6 +90,14 @@ export function UnsavedGuard() {
       [unsaved],
     ),
   );
+  // Esc is Seguir editando, as it closes every other dialog without losing what she typed.
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    const { reset } = blocker;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && reset();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [blocker]);
   if (blocker.state !== 'blocked') return null;
   return (
     <div className="fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 sm:bottom-6">
