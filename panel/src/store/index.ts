@@ -530,6 +530,8 @@ export const actions = {
       ...data.tasks.filter((t) => !taskIds.has(t.id)).map((t): Op => ({ kind: 'delete', table: 'tasks', id: t.id })),
       ...tasks.map((row): Op => ({ kind: 'upsert', table: 'tasks', row })),
       { kind: 'settings', patch: withoutIssuedLast(settings, base.invoices) },
+      // A dropped patient's documents go too, once their delete has reached the server, as with deletePatient.
+      ...dropped.map((patientId): Op => ({ kind: 'files', patientId })),
     ];
     commit(applyOps(base, ops), ...ops);
     return { invoices: empty ? copy.invoices.length : 0 };

@@ -220,6 +220,22 @@ describe('store', () => {
     expect(fake.server.sessions.map((s) => s.id)).toEqual(['s1']);
   });
 
+  it('removes the documents of the patients a restored copy drops, after their delete, and of no patient it keeps', async () => {
+    fake.server.patients = [patient('p1'), patient('p2', 'Bea'), patient('p3', 'Carla')];
+    fake.server.invoices = [invoice('general', 1, '2026-001')];
+    const { openStore, actions, getData } = await load();
+    openStore(owner);
+    await settle();
+    await actions.importBackup({ ...getData(), patients: [patient('p2', 'Bea')], sessions: [] });
+    await settle();
+    await settle();
+    const sent = fake.sent.flat();
+    // p1 is named by an invoice and stays; p3 is not in the copy and goes, with their documents.
+    expect(sent.filter((op) => op.kind === 'files')).toEqual([{ kind: 'files', patientId: 'p3' }]);
+    expect(sent.findIndex((op) => op.kind === 'delete' && op.table === 'patients' && op.id === 'p3')).toBeLessThan(sent.findIndex((op) => op.kind === 'files'));
+    expect(fake.server.patients.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+  });
+
   it('keeps a document removal storage refuses for good where she sees it, on this device too, until a retry removes them', async () => {
     const { openStore, closeStore, actions, getStatus, getData } = await load();
     const { RemoteError } = await import('./remote');

@@ -25,7 +25,8 @@ Documents (`20261130130000_patient_files.sql`): Storage bucket `patient-files`, 
 HEIC/HEIF and WEBP only. An object is `<owner>/<patient id>/<uuid>-<safe name>`; the policies on `storage.objects` let
 an account select, insert, update and delete only objects whose first folder is its own `auth.uid()`, and downloads are
 signed URLs of 60 seconds (`panel/src/store/files.ts`). Deleting a patient removes their folder once the delete has
-reached the server; archiving keeps it. Supabase Free: 1 GB of files, 5 GB egress a month, 50 MB a file at most
+reached the server, and so does restoring a copy that leaves a patient out; archiving keeps it. A removal storage refuses
+for good stays listed on her screen ("Reintentar") until it goes through. Supabase Free: 1 GB of files, 5 GB egress a month, 50 MB a file at most
 (https://supabase.com/pricing, read 2026-11-30).
 
 `issue_invoices(expected_last jsonb, expected_hash text, invoices jsonb, records jsonb)`, security definer: takes a
