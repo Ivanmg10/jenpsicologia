@@ -4,7 +4,7 @@ import { downloadInvoicesZip, quarterZipName } from '../../documents';
 import { isBillable, isReport } from '../../domain/sessions';
 import { ledgerTotal, periodLedger } from '../../domain/rectify';
 import { originsOf } from '../../domain/labels';
-import { methodRows, monthKinds, monthTotals, type KindRow } from '../../domain/totals';
+import { methodRows, monthKinds, monthTotals, percentShares, type KindRow } from '../../domain/totals';
 import type { Invoice, IsoDate, Month, Patient, PaymentMethod, Session } from '../../domain/types';
 import { dateShort, displayName, euros, monthLong, todayIso } from '../../format';
 import { Icon } from '../../Icon';
@@ -13,10 +13,10 @@ import { actions, useData } from '../../store';
 import { Button, Chip } from '../../ui';
 import { closeOpensOn, closeWhenText, invoiceMonths, monthName, monthTitle, numberRanges, pendingInvoiceCount, quarterOf } from '../facturas/billing';
 import { CobrarButton } from '../facturas/Cobrar';
-import { JumpTo, Stepper, usePaymentMethods, useYear, YearPicker } from '../sesiones/parts';
+import { JumpTo, Stepper, stepTo, usePaymentMethods, YearPicker } from '../sesiones/parts';
 import { addMonths, countText, isShownMonth, yearsOf } from '../sesiones/schedule';
 import { useDownload } from '../facturas/useDownload';
-import { axisTicks, withMonth, yearSeries } from './chart';
+import { axisTicks, inYear, withMonth, yearSeries } from './chart';
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 const card = 'rounded-card border border-line bg-surface shadow-card';
@@ -36,9 +36,9 @@ export function Ingresos() {
   // The month she picked ("mes", as Sesiones keeps it); anything else in the URL opens this one.
   const asked = params.get('mes');
   const month: Month = isShownMonth(asked) ? asked : thisMonth;
-  // Every year with sessions or invoices, this one and the picked month's, whose year the chart opens on.
+  // The chart shows the picked month's year, among every year with sessions or invoices and this one.
+  const year = month.slice(0, 4);
   const years = useMemo(() => yearsOf([...sessions.map((s) => s.date), ...invoices.map((i) => i.date), month], today), [sessions, invoices, month, today]);
-  const [year, setYear] = useYear(years, month.slice(0, 4));
   const pick = (m: Month) => setParams(withMonth(params, m), { replace: true });
 
   const totals = useMemo(() => monthTotals(sessions, month), [sessions, month]);
@@ -52,7 +52,7 @@ export function Ingresos() {
       <PageTitle title="Ingresos" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Stepper label={['Mes anterior', 'Mes siguiente']} prev={() => pick(addMonths(month, -1))} next={() => pick(addMonths(month, 1))}>
+          <Stepper label={['Mes anterior', 'Mes siguiente']} prev={stepTo(isShownMonth, addMonths(month, -1), pick)} next={stepTo(isShownMonth, addMonths(month, 1), pick)}>
             <h2 className="min-w-44 text-center font-serif text-[22px] font-medium">{capital(monthLong(month))}</h2>
           </Stepper>
           <span className="flex items-center gap-1">
@@ -73,13 +73,14 @@ export function Ingresos() {
         {(month <= thisMonth || totals.pending.cents > 0) && <Tile label="Pendiente" value={euros(totals.pending.cents)} note={countText(totals.pending)} tone="warn" />}
         <Tile label={month < thisMonth ? 'Total' : 'Previsto'} value={euros(totals.expected.cents)} note={`${countText(totals.expected)} ${inWords}`} />
       </div>
-      <div className="flex flex-wrap items-stretch gap-6">
+      {/* Each card keeps its own height: a long Por tipo would otherwise leave an empty band under the chart. */}
+      <div className="flex flex-wrap items-start gap-6">
         <ByMethod paid={totals.paid} />
         <ByKind kinds={kinds} />
         <section aria-labelledby="anio-h" className={`${card} flex min-w-0 flex-[999_1_520px] flex-col gap-4 px-6 py-5`}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
             <h2 id="anio-h">
-              <YearPicker years={years} value={year} onChange={setYear} />
+              <YearPicker years={years} value={year} onChange={(y) => pick(inYear(month, y))} />
             </h2>
             <span className="flex items-center gap-4 text-[13px] text-ink-2">
               <span className="inline-flex items-center gap-1.5">
@@ -115,17 +116,19 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
 
 function ByMethod({ paid }: { paid: { cents: number; byMethod: Record<PaymentMethod, number> } }) {
   const methods = usePaymentMethods();
+  const rows = methodRows(methods.all, paid.byMethod);
+  const percents = percentShares(rows.map((row) => row.cents));
   return (
     <section aria-labelledby="met-h" className={`${card} flex min-w-0 flex-[1_1_280px] flex-col gap-5 px-6 py-5`}>
       <h2 id="met-h" className="font-serif text-[22px] font-medium">Por método</h2>
-      {methodRows(methods.all, paid.byMethod).map((row) => {
+      {rows.map((row, i) => {
         const share = paid.cents ? row.cents / paid.cents : 0;
         return (
           <div key={row.id} className="flex flex-col gap-1.5">
             <div className="flex justify-between gap-3 tabular-nums">
               <span className="font-semibold">{row.label}</span>
               <span className="text-ink-2">
-                {euros(row.cents)} · {Math.round(share * 100)} %
+                {euros(row.cents)} · {percents[i]} %
               </span>
             </div>
             <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-surface-2">

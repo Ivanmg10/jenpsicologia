@@ -202,20 +202,29 @@ export function JumpTo({ kind, value, onJump }: { kind: 'month' | 'date'; value:
       max={kind === 'month' ? `${LAST_YEAR}-12` : `${LAST_YEAR}-12-31`}
       defaultValue={value}
       onChange={(e) => valid(e.target.value) && e.target.value !== value && onJump(e.target.value)}
+      // Cleared or left half typed, it shows the page's value again.
+      onBlur={(e) => {
+        e.target.value = value;
+      }}
       className="min-h-11 w-auto min-w-0 rounded-control border border-field bg-surface px-2 text-sm text-ink tabular-nums sm:min-h-9"
     />
   );
 }
 
-export function Stepper({ label, prev, next, children }: { label: [string, string]; prev: () => void; next: () => void; children: ReactNode }) {
-  const arrow = 'grid size-11 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink sm:size-9';
+/** An arrow's step to `target`, or null (the arrow off) when the calendar cannot open it. */
+export const stepTo = <T extends string>(valid: (value: string | null) => value is T, target: string, go: (value: T) => void): (() => void) | null =>
+  valid(target) ? () => go(target) : null;
+
+/** Arrows either side of what they step through; one with nothing to step to (null: past the calendar's years) is off. */
+export function Stepper({ label, prev, next, children }: { label: [string, string]; prev: (() => void) | null; next: (() => void) | null; children: ReactNode }) {
+  const arrow = 'grid size-11 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink disabled:pointer-events-none disabled:opacity-50 sm:size-9';
   return (
     <div className="flex items-center gap-1">
-      <button type="button" aria-label={label[0]} onClick={prev} className={arrow}>
+      <button type="button" aria-label={label[0]} disabled={!prev} onClick={prev ?? undefined} className={arrow}>
         <Icon name="back" />
       </button>
       {children}
-      <button type="button" aria-label={label[1]} onClick={next} className={arrow}>
+      <button type="button" aria-label={label[1]} disabled={!next} onClick={next ?? undefined} className={arrow}>
         <Icon name="chevron" />
       </button>
     </div>
@@ -223,10 +232,10 @@ export function Stepper({ label, prev, next, children }: { label: [string, strin
 }
 
 /**
- * The year a page shows, kept in the URL ("anio") as the month pickers keep theirs: one of `years` (yearsOf), else
- * `fallback` (this year unless the page says otherwise), so a stale or mistyped link opens it.
+ * The year a page shows, kept in the URL ("anio") as the month pickers keep theirs: one of `years` (yearsOf), else this
+ * one, so a stale or mistyped link opens this year.
  */
-export function useYear(years: string[], fallback = todayIso().slice(0, 4)): [year: string, setYear: (year: string) => void] {
+export function useYear(years: string[]): [year: string, setYear: (year: string) => void] {
   const [params, setParams] = useSearchParams();
   const asked = params.get('anio');
   const setYear = (year: string) => {
@@ -234,7 +243,7 @@ export function useYear(years: string[], fallback = todayIso().slice(0, 4)): [ye
     next.set('anio', year);
     setParams(next, { replace: true });
   };
-  return [asked && years.includes(asked) ? asked : fallback, setYear];
+  return [asked && years.includes(asked) ? asked : todayIso().slice(0, 4), setYear];
 }
 
 /** One of `years`, newest first, in the size of the heading it sits in. */

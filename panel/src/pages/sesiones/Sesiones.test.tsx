@@ -55,6 +55,7 @@ const render = (url: string) =>
       <Sesiones />
     </MemoryRouter>,
   );
+const arrow = (html: string, label: string) => html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))?.[0];
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 beforeEach(() => {
@@ -131,6 +132,12 @@ describe('Sesiones > Tabla', () => {
     expect(text(render('/sesiones?mes=2026-11&filtro=sinmarcar'))).toContain('Sin marcar · 1');
   });
 
+  it("stops the month arrows at the calendar's first and last month", () => {
+    expect(arrow(render('/sesiones?mes=1900-01'), 'Mes anterior')).toContain('disabled=""');
+    expect(arrow(render('/sesiones?mes=2999-12'), 'Mes siguiente')).toContain('disabled=""');
+    expect(arrow(render('/sesiones?mes=2999-12'), 'Mes anterior')).not.toContain('disabled=""');
+  });
+
   it('says "Sin sesiones" only for a month with nothing in it', () => {
     expect(text(render('/sesiones?mes=2027-02'))).toContain('Sin sesiones');
   });
@@ -148,6 +155,12 @@ describe('Sesiones > Semana', () => {
   it('jumps to the week of a day from a field beside Hoy that shows the day open', () => {
     expect(render('/sesiones?vista=semana&semana=2026-11-30&dia=2026-12-03')).toMatch(/<input type="date" aria-label="Ir a la semana del día"[^>]*value="2026-12-03"/);
     expect(render('/sesiones?vista=semana&semana=2026-11-30')).toMatch(/aria-label="Ir a la semana del día"[^>]*value="2026-11-30"/);
+  });
+
+  it("stops the week arrows at the calendar's first and last week", () => {
+    expect(arrow(render('/sesiones?vista=semana&semana=1900-01-01'), 'Semana anterior')).toContain('disabled=""');
+    expect(arrow(render('/sesiones?vista=semana&semana=2999-12-31'), 'Semana siguiente')).toContain('disabled=""');
+    expect(arrow(render('/sesiones?vista=semana&semana=2999-12-31'), 'Semana anterior')).not.toContain('disabled=""');
   });
 
   it('makes an hour row as tall as its busiest day, so two sessions in one hour do not clip', () => {

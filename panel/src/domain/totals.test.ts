@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { novemberSessions, octoberSessions } from '../sample';
 import data from '../sample/sample-data.json';
 import { builtInOrigins } from './labels';
-import { methodRows, monthKinds, monthTotals } from './totals';
+import { methodRows, monthKinds, monthTotals, percentShares } from './totals';
 import type { Session } from './types';
 
 const cents = (euros: number) => euros * 100;
@@ -199,6 +199,28 @@ describe('monthKinds', () => {
           expect(new Set(result.origins!.map((r) => r.id)).size).toBe(result.origins!.length);
           expect(result.origins!.every((r) => r.count + r.reports > 0)).toBe(true);
         } else expect(result.origins).toBeNull();
+      }),
+    );
+  });
+});
+
+describe('percentShares', () => {
+  it('gives the largest remainders the points rounding leaves over, so the shares make 100', () => {
+    // 13,58 + 56,79 + 29,63: rounded one by one they make 101.
+    expect(percentShares([22_000, 92_000, 48_000, 0])).toEqual([13, 57, 30, 0]);
+    expect(percentShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(percentShares([0, 0])).toEqual([0, 0]);
+    expect(percentShares([])).toEqual([]);
+  });
+
+  it('always makes 100 when anything was paid, each share within a point of its exact value', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 1_000_000 }), { maxLength: 12 }), (values) => {
+        const total = values.reduce((a, b) => a + b, 0);
+        const shares = percentShares(values);
+        expect(shares).toHaveLength(values.length);
+        expect(shares.reduce((a, b) => a + b, 0)).toBe(total ? 100 : 0);
+        values.forEach((v, i) => expect(Math.abs(shares[i] - (total ? (v * 100) / total : 0))).toBeLessThan(1));
       }),
     );
   });

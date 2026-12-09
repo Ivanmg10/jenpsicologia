@@ -10,7 +10,7 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { useData } from '../../store';
 import { Chip, useToast } from '../../ui';
-import { blockTone, Choices, JumpTo, KindChip, nameOf, OriginChip, Sheet, SheetHeader, StateChip, Stepper, TimeText, useNow, usePatientMap, usePaymentMethods } from './parts';
+import { blockTone, Choices, JumpTo, KindChip, nameOf, OriginChip, Sheet, SheetHeader, StateChip, Stepper, stepTo, TimeText, useNow, usePatientMap, usePaymentMethods } from './parts';
 import { addDays, addMonths, byDateTime, clashes, countText, dropTime, EVERY_MONTH, gridTimes, isUnmarked, isOpen, isShownDay, isShownMonth, kindCounts, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
 import { SessionEditor, useChangeSession } from './SessionEditor';
 
@@ -131,7 +131,7 @@ function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Stepper label={['Mes anterior', 'Mes siguiente']} prev={() => onMonth(addMonths(month, -1))} next={() => onMonth(addMonths(month, 1))}>
+          <Stepper label={['Mes anterior', 'Mes siguiente']} prev={stepTo(isShownMonth, addMonths(month, -1), onMonth)} next={stepTo(isShownMonth, addMonths(month, 1), onMonth)}>
             <h2 className="min-w-44 text-center font-serif text-[22px] font-medium">{everyMonth ? 'Todos los meses' : capital(monthLong(month))}</h2>
           </Stepper>
           <span className="flex items-center gap-1">
@@ -420,7 +420,7 @@ function WeekView({ monday, today, day, onWeek, onDate, onDay, onOpen }: { monda
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Stepper label={['Semana anterior', 'Semana siguiente']} prev={() => onWeek(addDays(monday, -7))} next={() => onWeek(addDays(monday, 7))}>
+          <Stepper label={['Semana anterior', 'Semana siguiente']} prev={stepTo(isShownDay, addDays(monday, -7), onWeek)} next={stepTo(isShownDay, addDays(monday, 7), onWeek)}>
             <button type="button" onClick={() => onWeek(mondayOf(today))} className={todayButton}>
               Hoy
             </button>
