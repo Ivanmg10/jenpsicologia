@@ -6,7 +6,7 @@ import { samplePatients, sampleSettings } from '../../sample';
 import type { AppData } from '../../store';
 import { invoiceOf, sampleInvoices } from '../../documents/fixtures';
 import { buildRectification } from '../../domain/rectify';
-import { withMonth, yearSeries } from './chart';
+import { inYear, withMonth, yearSeries } from './chart';
 
 // Ingresos on 29 November 2026 with sessions back to 2024. Invented patients only.
 
@@ -31,10 +31,18 @@ const render = (url: string) =>
 const years = (html: string) => [...html.matchAll(/<option value="(\d{4})"( selected="")?>/g)].map((m) => (m[2] ? `[${m[1]}]` : m[1]));
 
 describe('Ingresos, year picker', () => {
-  it('offers every year with data and this one, kept in the URL', () => {
+  it("offers every year with data and this one, on the picked month's year, whatever ?anio says", () => {
     expect(years(render('/ingresos'))).toEqual(['[2026]', '2025', '2024']);
-    expect(years(render('/ingresos?anio=2024'))).toEqual(['2026', '2025', '[2024]']);
-    expect(years(render('/ingresos?anio=1999'))).toEqual(['[2026]', '2025', '2024']);
+    expect(years(render('/ingresos?mes=2024-05'))).toEqual(['2026', '2025', '[2024]']);
+    expect(years(render('/ingresos?anio=2024'))).toEqual(['[2026]', '2025', '2024']);
+    const html = render('/ingresos?mes=2026-03&anio=2025');
+    expect(years(html)).toEqual(['[2026]', '2025', '2024']);
+    expect(selectedBars(html)).toEqual(['marzo de 2026']);
+  });
+
+  it('opens the same month of a year picked in the chart', () => {
+    expect(inYear('2026-03', '2025')).toBe('2025-03');
+    expect(inYear('2026-12', '2024')).toBe('2024-12');
   });
 
   it('charts the year picked, month by month', () => {
@@ -68,6 +76,7 @@ const plain = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\u00a0/g,
 /** A month's bar in the year chart, by the start of its label ("noviembre de 2026"). */
 const bar = (html: string, month: string) => [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0].replace(/\u00a0/g, ' ')).find((a) => a.includes(`aria-label="Ver ${month}:`));
 const href = (a: string | undefined) => a?.match(/href="([^"]+)"/)?.[1].replace(/&amp;/g, '&');
+const arrow = (html: string, label: string) => html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))?.[0];
 const selectedBars = (html: string) => [...html.matchAll(/<a [^>]*aria-current="true"[^>]*aria-label="Ver ([^:]+):/g)].map((m) => m[1]);
 
 describe('Ingresos, the month picked', () => {
@@ -88,16 +97,16 @@ describe('Ingresos, the month picked', () => {
   });
 
   it('opens the month whose bar she taps, with its figures in its label, and moves the chart to its year', () => {
-    const html = render('/ingresos?anio=2025');
+    const html = render('/ingresos?mes=2025-01');
     const march = bar(html, 'marzo de 2025');
     expect(march).toContain('aria-label="Ver marzo de 2025: 60 € cobrados de 120 €"');
     expect(bar(html, 'mayo de 2025')).toContain('aria-label="Ver mayo de 2025: 0 € cobrados"');
-    expect(href(march)).toBe('/ingresos?anio=2025&mes=2025-03');
+    expect(href(march)).toBe('/ingresos?mes=2025-03');
     const opened = render(href(march)!);
     expect(selectedBars(opened)).toEqual(['marzo de 2025']);
     expect(plain(opened)).toContain('Cobrado 60 € en marzo de 2025');
-    // The arrows and the month field pick a month the same way: across a new year the chart follows.
-    expect(withMonth(new URLSearchParams('anio=2026&mes=2026-01&otro=1'), '2025-12').toString()).toBe('anio=2025&mes=2025-12&otro=1');
+    // The arrows and the month field pick a month the same way; the chart's year comes from it, so a stale ?anio goes.
+    expect(withMonth(new URLSearchParams('anio=2026&mes=2026-01&otro=1'), '2025-12').toString()).toBe('mes=2025-12&otro=1');
   });
 
   it('shows what is expected in a month still to come, with nothing pending yet', () => {
@@ -114,6 +123,13 @@ describe('Ingresos, the month picked', () => {
       expect(plain(html)).toContain('Cobrado 60 € hasta hoy');
       expect(selectedBars(html)).toEqual(['noviembre de 2026']);
     }
+  });
+
+  it("stops the arrows at the calendar's first and last month, never writing one it cannot open", () => {
+    expect(arrow(render('/ingresos?mes=1900-01'), 'Mes anterior')).toContain('disabled=""');
+    expect(arrow(render('/ingresos?mes=1900-01'), 'Mes siguiente')).not.toContain('disabled=""');
+    expect(arrow(render('/ingresos?mes=2999-12'), 'Mes siguiente')).toContain('disabled=""');
+    expect(arrow(render('/ingresos?mes=2999-12'), 'Mes anterior')).not.toContain('disabled=""');
   });
 
   it("links to the month's sessions", () => {
