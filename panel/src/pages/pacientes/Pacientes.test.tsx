@@ -68,6 +68,8 @@ describe('Pacientes', () => {
 
   it('opens Nuevo paciente at once from ?nuevo, where Bienvenida sends her', () => {
     expect(render('/pacientes?nuevo=1')).toContain('id="np-t"');
+    // Primera sesión, empty and optional, up to today.
+    expect(render('/pacientes?nuevo=1')).toMatch(/<label for="np-primera"[^>]*><span[^>]*>Primera sesión<\/span><input id="np-primera"[^>]*type="date" max="\d{4}-\d{2}-\d{2}"[^>]*value=""/);
     expect(render('/pacientes')).not.toContain('id="np-t"');
   });
 

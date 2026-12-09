@@ -1,5 +1,7 @@
+import { isMonthOnly } from '../../domain/sessions';
 import type { Modality, Settings } from '../../domain/types';
-import { Field, Switch } from '../../ui';
+import { monthLong, todayIso } from '../../format';
+import { Button, Field, Switch } from '../../ui';
 import { Choices, EurosField, SelectField, usePaymentMethods } from '../sesiones/parts';
 import { IdFields } from './IdFields';
 import { withModality, type DraftErrors, type PatientDraft } from './patients';
@@ -70,6 +72,29 @@ export function PatientFields({ idPrefix, draft, onChange, errors, prices }: { i
             </option>
           ))}
         </SelectField>
+      </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <Field
+              id={id('primera')}
+              label="Primera sesión"
+              type="date"
+              max={todayIso()}
+              // An older import's month alone shows no day; it stays until she picks one.
+              value={isMonthOnly(draft.since) ? '' : draft.since}
+              onChange={(e) => set({ since: e.target.value })}
+              aria-invalid={!!errors.since}
+            />
+          </div>
+          {draft.since && (
+            <Button variant="ghost" onClick={() => set({ since: '' })}>
+              Quitar
+            </Button>
+          )}
+        </div>
+        {isMonthOnly(draft.since) && <span className="text-xs text-muted">Solo consta el mes: {monthLong(draft.since)}. Elige el día si lo sabes.</span>}
+        <FieldError text={errors.since} />
       </div>
       <Switch id={id('menor')} label="Es menor" checked={draft.minor} onChange={(minor) => set({ minor })} />
       {draft.minor && (

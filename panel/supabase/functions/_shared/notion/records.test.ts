@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as n from '../fixtures/notion.ts';
 import type { NotionPage } from './api.ts';
 import { builtInPaymentMethods } from '../contract.ts';
-import { dateOf, modalityIn, moment, numberOf, type PatientData, patientProperties, plain, relationOf, reportIn, type SessionData, sessionProperties, valueOf } from './records.ts';
+import { dateOf, localDateOf, modalityIn, moment, numberOf, type PatientData, patientProperties, plain, relationOf, reportIn, type SessionData, sessionProperties, valueOf } from './records.ts';
 
 const { mapping } = n;
 const pc = mapping.patients.columns;
@@ -40,6 +40,20 @@ describe('Notion values', () => {
     expect(moment('2026-10-05T10:00:00.000+02:00', 'Europe/Madrid')).toEqual({ date: '2026-10-05', time: '10:00' });
     expect(moment('2026-11-30T23:30:00.000Z', 'Europe/Madrid')).toEqual({ date: '2026-12-01', time: '00:30' });
     expect(moment('2026-10-05', 'Europe/Madrid')).toEqual({ date: '2026-10-05', time: '' });
+  });
+
+  it("reads a date column's day on her clock", () => {
+    const at = (start: string) => ({ id: 'sFec', type: 'date', date: { start, end: null, time_zone: null } });
+    expect(localDateOf(at('2025-03-04'), 'Europe/Madrid')).toBe('2025-03-04');
+    expect(localDateOf(at('2025-03-31T23:30:00.000Z'), 'Europe/Madrid')).toBe('2025-04-01');
+    expect(localDateOf({ id: 'sFec', type: 'date', date: null }, 'Europe/Madrid')).toBeNull();
+    expect(localDateOf(undefined, 'Europe/Madrid')).toBeNull();
+  });
+
+  it('writes the day of the first session, and a month alone as its first day', () => {
+    expect(patientProperties({ ...patient, since: '2025-03-04' }, mapping).sFec).toEqual({ date: { start: '2025-03-04' } });
+    expect(patientProperties({ ...patient, since: '2025-03' }, mapping).sFec).toEqual({ date: { start: '2025-03-01' } });
+    expect(patientProperties({ ...patient, since: null }, mapping).sFec).toEqual({ date: null });
   });
 
   it('writes a patient through her columns, by column id', () => {

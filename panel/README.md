@@ -47,6 +47,12 @@ Patient data is health data (GDPR art. 9): tests, demos and screenshots use inve
   staging or local account with the fictional practice of `src/store/seed.ts`. `scripts/delete-account.mjs <email>` says
   what an account holds, and with `--yes` deletes its documents in Storage, its rows and its sign-in (`scripts/account.ts`);
   it refuses an account with issued invoices, which are kept for good.
+- `node --env-file=<admin env file> scripts/backfill-since.mjs <email> [--yes]`, once per account imported from Notion
+  before 2026-12: those imports kept only the month of "Primera sesión", so it reads that one property of each linked
+  Notion page with her stored token (`connector_tokens`, through the connectors' own code in `scripts/backfill.ts`) and
+  saves the day when it falls in the stored month or earlier, never later, leaving a day already stored. Without `--yes`
+  it only counts; it prints counts, never names, ids or dates. The env file also needs `NOTION_CLIENT_ID` and
+  `NOTION_CLIENT_SECRET` if Notion asks to renew her token.
 
 ## Rules the code keeps
 

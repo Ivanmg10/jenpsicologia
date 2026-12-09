@@ -9,6 +9,7 @@ import {
   dateOf,
   fold,
   isNoShow,
+  localDateOf,
   type Modality,
   modalityIn,
   moment,
@@ -157,7 +158,7 @@ export async function planImport(s: ImportSources): Promise<ImportPlan> {
     const theirs = byPage.get(page.id) ?? [];
     // With no session to tell, a new patient starts online, as one added in the panel does (Pacientes).
     const modality: Modality = mostCommon(theirs.map((r) => r.modality).filter((m): m is Modality => m !== null)) ?? 'online';
-    const firstDate = dateOf(valueOf(page, pc.since)) ?? theirs.map((r) => r.date).filter((d): d is string => !!d).sort()[0] ?? null;
+    const firstDate = localDateOf(valueOf(page, pc.since), mapping.timeZone) ?? theirs.map((r) => r.date).filter((d): d is string => !!d).sort()[0] ?? null;
     const status = pc.status ? (mapping.patients.statusValues[plain(valueOf(page, pc.status))] ?? 'active') : 'active';
     const phone = plain(valueOf(page, pc.phone));
     const address = plain(valueOf(page, pc.address));
@@ -170,7 +171,7 @@ export async function planImport(s: ImportSources): Promise<ImportPlan> {
       modality,
       priceCents: cents(numberOf(valueOf(page, pc.price))) ?? s.prices[modality],
       defaultPayment: null,
-      since: firstDate ? firstDate.slice(0, 7) : null,
+      since: firstDate,
       ...(phone ? { phone } : {}),
       ...(address ? { address } : {}),
       notionPageId: page.id,

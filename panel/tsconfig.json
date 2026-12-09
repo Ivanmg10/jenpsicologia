@@ -22,6 +22,7 @@
   "include": [
     "src",
     "vite.config.ts",
+    "scripts",
     "supabase/tests"
   ]
 }
