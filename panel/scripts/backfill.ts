@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notionApi } from '../supabase/functions/_shared/config.ts';
 import type { NotionConfig } from '../supabase/functions/_shared/contract.ts';
+import { ProviderError } from '../supabase/functions/_shared/errors.ts';
 import { notionAccess, type AccessDeps } from '../supabase/functions/_shared/notion/access.ts';
 import { isGone, NotionApi } from '../supabase/functions/_shared/notion/api.ts';
 import { localDateOf } from '../supabase/functions/_shared/notion/records.ts';
@@ -10,8 +11,10 @@ import { isIsoDate } from '../supabase/functions/_shared/time.ts';
 // of her "Primera sesión", so Pacientes sorted those patients by their first session in the panel. For each patient
 // linked to a Notion page it reads that one property (the column her mapping names) and stores its day when the stored
 // month is the same or a later one; a day already stored is hers and stays. It reads her token as the connector
-// functions do (connector_tokens, renewed with the refresh token when Notion asks), with the project's secret key.
-// What it returns are counts: nothing names a patient, an id or a date.
+// functions do (connector_tokens, renewed with the refresh token when Notion asks, so even a run that changes nothing
+// may store a renewed token, as a sync does), with the project's secret key. It saves through connectors_set_since
+// (migration 20261209120000), which queues nothing back to Notion, where the days came from. On a 429 it waits Notion's
+// Retry-After once; a second one stops the run. What it returns are counts: nothing names a patient, an id or a date.
 
 /** Why a patient keeps the since it has. */
 export type Skip = 'notLinked' | 'pageGone' | 'noNotionDay' | 'hasDay' | 'later' | 'changedMeanwhile';
@@ -32,6 +35,10 @@ export interface BackfillCounts {
   patients: number;
   /** With a linked Notion page. */
   linked: number;
+  /** Linked pages whose property it read (fewer than linked when Notion stopped it). */
+  read: number;
+  /** Notion answered 429 twice in a row: the run stopped there. */
+  rateLimited: boolean;
   /** Whose page holds a real day in the Primera sesión column. */
   withNotionDay: number;
   /** Would take their Notion day (the run without --yes changes nothing). */
@@ -49,6 +56,23 @@ export interface BackfillOptions {
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
 }
+
+/** The longest wait for Notion's Retry-After before the one retry. */
+export const MAX_RETRY_WAIT_MS = 30_000;
+
+/** A call Notion answered 429 (rate limited) waits its Retry-After (at most 30 s, a second if it gives none) and runs once
+ *  more; a second 429, like any other error, is thrown. https://developers.notion.com/reference/request-limits */
+export async function retryOnceAfter429<T>(call: () => Promise<T>, sleep: (ms: number) => Promise<void>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (!isRateLimited(error)) throw error;
+    await sleep(Math.min((error.retryAfter ?? 1) * 1000, MAX_RETRY_WAIT_MS));
+    return call();
+  }
+}
+
+const isRateLimited = (error: unknown): error is ProviderError => error instanceof ProviderError && error.status === 429;
 
 /** Errors keep their Postgres code only: messages and details can quote row values. */
 function ok<T>(result: { data: T; error: { code?: string } | null }): T {
@@ -103,7 +127,9 @@ export async function backfillSince(admin: SupabaseClient, owner: string, option
 
   const counts: BackfillCounts = {
     patients: patients.length,
-    linked: 0,
+    linked: patients.filter((p) => pages.has(p.id)).length,
+    read: 0,
+    rateLimited: false,
     withNotionDay: 0,
     toChange: 0,
     changed: 0,
@@ -115,15 +141,19 @@ export async function backfillSince(admin: SupabaseClient, owner: string, option
       counts.skipped.notLinked++;
       continue;
     }
-    counts.linked++;
     let value;
     try {
-      value = await api.pageProperty(pageId, column.id);
+      value = await retryOnceAfter429(() => api.pageProperty(pageId, column.id), sleep);
     } catch (error) {
+      if (isRateLimited(error)) {
+        counts.rateLimited = true;
+        break;
+      }
       if (!isGone(error)) throw error;
       counts.skipped.pageGone++;
       continue;
     }
+    counts.read++;
     const day = localDateOf(value, mapping.timeZone);
     if (isIsoDate(day)) counts.withNotionDay++;
     const decision = decide(patient.data.since ?? null, day);
@@ -134,10 +164,8 @@ export async function backfillSince(admin: SupabaseClient, owner: string, option
     counts.toChange++;
     if (!options.apply) continue;
     // Only over the record as it was read: a save from the panel since then wins, and is counted.
-    const saved = ok(
-      await admin.from('patients').update({ data: { ...patient.data, since: decision.since } }).eq('owner', owner).eq('id', patient.id).eq('updated_at', patient.updated_at).select('id'),
-    );
-    if (saved?.length === 1) counts.changed++;
+    const saved = ok(await admin.rpc('connectors_set_since', { p_owner: owner, p_id: patient.id, p_since: decision.since, p_updated_at: patient.updated_at }));
+    if (saved === true) counts.changed++;
     else counts.skipped.changedMeanwhile++;
   }
   return counts;

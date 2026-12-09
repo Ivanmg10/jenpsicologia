@@ -93,7 +93,9 @@ security definer and run by the service role or pg_cron, call it (`tests/databas
 
 Connectors (`20261125000000_connectors.sql`, `supabase/functions/README.md`): writes the connectors make themselves
 set `eden.connector_write` so they queue nothing back; the Notion import goes through `connectors_import(...)` and expects
-the columns above on `patients` and `sessions`.
+the columns above on `patients` and `sessions`. The one-time `scripts/backfill-since.mjs` saves a patient's Notion day
+the same way, through `connectors_set_since(owner, id, since, updated_at)` (`20261209120000_backfill_since.sql`, service
+role), only over the record as it read it.
 
 Ownership: the backend lane owns the core migration (all tables but the connector ones, `issue_invoices`, RLS,
 Realtime); the connectors lane owns a later migration for `connector_tokens`, `external_links`, `sync_queue`

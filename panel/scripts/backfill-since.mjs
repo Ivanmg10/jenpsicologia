@@ -1,6 +1,8 @@
 // One-time: gives the patients an older Notion import brought in the day of their Primera sesión, which it kept only as
 // a month, so Pacientes sorts them by when they really started (scripts/backfill.ts). Without --yes it only counts what
-// it would change. It prints counts only, never a name, an id or a date.
+// it would change, though it may store a renewed Notion token, as a sync does. With --yes it saves through
+// connectors_set_since (migration 20261209120000, pushed first), which writes nothing back to Notion. It prints counts
+// only, never a name, an id or a date.
 // Usage: node --env-file=<admin env file> scripts/backfill-since.mjs <email> [--yes]
 // The env file also needs NOTION_CLIENT_ID and NOTION_CLIENT_SECRET if Notion asks to renew her token.
 import { adminClient, findUser } from './admin.mjs';
@@ -21,4 +23,7 @@ console.log(
   `Sin cambiar: sin página en Notion ${s.notLinked}, página no encontrada ${s.pageGone}, sin día en Notion ${s.noNotionDay}, ` +
     `ya tienen día ${s.hasDay}, día de Notion en un mes posterior ${s.later}, guardados en el panel mientras tanto ${s.changedMeanwhile}`,
 );
-if (!apply) console.log('Nada cambiado: vuelve a ejecutarlo con --yes para guardar los días.');
+if (c.rateLimited) {
+  console.log(`Notion ha limitado las peticiones: parado tras leer ${c.read} de ${c.linked} páginas. Vuelve a ejecutarlo más tarde.`);
+  process.exitCode = 1;
+} else if (!apply) console.log('Nada cambiado: vuelve a ejecutarlo con --yes para guardar los días.');
