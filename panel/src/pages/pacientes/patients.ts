@@ -1,10 +1,9 @@
-import { isIsoDate } from '../../../supabase/functions/_shared/time';
 import { foreignIdProblem, idProblem, normalizeId } from '../../domain/idDocument';
 import { isMonthOnly, isReport, sinceDay } from '../../domain/sessions';
 import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
-import { dateLong, monthLong, todayIso } from '../../format';
+import { dateLong, dateShort, monthLong, todayIso } from '../../format';
 import { maxPriceCents, tooHighText } from '../ajustes/fields';
-import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
+import { eurosField, fold, isShownDay, isUnpaid, parseEuros } from '../sesiones/schedule';
 
 /** "Calle Mayor 3, 30001 Murcia (Murcia)": the address lines as one, or '' when none is given. */
 export function addressText(a: { address?: string; postalCode?: string; city?: string; province?: string }): string {
@@ -52,7 +51,7 @@ export function statsByPatient(sessions: Session[], month: Month): Map<string, P
   return stats;
 }
 
-/** The file's "Desde": "4 de marzo de 2025", or "Marzo 2025" when only the month is known. */
+/** The file's "Desde" (an arrival, or `since`): "4 de marzo de 2025", or "Marzo 2025" when only the month is known. */
 export function sinceText(since: Patient['since']): string {
   if (!since) return '';
   if (!isMonthOnly(since)) return dateLong(since);
@@ -63,21 +62,39 @@ export function sinceText(since: Patient['since']): string {
 /** How Pacientes orders its list (`?orden=`): by name, or by arrival, the most recent or the oldest first. */
 export type PatientOrder = 'nombre' | 'recientes' | 'antiguos';
 
-/**
- * When each patient arrived: the earlier of `since` (her Primera sesión; a month alone counts from its first day) and
- * their first session in the panel (an informe is no session), else none (a patient with nothing booked yet). Imported
- * patients may have only their latest sessions in the panel, so `since` can be the earlier one.
- */
-export function arrivals(patients: Patient[], sessions: Session[]): Map<string, IsoDate | null> {
+/** Each patient's first session in the panel (an informe is no session). */
+function firstSessions(sessions: Session[]): Map<string, IsoDate> {
   const first = new Map<string, IsoDate>();
   for (const s of sessions) if (!isReport(s) && (first.get(s.patientId) ?? '9999') > s.date) first.set(s.patientId, s.date);
-  return new Map(
-    patients.map((p) => {
-      const days = [sinceDay(p.since), first.get(p.id)].filter((d): d is IsoDate => !!d).sort();
-      return [p.id, days[0] ?? null];
-    }),
-  );
+  return first;
 }
+
+/**
+ * When a patient arrived: the earlier of `since` (her Primera sesión) and their first session in the panel, else none (a
+ * patient with nothing booked yet). Imported patients may have only their latest sessions in the panel, so `since` can
+ * be the earlier one. A month alone (an older import, which took it from a session) is that first session's day when it
+ * falls in or before that month; otherwise only the month is known, and it is returned as such.
+ */
+function arrival(since: Patient['since'], first: IsoDate | undefined): IsoDate | Month | null {
+  if (since && isMonthOnly(since)) return first && first.slice(0, 7) <= since ? first : since;
+  return [since, first].filter((d): d is IsoDate => !!d).sort()[0] ?? null;
+}
+
+/** A patient's first session in the panel, or null. */
+export const firstSessionOf = (patient: Patient, sessions: Session[]): IsoDate | null => firstSessions(sessions).get(patient.id) ?? null;
+
+/** A patient's arrival as their file's "Desde" shows it (sinceText): the day, or a month alone. */
+export const arrivalOf = (patient: Patient, sessions: Session[]): IsoDate | Month | null => arrival(patient.since, firstSessions(sessions).get(patient.id));
+
+/** Each patient's arrival day, as Pacientes orders them: a month alone counts from its first day. */
+export function arrivals(patients: Patient[], sessions: Session[]): Map<string, IsoDate | null> {
+  const first = firstSessions(sessions);
+  return new Map(patients.map((p) => [p.id, sinceDay(arrival(p.since, first.get(p.id)))]));
+}
+
+/** What the form says when the Primera sesión she types comes after a session she already has: the order takes the first. */
+export const sinceNote = (since: string, firstSession: IsoDate | null | undefined): string | null =>
+  since && !isMonthOnly(since) && firstSession && since > firstSession ? `Tiene sesiones desde el ${dateShort(firstSession)}; para el orden cuenta la primera.` : null;
 
 /**
  * The list in her order. By arrival: by that day, then by patient number (her numbers follow arrival); a patient with no
@@ -187,7 +204,7 @@ export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' |
 /**
  * What stops the form from saving. A document's number may be left empty (it shows as "Falta DNI" or "Falta el
  * documento"), never wrong; another document's kind and country are checked even while its number is missing. Primera
- * sesión may be empty; a day must be a real one, not after `today`.
+ * sesión may be empty; a day must be a real one from 1900 (the calendar's FIRST_YEAR), not after `today`.
  */
 export function draftErrors(d: PatientDraft, today: IsoDate = todayIso()): DraftErrors {
   const errors: DraftErrors = {};
@@ -199,7 +216,7 @@ export function draftErrors(d: PatientDraft, today: IsoDate = todayIso()): Draft
   else if (cents > maxPriceCents) errors.price = tooHighText;
   if (!d.modality) errors.modality = 'Elige la modalidad';
   if (d.since && !isMonthOnly(d.since)) {
-    if (!isIsoDate(d.since)) errors.since = 'Fecha no válida';
+    if (!isShownDay(d.since)) errors.since = 'Fecha no válida';
     else if (d.since > today) errors.since = 'No puede ser una fecha futura';
   }
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';

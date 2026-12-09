@@ -215,12 +215,19 @@ try {
   check(sinceOf(marta) === '2026-01', 'without --yes it changes nothing');
   const read = stub.state.calls.slice(callsBefore).filter((c) => c.path.startsWith('/notion/v1/'));
   check(read.length === 3 && read.every((c) => c.method === 'GET' && c.path.endsWith('/properties/sFec')), 'it reads only the Primera sesión property of each linked page');
+  // Notion asks it to slow down once: it waits Retry-After and goes on.
+  stub.state.notionLimited = 1;
+  const queuedBefore = sql(`select count(*) from public.sync_queue where owner = '${userId}';`);
   const applied = await backfill('--yes');
-  check(applied.code === 0 && applied.out.includes('Cambiados: 1'), 'with --yes it saves the day');
+  check(applied.code === 0 && applied.out.includes('Cambiados: 1'), 'with --yes it saves the day, after waiting out a 429');
+  check(sql(`select count(*) from public.sync_queue where owner = '${userId}';`) === queuedBefore, 'and queues nothing back to Notion, where the day came from');
   check(sinceOf(marta) === '2026-01-10' && sinceOf('e2e-lucia') === '2025-02', "Marta gets her Notion day; Lucía keeps her earlier month");
   const printed = dry.out + applied.out;
   check(!/\d{4}-\d{2}/.test(printed) && !/Marta|Lucía|Pablo|e2e-|p-n-/.test(printed) && !printed.includes(userId) && !printed.includes(email), 'it prints counts only: no name, id, date or email');
   check((await backfill()).out.includes('Cambiarían: 0'), 'run again, it has nothing left to change');
+  stub.state.notionLimited = 2;
+  const limited = await backfill();
+  check(limited.code === 1 && limited.out.includes('Notion ha limitado las peticiones: parado tras leer 0 de 3 páginas'), `two 429s in a row stop it, with counts only (${limited.out.trim().split('\n').at(-1)})`);
   await rest('sessions?id=eq.e2e-s2', { method: 'DELETE' });
   await until(async () => stub.state.pages.get(pushed?.id)?.in_trash, (t) => t === true, 'deleting a session trashes its Notion page');
   const handmade = await until(async () => stub.state.events.get('primary')!.get('handmade1'), (e) => !e?.extendedProperties?.private?.edenSession, 'and leaves her own Google event in place, only unmarked');

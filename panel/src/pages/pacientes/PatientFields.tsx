@@ -1,10 +1,10 @@
 import { isMonthOnly } from '../../domain/sessions';
-import type { Modality, Settings } from '../../domain/types';
-import { monthLong, todayIso } from '../../format';
+import type { IsoDate, Modality, Settings } from '../../domain/types';
+import { monthLong } from '../../format';
 import { Button, Field, Switch } from '../../ui';
 import { Choices, EurosField, SelectField, usePaymentMethods } from '../sesiones/parts';
 import { IdFields } from './IdFields';
-import { withModality, type DraftErrors, type PatientDraft } from './patients';
+import { sinceNote, withModality, type DraftErrors, type PatientDraft } from './patients';
 
 const FieldError = ({ text }: { text?: string }) => (text ? <span className="text-xs font-semibold text-miss-fg">{text}</span> : null);
 
@@ -25,8 +25,9 @@ function AddressFields({ id, draft, keys, set }: { id: (name: string) => string;
   );
 }
 
-/** The patient's details as fields, shared by Nuevo paciente and the file's Editar. */
-export function PatientFields({ idPrefix, draft, onChange, errors, prices }: { idPrefix: string; draft: PatientDraft; onChange: (d: PatientDraft) => void; errors: DraftErrors; prices: Settings['prices'] }) {
+/** The patient's details as fields, shared by Nuevo paciente and the file's Editar (with their first session, if any). */
+export function PatientFields({ idPrefix, draft, onChange, errors, prices, firstSession }: { idPrefix: string; draft: PatientDraft; onChange: (d: PatientDraft) => void; errors: DraftErrors; prices: Settings['prices']; firstSession?: IsoDate | null }) {
+  const note = sinceNote(draft.since, firstSession);
   const methods = usePaymentMethods();
   const set = (patch: Partial<PatientDraft>) => onChange({ ...draft, ...patch });
   const id = (name: string) => `${idPrefix}-${name}`;
@@ -80,7 +81,6 @@ export function PatientFields({ idPrefix, draft, onChange, errors, prices }: { i
               id={id('primera')}
               label="Primera sesión"
               type="date"
-              max={todayIso()}
               // An older import's month alone shows no day; it stays until she picks one.
               value={isMonthOnly(draft.since) ? '' : draft.since}
               onChange={(e) => set({ since: e.target.value })}
@@ -94,6 +94,7 @@ export function PatientFields({ idPrefix, draft, onChange, errors, prices }: { i
           )}
         </div>
         {isMonthOnly(draft.since) && <span className="text-xs text-muted">Solo consta el mes: {monthLong(draft.since)}. Elige el día si lo sabes.</span>}
+        {note && <span className="text-xs text-muted">{note}</span>}
         <FieldError text={errors.since} />
       </div>
       <Switch id={id('menor')} label="Es menor" checked={draft.minor} onChange={(minor) => set({ minor })} />

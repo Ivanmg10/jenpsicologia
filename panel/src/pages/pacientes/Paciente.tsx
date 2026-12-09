@@ -18,7 +18,7 @@ import { byDateTime, countText, isUnpaid, listTotals, yearsOf } from '../sesione
 import { SessionEditor } from '../sesiones/SessionEditor';
 import { PatientFields } from './PatientFields';
 import { Documents } from './Documentos';
-import { addressText, applyDraft, draftErrors, draftOf, missingDni, sinceText } from './patients';
+import { addressText, applyDraft, arrivalOf, draftErrors, draftOf, firstSessionOf, missingDni, sinceText } from './patients';
 import { RemovePatient } from './RemovePatient';
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -159,6 +159,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 
 function Details({ patient }: { patient: Patient }) {
   const discreet = useData((d) => d.ui.discreet);
+  const sessions = useData((d) => d.sessions);
   const prices = useData((d) => d.settings.prices);
   const methods = usePaymentMethods();
   const toast = useToast();
@@ -183,7 +184,7 @@ function Details({ patient }: { patient: Patient }) {
             save();
           }}
         >
-          <PatientFields idPrefix="ed" draft={draft} onChange={setDraft} errors={tried ? errors : {}} prices={prices} />
+          <PatientFields idPrefix="ed" draft={draft} onChange={setDraft} errors={tried ? errors : {}} prices={prices} firstSession={firstSessionOf(patient, sessions)} />
           <div className="flex gap-3">
             <Button type="submit" variant="primary">Guardar</Button>
             <Button variant="ghost" onClick={() => setDraft(null)}>Cancelar</Button>
@@ -211,7 +212,7 @@ function Details({ patient }: { patient: Patient }) {
         <Item label="Precio por sesión">{euros(patient.priceCents)}</Item>
         <Item label="Modalidad">{modalityLabel[patient.modality]}</Item>
         <Item label="Cobro habitual">{patient.defaultPayment ? methods.label(patient.defaultPayment) : ''}</Item>
-        <Item label="Desde">{sinceText(patient.since)}</Item>
+        <Item label="Desde">{sinceText(arrivalOf(patient, sessions))}</Item>
       </dl>
       <h3 className="px-6 pt-4 pb-1 text-[13px] font-semibold tracking-wider text-muted uppercase">Facturar a</h3>
       <dl className="px-6 pb-4">

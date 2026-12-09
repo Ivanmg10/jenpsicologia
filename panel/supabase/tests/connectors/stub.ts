@@ -16,6 +16,8 @@ export interface StubState {
   sources: Map<string, Json>;
   /** Answer the next calendar calls with 503, as during an outage. */
   googleDown: number;
+  /** Answer the next Notion API calls with 429 and Retry-After: 1. */
+  notionLimited: number;
   /** Emails accepted by the stand-in Resend, once per Idempotency-Key as Resend keeps them. */
   emails: Json[];
   /** Answer the next email sends with 500. */
@@ -46,6 +48,7 @@ export function startStub(port: number, host: string): Promise<{ server: Server;
     pages: new Map(),
     sources: new Map<string, Json>([[n.PATIENTS_DS, structuredClone(n.patientsSource)], [n.SESSIONS_DS, structuredClone(n.sessionsSource)]]),
     googleDown: 0,
+    notionLimited: 0,
     emails: [],
     resendDown: 0,
   };
@@ -162,6 +165,11 @@ export function startStub(port: number, host: string): Promise<{ server: Server;
       if (rest === '/oauth/token') return body.code === 'n-code' || body.grant_type === 'refresh_token' ? send(200, n.tokenResponse) : send(400, { error: 'invalid_grant' });
       if (rest === '/oauth/revoke') return send(200, { request_id: randomUUID() });
       if (req.headers.authorization !== `Bearer ${n.tokenResponse.access_token}`) return send(401, n.notionError(401, 'unauthorized', 'API token is invalid.'));
+      if (state.notionLimited > 0) {
+        state.notionLimited--;
+        res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '1' });
+        return res.end(JSON.stringify(n.notionError(429, 'rate_limited', 'You have been rate limited.')));
+      }
       if (rest === '/search') return send(200, n.searchResponse);
       const source = rest.match(/^\/data_sources\/([^/]+)(\/query)?$/);
       if (source) {
