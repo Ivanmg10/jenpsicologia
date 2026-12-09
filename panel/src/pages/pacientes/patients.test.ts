@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { samplePatients, sampleSessions } from '../../sample';
 import type { Patient } from '../../domain/types';
-import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, removalText, sortPatients, statsByPatient, withModality } from './patients';
+import { addressText, applyDraft, arrivals, draftErrors, draftOf, emptyDraft, matchesPatient, missingDni, newPatientDraft, nextPatientNumber, removalText, sinceText, sortPatients, statsByPatient, withModality } from './patients';
 
 const named = (id: string): Patient => samplePatients.find((p) => p.id === id)!;
 
@@ -50,16 +50,41 @@ describe('patient order', () => {
   const list = [p('ana', 1, 'Ana', '2025-01'), p('bea', 2, 'Bea', '2026-03'), p('carla', 3, 'Carla'), p('dani', 4, 'Dani'), p('eva', 5, 'Éva')];
   const sessions = [s('ana', '2026-02-10'), s('carla', '2026-05-04'), s('carla', '2026-06-01'), s('bea', '2026-01-01', 'report'), s('bea', '2026-03-20')];
 
-  it('dates an arrival by the first session, else the month she started, else none', () => {
-    expect(Object.fromEntries(arrivals(list, sessions))).toEqual({ ana: '2026-02-10', bea: '2026-03-20', carla: '2026-05-04', dani: null, eva: null });
+  it('dates an arrival by the earlier of her Primera sesión and the first session in the panel, else none', () => {
+    // Ana started in January 2025 (a month alone, from an older import): earlier than her first session in the panel.
+    // Bea's month, March 2026, counts from its first day: before her first session of the 20th; her informe is no session.
+    expect(Object.fromEntries(arrivals(list, sessions))).toEqual({ ana: '2025-01-01', bea: '2026-03-01', carla: '2026-05-04', dani: null, eva: null });
+  });
+
+  it('takes whichever comes first, her Primera sesión or a session in the panel', () => {
+    const withDay = [p('ana', 1, 'Ana', '2026-02-14'), p('bea', 2, 'Bea', '2025-10-03')];
+    const booked = [s('ana', '2026-02-10'), s('bea', '2026-11-04')];
+    // Ana's session in the panel came before the day on her file; Bea was imported with only her November sessions.
+    expect(Object.fromEntries(arrivals(withDay, booked))).toEqual({ ana: '2026-02-10', bea: '2025-10-03' });
+    expect(sortPatients(withDay, 'antiguos', booked).map((x) => x.id)).toEqual(['bea', 'ana']);
+  });
+
+  it('sorts patients imported with only their latest sessions by the day they really started', () => {
+    // As her Notion import left them: every first session in November, Primera sesión years apart.
+    const imported = [p('ana', 1, 'Ana', '2024-05-06'), p('bea', 2, 'Bea', '2026-09-15'), p('carla', 3, 'Carla', '2025-02')];
+    const november = [s('ana', '2026-11-03'), s('bea', '2026-11-02'), s('carla', '2026-11-04')];
+    expect(sortPatients(imported, 'antiguos', november).map((x) => x.id)).toEqual(['ana', 'carla', 'bea']);
+    expect(sortPatients(imported, 'recientes', november).map((x) => x.id)).toEqual(['bea', 'carla', 'ana']);
+  });
+
+  it('orders patients who arrived the same day by their number', () => {
+    const sameDay = [p('bea', 2, 'Bea', '2026-03-05'), p('ana', 1, 'Ana'), p('carla', 3, 'Carla', '2026-03')];
+    const booked = [s('ana', '2026-03-05'), s('carla', '2026-03-05')];
+    // Carla's month counts from the 1st, so she is first; Ana and Bea share the 5th.
+    expect(sortPatients(sameDay, 'antiguos', booked).map((x) => x.id)).toEqual(['carla', 'ana', 'bea']);
   });
 
   it('sorts by name the Spanish way, and by arrival either way, a patient with nothing booked yet as the newest', () => {
     expect(sortPatients(list, 'nombre', sessions).map((x) => x.id)).toEqual(['ana', 'bea', 'carla', 'dani', 'eva']);
     expect(sortPatients(list, 'antiguos', sessions).map((x) => x.id)).toEqual(['ana', 'bea', 'carla', 'dani', 'eva']);
     expect(sortPatients(list, 'recientes', sessions).map((x) => x.id)).toEqual(['eva', 'dani', 'carla', 'bea', 'ana']);
-    // Bea's first session moves before Ana's: she is now the older arrival.
-    expect(sortPatients(list, 'antiguos', [...sessions, s('bea', '2025-12-01')]).map((x) => x.id).slice(0, 2)).toEqual(['bea', 'ana']);
+    // Bea's first session moves before Ana's start: she is now the older arrival.
+    expect(sortPatients(list, 'antiguos', [...sessions, s('bea', '2024-12-01')]).map((x) => x.id).slice(0, 2)).toEqual(['bea', 'ana']);
   });
 });
 
@@ -144,6 +169,33 @@ describe('patient form', () => {
       expect(draftErrors(draftOf(p))).toEqual({});
       expect(applyDraft(draftOf(p), p)).toEqual(Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)));
     }
+  });
+
+  it('takes an optional Primera sesión: a real day, not in the future, which she can clear', () => {
+    const today = '2026-12-09';
+    expect(draftErrors({ ...valid, since: '' }, today)).toEqual({});
+    expect(draftErrors({ ...valid, since: '2025-03-04' }, today)).toEqual({});
+    expect(draftErrors({ ...valid, since: today }, today)).toEqual({});
+    expect(draftErrors({ ...valid, since: '2026-12-10' }, today).since).toBe('No puede ser una fecha futura');
+    expect(draftErrors({ ...valid, since: '2025-02-30' }, today).since).toBe('Fecha no válida');
+    expect(draftErrors({ ...valid, since: '4/3/2025' }, today).since).toBe('Fecha no válida');
+    const lucia = named('lucia');
+    expect(applyDraft({ ...valid, since: '2025-03-04' }, lucia).since).toBe('2025-03-04');
+    expect(applyDraft({ ...draftOf({ ...lucia, since: '2025-03-04' }), since: '' }, lucia).since).toBeNull();
+  });
+
+  it("keeps an older import's month until she picks a day", () => {
+    const lucia = { ...named('lucia'), since: '2025-03' };
+    expect(draftOf(lucia).since).toBe('2025-03');
+    expect(draftErrors(draftOf(lucia))).toEqual({});
+    expect(applyDraft(draftOf(lucia), lucia).since).toBe('2025-03');
+    expect(applyDraft({ ...draftOf(lucia), since: '2025-03-04' }, lucia).since).toBe('2025-03-04');
+  });
+
+  it("shows Desde with the day when it is known, else the month", () => {
+    expect(sinceText('2025-03-04')).toBe('4 de marzo de 2025');
+    expect(sinceText('2025-03')).toBe('Marzo 2025');
+    expect(sinceText(null)).toBe('');
   });
 
   it('says what deleting a patient takes with them, documents included', () => {

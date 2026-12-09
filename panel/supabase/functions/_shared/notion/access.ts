@@ -2,12 +2,15 @@
 
 import { notionApi, secret } from '../config.ts';
 import { GrantRevoked, HttpError } from '../errors.ts';
-import type { Access, Deps } from '../types.ts';
+import type { Access, Db, Deps } from '../types.ts';
 import { type NotionClient, refreshAccess } from './oauth.ts';
 
 export const notionClient = (env: Deps['env']): NotionClient => ({ id: secret(env, 'NOTION_CLIENT_ID'), secret: secret(env, 'NOTION_CLIENT_SECRET') });
 
-export async function notionAccess(deps: Deps, owner: string): Promise<Access> {
+/** What it needs of the functions' deps; scripts/backfill.ts passes its own. */
+export type AccessDeps = Pick<Deps, 'env' | 'fetch' | 'now'> & { db: Pick<Db, 'token' | 'saveToken' | 'markBroken'> };
+
+export async function notionAccess(deps: AccessDeps, owner: string): Promise<Access> {
   const row = await deps.db.token(owner, 'notion');
   if (!row) throw new HttpError(409, 'not_connected');
   if (row.broken_at) throw new GrantRevoked('notion');

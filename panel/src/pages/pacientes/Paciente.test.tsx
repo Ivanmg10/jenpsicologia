@@ -39,6 +39,13 @@ const render = (url: string) =>
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const years = (html: string) => [...html.matchAll(/<option value="(\d{4})"( selected="")?>/g)].map((m) => (m[2] ? `[${m[1]}]` : m[1]));
 
+describe('Paciente, Datos', () => {
+  it('shows since when with the day once it is known, and the month alone from an older import', () => {
+    expect(text(render('/pacientes/raul'))).toContain('Desde 23 de noviembre de 2026');
+    expect(text(render('/pacientes/lucia'))).toContain('Desde Marzo 2025');
+  });
+});
+
 describe('Paciente, year picker', () => {
   it('offers every year with her sessions and this one, newest first, this year by default', () => {
     const html = render('/pacientes/lucia');

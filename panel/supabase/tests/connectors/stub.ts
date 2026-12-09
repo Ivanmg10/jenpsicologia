@@ -183,6 +183,12 @@ export function startStub(port: number, host: string): Promise<{ server: Server;
         state.pages.set(id, { object: 'page', id, url: `https://www.notion.so/${id.replace(/-/g, '')}`, in_trash: false, properties: asRead(body.properties), dataSource: body.parent.data_source_id });
         return send(200, { object: 'page', id });
       }
+      const property = rest.match(/^\/pages\/([^/]+)\/properties\/([^/]+)$/);
+      if (property && req.method === 'GET') {
+        const value = Object.values((state.pages.get(property[1])?.properties ?? {}) as Json).find((p: Json) => p.id === decodeURIComponent(property[2]));
+        if (!value) return send(404, n.notionError(404, 'object_not_found', 'Could not find page or property.'));
+        return send(200, { object: 'property_item', ...value });
+      }
       const page = rest.match(/^\/pages\/([^/]+)$/);
       if (page && req.method === 'PATCH') {
         const found = state.pages.get(page[1]);

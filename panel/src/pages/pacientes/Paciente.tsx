@@ -18,7 +18,7 @@ import { byDateTime, countText, isUnpaid, listTotals, yearsOf } from '../sesione
 import { SessionEditor } from '../sesiones/SessionEditor';
 import { PatientFields } from './PatientFields';
 import { Documents } from './Documentos';
-import { addressText, applyDraft, draftErrors, draftOf, missingDni } from './patients';
+import { addressText, applyDraft, draftErrors, draftOf, missingDni, sinceText } from './patients';
 import { RemovePatient } from './RemovePatient';
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -211,7 +211,7 @@ function Details({ patient }: { patient: Patient }) {
         <Item label="Precio por sesión">{euros(patient.priceCents)}</Item>
         <Item label="Modalidad">{modalityLabel[patient.modality]}</Item>
         <Item label="Cobro habitual">{patient.defaultPayment ? methods.label(patient.defaultPayment) : ''}</Item>
-        <Item label="Desde">{patient.since ? capital(monthLong(patient.since)) : ''}</Item>
+        <Item label="Desde">{sinceText(patient.since)}</Item>
       </dl>
       <h3 className="px-6 pt-4 pb-1 text-[13px] font-semibold tracking-wider text-muted uppercase">Facturar a</h3>
       <dl className="px-6 pb-4">

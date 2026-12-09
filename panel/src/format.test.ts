@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { euroFormat, euros, eurosInvoice, monthLong, dayMonthShort } from './format';
+import { dateLong, euroFormat, euros, eurosInvoice, monthLong, dayMonthShort } from './format';
 
 // Intl puts a no-break space before the euro sign.
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
@@ -32,6 +32,11 @@ describe('euros', () => {
 it('names a month without "de"', () => {
   expect(monthLong('2026-11')).toBe('noviembre 2026');
   expect(monthLong('2027-01')).toBe('enero 2027');
+});
+
+it('writes a whole date with its month in words', () => {
+  expect(dateLong('2025-03-04')).toBe('4 de marzo de 2025');
+  expect(dateLong('2026-12-31')).toBe('31 de diciembre de 2026');
 });
 
 describe('dayMonthShort', () => {

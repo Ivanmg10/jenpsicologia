@@ -30,6 +30,8 @@ export const dayMonthShort = (date: IsoDate): string =>
   `${dayShort(date)} ${local(date).toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}`;
 /** "lunes, 23 de noviembre". */
 export const dayLong = (date: IsoDate): string => local(date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+/** "4 de marzo de 2025". */
+export const dateLong = (date: IsoDate): string => local(date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 /** "noviembre 2026" (es-ES alone writes "noviembre de 2026"). */
 export const monthLong = (month: string): string => `${local(`${month}-01`).toLocaleDateString('es-ES', { month: 'long' })} ${month.slice(0, 4)}`;
 

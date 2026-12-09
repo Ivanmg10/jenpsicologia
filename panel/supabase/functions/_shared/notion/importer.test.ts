@@ -41,9 +41,10 @@ describe('Notion import', () => {
     const [lucia, pablo, marta] = patients;
     expect(lucia).toEqual({
       id: `p-n-${n.page(1).replace(/-/g, '')}`, number: 1, name: 'Lucía Fernández Ortega', status: 'active', dni: '11111111H', modality: 'online', priceCents: 6000,
-      defaultPayment: null, since: '2025-03', phone: '600 000 001', address: 'Calle Inventada 1, Murcia', notionPageId: n.page(1),
+      defaultPayment: null, since: '2025-03-04', phone: '600 000 001', address: 'Calle Inventada 1, Murcia', notionPageId: n.page(1),
     });
-    expect([pablo.modality, pablo.since, marta.status, marta.priceCents, marta.since]).toEqual(['inPerson', '2026-10', 'ended', 5500, '2026-01']);
+    // Primera sesión keeps its day; without one, his first session's day.
+    expect([pablo.modality, pablo.since, marta.status, marta.priceCents, marta.since]).toEqual(['inPerson', '2026-10-07', 'ended', 5500, '2026-01-10']);
     expect(sessions.map((s) => [s.date, s.time, s.modality, s.status, s.payment, s.priceCents, s.note])).toEqual([
       ['2026-10-05', '10:00', 'online', 'done', 'transfer', 6000, 'Pide informe'],
       ['2026-10-07', '17:00', 'inPerson', 'done', 'cash', 5000, undefined],
@@ -51,6 +52,12 @@ describe('Notion import', () => {
       ['2026-12-01', '10:00', 'online', 'upcoming', null, 6000, undefined],
     ]);
     expect(sessions.every((s) => s.source === 'notion' && s.patientId.startsWith('p-n-'))).toBe(true);
+  });
+
+  it('reads a Primera sesión with a time as the day on her clock', async () => {
+    const late = n.patientPage(1, { name: 'Lucía Fernández Ortega', numero: 1, fecha: '2025-03-31T23:30:00.000Z' });
+    const [lucia] = (await planImport({ ...base, patientPages: [late] as unknown as NotionPage[], sessionPages: [] })).patients;
+    expect(lucia.since).toBe('2025-04-01');
   });
 
   it('brings an Estado option she mapped to Seguimiento in as follow-up', async () => {

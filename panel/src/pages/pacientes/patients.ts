@@ -1,6 +1,8 @@
+import { isIsoDate } from '../../../supabase/functions/_shared/time';
 import { foreignIdProblem, idProblem, normalizeId } from '../../domain/idDocument';
-import { isReport } from '../../domain/sessions';
+import { isMonthOnly, isReport, sinceDay } from '../../domain/sessions';
 import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
+import { dateLong, monthLong, todayIso } from '../../format';
 import { maxPriceCents, tooHighText } from '../ajustes/fields';
 import { eurosField, fold, isUnpaid, parseEuros } from '../sesiones/schedule';
 
@@ -50,17 +52,31 @@ export function statsByPatient(sessions: Session[], month: Month): Map<string, P
   return stats;
 }
 
+/** The file's "Desde": "4 de marzo de 2025", or "Marzo 2025" when only the month is known. */
+export function sinceText(since: Patient['since']): string {
+  if (!since) return '';
+  if (!isMonthOnly(since)) return dateLong(since);
+  const month = monthLong(since);
+  return month.charAt(0).toUpperCase() + month.slice(1);
+}
+
 /** How Pacientes orders its list (`?orden=`): by name, or by arrival, the most recent or the oldest first. */
 export type PatientOrder = 'nombre' | 'recientes' | 'antiguos';
 
 /**
- * When each patient arrived: the day of their first session (an informe is no session), else the first day of the month
- * `since` names, else none (a patient with nothing booked yet).
+ * When each patient arrived: the earlier of `since` (her Primera sesión; a month alone counts from its first day) and
+ * their first session in the panel (an informe is no session), else none (a patient with nothing booked yet). Imported
+ * patients may have only their latest sessions in the panel, so `since` can be the earlier one.
  */
 export function arrivals(patients: Patient[], sessions: Session[]): Map<string, IsoDate | null> {
   const first = new Map<string, IsoDate>();
   for (const s of sessions) if (!isReport(s) && (first.get(s.patientId) ?? '9999') > s.date) first.set(s.patientId, s.date);
-  return new Map(patients.map((p) => [p.id, first.get(p.id) ?? (p.since ? `${p.since}-01` : null)]));
+  return new Map(
+    patients.map((p) => {
+      const days = [sinceDay(p.since), first.get(p.id)].filter((d): d is IsoDate => !!d).sort();
+      return [p.id, days[0] ?? null];
+    }),
+  );
 }
 
 /**
@@ -114,10 +130,12 @@ export interface PatientDraft {
   tutorPostalCode: string;
   tutorCity: string;
   tutorProvince: string;
+  /** Primera sesión: '' or her day; an older import's month ('YYYY-MM') stays as it is until she picks a day. */
+  since: string;
 }
 
 export const emptyDraft: PatientDraft = {
-  name: '', dni: '', idKind: 'dni', idCountry: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null,
+  name: '', dni: '', idKind: 'dni', idCountry: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null, since: '',
   minor: false, tutorName: '', tutorDni: '', tutorIdKind: 'dni', tutorIdCountry: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
 };
 
@@ -161,15 +179,17 @@ export const draftOf = (p: Patient): PatientDraft => ({
   tutorPostalCode: p.tutor?.postalCode ?? '',
   tutorCity: p.tutor?.city ?? '',
   tutorProvince: p.tutor?.province ?? '',
+  since: p.since ?? '',
 });
 
-export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'tutorName' | 'tutorDni', string>>;
+export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'since' | 'tutorName' | 'tutorDni', string>>;
 
 /**
  * What stops the form from saving. A document's number may be left empty (it shows as "Falta DNI" or "Falta el
- * documento"), never wrong; another document's kind and country are checked even while its number is missing.
+ * documento"), never wrong; another document's kind and country are checked even while its number is missing. Primera
+ * sesión may be empty; a day must be a real one, not after `today`.
  */
-export function draftErrors(d: PatientDraft): DraftErrors {
+export function draftErrors(d: PatientDraft, today: IsoDate = todayIso()): DraftErrors {
   const errors: DraftErrors = {};
   if (!d.name.trim()) errors.name = 'Escribe el nombre';
   const id = documentProblem(d.dni, d.idKind, d.idCountry);
@@ -178,6 +198,10 @@ export function draftErrors(d: PatientDraft): DraftErrors {
   if (cents === null) errors.price = 'Importe no válido';
   else if (cents > maxPriceCents) errors.price = tooHighText;
   if (!d.modality) errors.modality = 'Elige la modalidad';
+  if (d.since && !isMonthOnly(d.since)) {
+    if (!isIsoDate(d.since)) errors.since = 'Fecha no válida';
+    else if (d.since > today) errors.since = 'No puede ser una fecha futura';
+  }
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
   const tutorId = d.minor && documentProblem(d.tutorDni, d.tutorIdKind, d.tutorIdCountry);
   if (tutorId) errors.tutorDni = tutorId;
@@ -203,6 +227,7 @@ export function applyDraft(d: PatientDraft, base: Patient): Patient {
     priceCents: parseEuros(d.price)!,
     modality: d.modality!,
     defaultPayment: d.defaultPayment,
+    since: d.since || null,
     tutor: d.minor
       ? {
           ...base.tutor,

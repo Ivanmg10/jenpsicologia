@@ -1,5 +1,6 @@
 import { buildMonthInvoices, lastDayOfMonth } from '../domain/invoices';
 import { advanceNumbering } from '../domain/numbering';
+import { sinceDay } from '../domain/sessions';
 import type { Invoice, IsoDate, Month, Patient, Session, Settings, Task, WorkingDay } from '../domain/types';
 import { initialVerifactuState } from '../domain/verifactu';
 import { todayIso } from '../format';
@@ -88,7 +89,7 @@ export function seed(now: Date): AppData {
   const random = seededRandom(isoDate(today));
 
   const patients = samplePatients.map((patient): Patient => {
-    if (slots[patient.id]?.fromThisWeek) return { ...patient, since: isoDate(monday).slice(0, 7) };
+    if (slots[patient.id]?.fromThisWeek) return { ...patient, since: isoDate(monday) };
     // Her fortnightly patient is in follow-up (Seguimiento), so all three states show.
     if (patient.id === followUpPatient) return { ...patient, status: 'followUp', since: patient.since && addMonths(patient.since, shift) };
     if (patient.status === 'ended') {
@@ -100,7 +101,7 @@ export function seed(now: Date): AppData {
   const sessions: Session[] = patients.flatMap((patient) => {
     const slot = slots[patient.id];
     if (!slot || !patient.since) throw new Error(`Seed: no slot or start for ${patient.name}`);
-    const start = slot.fromThisWeek ? monday : dayNumber(`${patient.since}-01`);
+    const start = slot.fromThisWeek ? monday : dayNumber(sinceDay(patient.since)!);
     const end = patient.status === 'ended' ? dayNumber(lastDayOfMonth(endMonth)) : today + weeksAhead * 7;
     const days: number[] = [];
     for (let day = start + ((slot.weekday - weekday(start) + 7) % 7); day <= end; day += 7) {

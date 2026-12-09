@@ -1,6 +1,6 @@
 import { builtInPaymentMethods, modalityLabel } from '../domain/labels';
 import { rectificationFor } from '../domain/numbering';
-import type { IsoDate, Month, Numbering, Patient, Session, SessionStatus, Settings } from '../domain/types';
+import type { IsoDate, Numbering, Patient, Session, SessionStatus, Settings } from '../domain/types';
 import data from './sample-data.json';
 
 // The fictional practice from the design rounds (a copy of design/sample-data.json): invented patients only. Tests and
@@ -37,10 +37,8 @@ function keyFor<K extends string>(labels: Record<K, string>, label: string): K {
   return key;
 }
 
-/** 'DD/MM/YYYY' to 'YYYY-MM-DD'. */
+/** 'DD/MM/YYYY' to 'YYYY-MM-DD', and 'MM/YYYY' to 'YYYY-MM'. */
 const isoDate = (date: string): IsoDate => date.split('/').reverse().join('-');
-/** 'MM/YYYY' or 'DD/MM/YYYY' to 'YYYY-MM'. */
-const monthOf = (date: string): Month => date.split('/').slice(-2).reverse().join('-');
 
 /** An invented address: every invoice prints the address of the person billed (RD 1619/2012 art. 6.1.e). */
 const placeOf = (n: number) => ({ address: `Calle Inventada, ${n}`, postalCode: '30001', city: 'Murcia', province: 'Murcia' });
@@ -58,7 +56,7 @@ const active: Patient[] = Object.entries(rawPatients).map(([id, p], index) => {
     modality: keyFor(modalityLabel, p.mod),
     priceCents: p.precio * 100,
     defaultPayment: p.metodo === null ? null : keyFor(paymentLabels, p.metodo),
-    since: monthOf(p.desde),
+    since: isoDate(p.desde),
     tutor: tutorName ? { name: tutorName, dni: tutorDni, ...placeOf(index + 1) } : undefined,
   };
 });
