@@ -9,6 +9,14 @@ export const yearSeries = (sessions: Session[], year: string): { month: Month; p
     return { month, paid: t.paid.cents, expected: t.expected.cents };
   });
 
+/** The page's query once `month` is picked (a bar, the arrows or the month field): that month, and its year in the chart. */
+export function withMonth(params: URLSearchParams, month: Month): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.set('mes', month);
+  next.set('anio', month.slice(0, 4));
+  return next;
+}
+
 /** Gridlines for a bar chart in cents: a round step (1, 2, 2.5 or 5 times a power of ten euros), about five of them. */
 export function axisTicks(peakCents: number): number[] {
   const raw = Math.max(peakCents / 5, 10_000);
