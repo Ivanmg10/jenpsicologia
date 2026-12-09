@@ -188,6 +188,46 @@ try {
   await until(async () => stub.state.pages.get(pushed?.id)?.properties.tPag?.select?.name, (v) => v === 'Tarjeta', "a payment her Pagado has no option for is written with her method's name");
   const again = await (await call('notion-import', { mapping: n.mapping })).json();
   check(again.patients === 0 && again.sessions === 0, 'importing again doubles nothing');
+
+  // scripts/backfill-since.mjs: patients an older import gave only the month of their Primera sesión get its day.
+  // Set up as that import left them, written as the connectors write (no write-back to Notion): Marta with her month,
+  // Lucía with a month before her Notion day (which must never move her later). Pablo's page has no day.
+  const marta = `p-n-${n.page(3).replace(/-/g, '')}`;
+  const sinceOf = (id: string) => sql(`select data ->> 'since' from public.patients where owner = '${userId}' and id = '${id}';`);
+  sql(`begin; select set_config('eden.connector_write', 'on', true);
+    update public.patients set data = jsonb_set(data, '{since}', '"2026-01"') where owner = '${userId}' and id = '${marta}';
+    update public.patients set data = jsonb_set(data, '{since}', '"2025-02"') where owner = '${userId}' and id = 'e2e-lucia'; commit;`);
+  const backfillEnv = join(dir, 'admin.env');
+  writeFileSync(backfillEnv, [`SUPABASE_URL=${API}`, `SUPABASE_SECRET_KEY=${SECRET}`, `CONNECTORS_PROVIDER_URL=${stubUrl}`, 'NOTION_CLIENT_ID=stub-notion-client', 'NOTION_CLIENT_SECRET=stub-notion-secret'].join('\n'));
+  // Asynchronous: the stub answering its Notion calls runs in this process.
+  const backfill = (...args: string[]) =>
+    new Promise<{ code: number | null; out: string }>((done) => {
+      const run = spawn(process.execPath, ['--env-file', backfillEnv, join(workdir, 'scripts/backfill-since.mjs'), email, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '';
+      run.stdout.on('data', (d) => (out += d));
+      run.stderr.on('data', (d) => (out += d));
+      run.on('exit', (code) => done({ code, out }));
+    });
+  const callsBefore = stub.state.calls.length;
+  const dry = await backfill();
+  check(dry.code === 0 && dry.out.includes('Pacientes: 3; con página en Notion: 3; con día en Notion: 2') && dry.out.includes('Cambiarían: 1'), `the backfill counts one patient to change (${dry.out.trim().split('\n').slice(1).join(' | ')})`);
+  check(dry.out.includes('sin día en Notion 1') && dry.out.includes('día de Notion en un mes posterior 1'), 'and says why the others stay: no day in Notion, a later month');
+  check(sinceOf(marta) === '2026-01', 'without --yes it changes nothing');
+  const read = stub.state.calls.slice(callsBefore).filter((c) => c.path.startsWith('/notion/v1/'));
+  check(read.length === 3 && read.every((c) => c.method === 'GET' && c.path.endsWith('/properties/sFec')), 'it reads only the Primera sesión property of each linked page');
+  // Notion asks it to slow down once: it waits Retry-After and goes on.
+  stub.state.notionLimited = 1;
+  const queuedBefore = sql(`select count(*) from public.sync_queue where owner = '${userId}';`);
+  const applied = await backfill('--yes');
+  check(applied.code === 0 && applied.out.includes('Cambiados: 1'), 'with --yes it saves the day, after waiting out a 429');
+  check(sql(`select count(*) from public.sync_queue where owner = '${userId}';`) === queuedBefore, 'and queues nothing back to Notion, where the day came from');
+  check(sinceOf(marta) === '2026-01-10' && sinceOf('e2e-lucia') === '2025-02', "Marta gets her Notion day; Lucía keeps her earlier month");
+  const printed = dry.out + applied.out;
+  check(!/\d{4}-\d{2}/.test(printed) && !/Marta|Lucía|Pablo|e2e-|p-n-/.test(printed) && !printed.includes(userId) && !printed.includes(email), 'it prints counts only: no name, id, date or email');
+  check((await backfill()).out.includes('Cambiarían: 0'), 'run again, it has nothing left to change');
+  stub.state.notionLimited = 2;
+  const limited = await backfill();
+  check(limited.code === 1 && limited.out.includes('Notion ha limitado las peticiones: parado tras leer 0 de 3 páginas'), `two 429s in a row stop it, with counts only (${limited.out.trim().split('\n').at(-1)})`);
   await rest('sessions?id=eq.e2e-s2', { method: 'DELETE' });
   await until(async () => stub.state.pages.get(pushed?.id)?.in_trash, (t) => t === true, 'deleting a session trashes its Notion page');
   const handmade = await until(async () => stub.state.events.get('primary')!.get('handmade1'), (e) => !e?.extendedProperties?.private?.edenSession, 'and leaves her own Google event in place, only unmarked');

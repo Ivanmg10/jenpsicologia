@@ -7,7 +7,7 @@ import { displayName, todayIso } from '../../format';
 import { Icon } from '../../Icon';
 import { useData } from '../../store';
 import { Chip } from '../../ui';
-import { sessionState, type SessionState } from './schedule';
+import { FIRST_YEAR, isShownDay, isShownMonth, LAST_YEAR, sessionState, type SessionState } from './schedule';
 
 // Pieces shared by Hoy, Sesiones and Pacientes. Colors only through theme classes.
 
@@ -177,6 +177,55 @@ export function SheetHeader({ id, title, subtitle, onClose }: { id: string; titl
       </div>
       <button type="button" onClick={onClose} aria-label="Cerrar" className="grid size-11 flex-none place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink">
         <Icon name="x" size={20} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Jumps to the month or the day she picks, as the arrows would (a month field, or a day whose week opens). Left
+ * uncontrolled, so a browser that shows a plain text box still lets her type a whole value; it follows the page (the
+ * arrows, Hoy) while she is not in it, and keeps the keyboard focus across jumps.
+ */
+export function JumpTo({ kind, value, onJump }: { kind: 'month' | 'date'; value: string; onJump: (value: string) => void }) {
+  const valid = kind === 'month' ? isShownMonth : isShownDay;
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current) input.current.value = value;
+  }, [value]);
+  return (
+    <input
+      ref={input}
+      type={kind}
+      aria-label={kind === 'month' ? 'Ir al mes' : 'Ir a la semana del día'}
+      min={kind === 'month' ? `${FIRST_YEAR}-01` : `${FIRST_YEAR}-01-01`}
+      max={kind === 'month' ? `${LAST_YEAR}-12` : `${LAST_YEAR}-12-31`}
+      defaultValue={value}
+      onChange={(e) => valid(e.target.value) && e.target.value !== value && onJump(e.target.value)}
+      // Cleared or left half typed, it shows the page's value again.
+      onBlur={(e) => {
+        e.target.value = value;
+      }}
+      className="min-h-11 w-auto min-w-0 rounded-control border border-field bg-surface px-2 text-sm text-ink tabular-nums sm:min-h-9"
+    />
+  );
+}
+
+/** An arrow's step to `target`, or null (the arrow off) when the calendar cannot open it. */
+export const stepTo = <T extends string>(valid: (value: string | null) => value is T, target: string, go: (value: T) => void): (() => void) | null =>
+  valid(target) ? () => go(target) : null;
+
+/** Arrows either side of what they step through; one with nothing to step to (null: past the calendar's years) is off. */
+export function Stepper({ label, prev, next, children }: { label: [string, string]; prev: (() => void) | null; next: (() => void) | null; children: ReactNode }) {
+  const arrow = 'grid size-11 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink disabled:pointer-events-none disabled:opacity-50 sm:size-9';
+  return (
+    <div className="flex items-center gap-1">
+      <button type="button" aria-label={label[0]} disabled={!prev} onClick={prev ?? undefined} className={arrow}>
+        <Icon name="back" />
+      </button>
+      {children}
+      <button type="button" aria-label={label[1]} disabled={!next} onClick={next ?? undefined} className={arrow}>
+        <Icon name="chevron" />
       </button>
     </div>
   );

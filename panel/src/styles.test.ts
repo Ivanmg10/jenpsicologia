@@ -38,6 +38,8 @@ describe('non-text contrast in both themes', () => {
     const ingresos = read('./pages/ingresos/Ingresos.tsx');
     expect(ingresos).toMatch(/<rect [^>]*y=\{y\(s\.expected\)[^>]*className="fill-accent-ink\/15 stroke-accent-ink"/);
     expect(ingresos).toContain('border-[1.5px] border-accent-ink bg-accent-ink/15');
+    // The month open in the chart is underlined in the solid colour, not only shaded.
+    expect(ingresos).toContain("'border-accent-ink bg-accent-ink/10'");
     expect(ingresos).not.toMatch(/opacity(=\{0\.3\}|-30)/);
   });
 });

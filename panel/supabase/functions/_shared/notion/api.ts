@@ -51,16 +51,22 @@ export function dataSourceInfo(raw: RawDataSource): NotionDataSource & { relatio
   return { id: raw.id, title: (raw.title ?? []).map((t) => t.plain_text ?? '').join('').trim(), url: raw.url ?? null, properties, relations };
 }
 
+// Fields are declared, not parameter properties: an admin script (scripts/backfill.ts) runs this under Node's type stripping.
 export class NotionApi {
   private last = 0;
+  private readonly fetcher: typeof fetch;
+  private readonly api: string;
+  private readonly access: Access;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly now: () => Date;
 
-  constructor(
-    private readonly fetcher: typeof fetch,
-    private readonly api: string,
-    private readonly access: Access,
-    private readonly sleep: (ms: number) => Promise<void>,
-    private readonly now: () => Date,
-  ) {}
+  constructor(fetcher: typeof fetch, api: string, access: Access, sleep: (ms: number) => Promise<void>, now: () => Date) {
+    this.fetcher = fetcher;
+    this.api = api;
+    this.access = access;
+    this.sleep = sleep;
+    this.now = now;
+  }
 
   private async call<T>(method: string, path: string, body?: unknown, renewed = false): Promise<T> {
     const wait = this.last + NOTION_SPACING_MS - this.now().getTime();
@@ -122,6 +128,12 @@ export class NotionApi {
   /** Adds a text column: https://developers.notion.com/reference/update-a-data-source */
   async addTextProperty(dataSourceId: string, name: string): Promise<void> {
     await this.call('PATCH', `/data_sources/${dataSourceId}`, { properties: { [name]: { name, type: 'rich_text', rich_text: {} } } });
+  }
+
+  /** One property of a page and nothing else; `propertyId` URL-encoded as the API returns it.
+   *  https://developers.notion.com/reference/retrieve-a-page-property */
+  pageProperty(pageId: string, propertyId: string): Promise<NotionPropertyValue> {
+    return this.call('GET', `/pages/${pageId}/properties/${propertyId}`);
   }
 
   /** https://developers.notion.com/reference/post-page */

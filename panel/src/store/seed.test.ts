@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { spanishDniIsValid } from '../domain/dni';
 import { buildMonthInvoices, type InvoiceRun } from '../domain/invoices';
 import { nextSequence } from '../domain/numbering';
-import { isBillable } from '../domain/sessions';
+import { isBillable, sinceDay } from '../domain/sessions';
 import { monthTotals } from '../domain/totals';
 import type { Invoice, Patient } from '../domain/types';
 import type { AppData } from './index';
@@ -38,7 +38,7 @@ function expectConsistent(data: AppData, today: string) {
     expect(s.date < today ? ['done', 'noShow'] : ['upcoming']).toContain(s.status);
     if (s.status !== 'done') expect(s.payment).toBeNull();
     expect(s.date <= addDays(today, 42)).toBe(true);
-    expect(s.date >= `${byId.get(s.patientId)?.since}-01`).toBe(true);
+    expect(s.date >= sinceDay(byId.get(s.patientId)!.since)!).toBe(true);
     const weekday = ((new Date(`${s.date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
     expect(settings.hours.days.some((d) => d.weekday === weekday && d.start <= s.time && s.time < d.end)).toBe(true);
   }

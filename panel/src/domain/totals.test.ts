@@ -2,7 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { novemberSessions, octoberSessions } from '../sample';
 import data from '../sample/sample-data.json';
-import { methodRows, monthTotals } from './totals';
+import { builtInOrigins } from './labels';
+import { methodRows, monthKinds, monthTotals, percentShares } from './totals';
 import type { Session } from './types';
 
 const cents = (euros: number) => euros * 100;
@@ -125,6 +126,101 @@ describe('methodRows', () => {
       fc.property(fc.dictionary(fc.constantFrom('card', 'cash', 'bizum', 'x', 'y'), fc.integer({ min: 0, max: 10_000 })), (byMethod) => {
         const shown = methodRows(methods, byMethod).reduce((sum, row) => sum + row.cents, 0);
         expect(shown).toBe(Object.values(byMethod).reduce((a, b) => a + b, 0));
+      }),
+    );
+  });
+});
+
+describe('monthKinds', () => {
+  const at = (id: string, patch: Partial<Session>): Session => ({
+    id, patientId: 'lucia', date: '2026-11-10', time: '10:00', modality: 'inPerson', priceCents: 6000, status: 'done', payment: null, source: 'panel', ...patch,
+  });
+  const origins = [...builtInOrigins, { id: 'top', label: 'Top Doctors', enabled: false }];
+
+  it('splits the month into in-person, online, informes and charged no-shows, as the invoices bill them', () => {
+    const list = [
+      at('a', {}),
+      at('b', { status: 'upcoming', origin: 'doctoralia' }),
+      at('c', { modality: 'online', priceCents: 5000, payment: 'bizum' }),
+      at('d', { kind: 'report', time: '', modality: 'online', priceCents: 15_000 }),
+      at('e', { status: 'noShow', noShowBillable: true, modality: 'online', origin: 'top' }),
+      at('f', { status: 'noShow', noShowBillable: false }),
+      at('g', { date: '2026-10-31' }),
+      at('h', { origin: 'gone' }),
+    ];
+    const { kinds, origins: byOrigin } = monthKinds(list, '2026-11', origins);
+    expect(kinds).toEqual([
+      { id: 'inPerson', label: 'Presencial', count: 3, reports: 0, cents: 18_000 },
+      { id: 'online', label: 'Online', count: 1, reports: 0, cents: 5000 },
+      { id: 'report', label: 'Informes', count: 0, reports: 1, cents: 15_000 },
+      { id: 'noShow', label: 'Ausencias cobradas', count: 1, reports: 0, cents: 6000 },
+    ]);
+    expect(byOrigin).toEqual([
+      { id: 'direct', label: 'Directa', count: 2, reports: 1, cents: 26_000 },
+      { id: 'doctoralia', label: 'Doctoralia', count: 1, reports: 0, cents: 6000 },
+      { id: 'top', label: 'Top Doctors', count: 1, reports: 0, cents: 6000 },
+      { id: 'gone', label: 'gone', count: 1, reports: 0, cents: 6000 },
+    ]);
+  });
+
+  it('leaves origins out when every billable entry was booked directly', () => {
+    expect(monthKinds([at('a', { origin: 'direct' }), at('b', { status: 'noShow', origin: 'doctoralia' })], '2026-11', origins).origins).toBeNull();
+  });
+
+  const entry = fc.record({
+    month: fc.constantFrom('2026-10', '2026-11'),
+    day: fc.integer({ min: 1, max: 28 }),
+    report: fc.boolean(),
+    modality: fc.constantFrom<Session['modality']>('online', 'inPerson'),
+    priceCents: fc.integer({ min: 0, max: 50_000 }),
+    status: fc.constantFrom<Session['status']>('done', 'upcoming', 'noShow'),
+    noShowBillable: fc.option(fc.boolean(), { nil: undefined }),
+    payment: fc.constantFrom(null, 'cash', 'bizum'),
+    // Built-in ids, one of hers, ids no list knows any more, and Object's own names.
+    origin: fc.option(fc.oneof(fc.constantFrom('direct', 'doctoralia', 'top', 'constructor'), fc.string({ minLength: 1, maxLength: 6 })), { nil: undefined }),
+  });
+
+  it("puts every billable euro and entry of the month in exactly one kind, and in exactly one origin", () => {
+    fc.assert(
+      fc.property(fc.array(entry, { maxLength: 60 }), (raw) => {
+        const list: Session[] = raw.map((s, i) => ({
+          id: String(i), patientId: 'p', date: `${s.month}-${String(s.day).padStart(2, '0')}`, time: s.report ? '' : '10:00', modality: s.modality,
+          priceCents: s.priceCents, status: s.status, payment: s.payment, source: 'panel',
+          ...(s.report && { kind: 'report' as const }), ...(s.noShowBillable !== undefined && { noShowBillable: s.noShowBillable }), ...(s.origin && { origin: s.origin }),
+        }));
+        const { expected } = monthTotals(list, '2026-11');
+        const result = monthKinds(list, '2026-11', origins);
+        const sum = (rows: { count: number; reports: number; cents: number }[]) =>
+          rows.reduce((t, r) => ({ count: t.count + r.count, reports: t.reports + r.reports, cents: t.cents + r.cents }), { count: 0, reports: 0, cents: 0 });
+        expect(sum(result.kinds)).toEqual(expected);
+        const notDirect = list.some((s) => s.date.startsWith('2026-11') && (s.status !== 'noShow' || s.noShowBillable) && (s.origin ?? 'direct') !== 'direct');
+        if (notDirect) {
+          expect(sum(result.origins!)).toEqual(expected);
+          expect(new Set(result.origins!.map((r) => r.id)).size).toBe(result.origins!.length);
+          expect(result.origins!.every((r) => r.count + r.reports > 0)).toBe(true);
+        } else expect(result.origins).toBeNull();
+      }),
+    );
+  });
+});
+
+describe('percentShares', () => {
+  it('gives the largest remainders the points rounding leaves over, so the shares make 100', () => {
+    // 13,58 + 56,79 + 29,63: rounded one by one they make 101.
+    expect(percentShares([22_000, 92_000, 48_000, 0])).toEqual([13, 57, 30, 0]);
+    expect(percentShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(percentShares([0, 0])).toEqual([0, 0]);
+    expect(percentShares([])).toEqual([]);
+  });
+
+  it('always makes 100 when anything was paid, each share within a point of its exact value', () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: 0, max: 1_000_000 }), { maxLength: 12 }), (values) => {
+        const total = values.reduce((a, b) => a + b, 0);
+        const shares = percentShares(values);
+        expect(shares).toHaveLength(values.length);
+        expect(shares.reduce((a, b) => a + b, 0)).toBe(total ? 100 : 0);
+        values.forEach((v, i) => expect(Math.abs(shares[i] - (total ? (v * 100) / total : 0))).toBeLessThan(1));
       }),
     );
   });

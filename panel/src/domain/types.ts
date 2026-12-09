@@ -64,8 +64,11 @@ export interface Patient {
   modality: Modality;
   priceCents: number;
   defaultPayment: PaymentMethod | null;
-  /** Month of the first session. */
-  since: Month | null;
+  /**
+   * The first session's day, which she can set on the file (Primera sesión); or only its month ('YYYY-MM', read as its
+   * first day), as imports before 2026-12 kept it, until a day replaces it.
+   */
+  since: IsoDate | Month | null;
   phone?: string;
   email?: string;
   address?: string;

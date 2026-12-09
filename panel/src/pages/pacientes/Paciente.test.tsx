@@ -39,6 +39,26 @@ const render = (url: string) =>
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const years = (html: string) => [...html.matchAll(/<option value="(\d{4})"( selected="")?>/g)].map((m) => (m[2] ? `[${m[1]}]` : m[1]));
 
+describe('Paciente, Datos', () => {
+  it('shows since when as Pacientes orders by it: the earlier of her Primera sesión and her first session', () => {
+    expect(text(render('/pacientes/raul'))).toContain('Desde 23 de noviembre de 2026');
+    // Lucía's file says March 2025, but she has a session from May 2024.
+    expect(text(render('/pacientes/lucia'))).toContain('Desde 6 de mayo de 2024');
+    // A month alone from an older import, with no session in it.
+    expect(text(render('/pacientes/daniel'))).toContain('Desde Junio 2026');
+  });
+
+  it('notes, in the form, a Primera sesión after a session she already has', async () => {
+    const { PatientFields } = await import('./PatientFields');
+    const { draftOf } = await import('./patients');
+    const lucia = samplePatients.find((p) => p.id === 'lucia')!;
+    const form = (since: string) =>
+      text(renderToStaticMarkup(<PatientFields idPrefix="ed" draft={{ ...draftOf(lucia), since }} onChange={() => {}} errors={{}} prices={sampleSettings.prices} firstSession="2024-05-06" />));
+    expect(form('2025-03-04')).toContain('Tiene sesiones desde el 06/05/2024; para el orden cuenta la primera.');
+    expect(form('2024-05-01')).not.toContain('Tiene sesiones desde');
+  });
+});
+
 describe('Paciente, year picker', () => {
   it('offers every year with her sessions and this one, newest first, this year by default', () => {
     const html = render('/pacientes/lucia');

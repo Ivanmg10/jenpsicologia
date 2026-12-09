@@ -68,6 +68,9 @@ describe('Pacientes', () => {
 
   it('opens Nuevo paciente at once from ?nuevo, where Bienvenida sends her', () => {
     expect(render('/pacientes?nuevo=1')).toContain('id="np-t"');
+    // Primera sesión, empty and optional; no min or max, whose browser messages would come before hers, in English.
+    expect(render('/pacientes?nuevo=1')).toMatch(/<label for="np-primera"[^>]*><span[^>]*>Primera sesión<\/span><input id="np-primera"[^>]*type="date"[^>]*value=""/);
+    expect(render('/pacientes?nuevo=1')).not.toMatch(/<input id="np-primera"[^>]*(max|min)=/);
     expect(render('/pacientes')).not.toContain('id="np-t"');
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCalendarEvents, type CalendarEvents, type Range } from '../../connectors/calendar';
 import { CalendarEntry, EventActions, eventWhen, useEventTitle } from '../../connectors/CalendarInbox';
@@ -10,8 +10,8 @@ import { Icon } from '../../Icon';
 import { PageTitle } from '../../PageTitle';
 import { useData } from '../../store';
 import { Chip, useToast } from '../../ui';
-import { blockTone, Choices, KindChip, nameOf, OriginChip, Sheet, SheetHeader, StateChip, TimeText, useNow, usePatientMap, usePaymentMethods } from './parts';
-import { addDays, addMonths, byDateTime, clashes, countText, dropTime, EVERY_MONTH, FIRST_YEAR, gridTimes, isUnmarked, isOpen, isShownDay, isShownMonth, kindCounts, LAST_YEAR, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
+import { blockTone, Choices, JumpTo, KindChip, nameOf, OriginChip, Sheet, SheetHeader, StateChip, Stepper, stepTo, TimeText, useNow, usePatientMap, usePaymentMethods } from './parts';
+import { addDays, addMonths, byDateTime, clashes, countText, dropTime, EVERY_MONTH, gridTimes, isUnmarked, isOpen, isShownDay, isShownMonth, kindCounts, listTotals, mondayOf, monthRange, rowOf, sessionState, weekDays, type SessionState } from './schedule';
 import { SessionEditor, useChangeSession } from './SessionEditor';
 
 type View = 'tabla' | 'semana';
@@ -102,46 +102,6 @@ export function Sesiones() {
 
 const todayButton = 'min-h-11 rounded-control px-3 text-sm font-semibold text-ink-2 hover:bg-surface-2 sm:min-h-9';
 
-/**
- * Jumps to the month or the day she picks, as the arrows would (a month field, or a day whose week opens). Left
- * uncontrolled, so a browser that shows a plain text box still lets her type a whole value; it follows the page (the
- * arrows, Hoy) while she is not in it, and keeps the keyboard focus across jumps.
- */
-function JumpTo({ kind, value, onJump }: { kind: 'month' | 'date'; value: string; onJump: (value: string) => void }) {
-  const valid = kind === 'month' ? isShownMonth : isShownDay;
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (input.current && document.activeElement !== input.current) input.current.value = value;
-  }, [value]);
-  return (
-    <input
-      ref={input}
-      type={kind}
-      aria-label={kind === 'month' ? 'Ir al mes' : 'Ir a la semana del día'}
-      min={kind === 'month' ? `${FIRST_YEAR}-01` : `${FIRST_YEAR}-01-01`}
-      max={kind === 'month' ? `${LAST_YEAR}-12` : `${LAST_YEAR}-12-31`}
-      defaultValue={value}
-      onChange={(e) => valid(e.target.value) && e.target.value !== value && onJump(e.target.value)}
-      className="min-h-11 w-auto min-w-0 rounded-control border border-field bg-surface px-2 text-sm text-ink tabular-nums sm:min-h-9"
-    />
-  );
-}
-
-function Stepper({ label, prev, next, children }: { label: [string, string]; prev: () => void; next: () => void; children: ReactNode }) {
-  const arrow = 'grid size-11 place-items-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink sm:size-9';
-  return (
-    <div className="flex items-center gap-1">
-      <button type="button" aria-label={label[0]} onClick={prev} className={arrow}>
-        <Icon name="back" />
-      </button>
-      {children}
-      <button type="button" aria-label={label[1]} onClick={next} className={arrow}>
-        <Icon name="chevron" />
-      </button>
-    </div>
-  );
-}
-
 /** A month's sessions, or with `everyMonth` those of every month (under Sin cobrar or Sin marcar), each then dated in full. */
 function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen }: { month: Month; everyMonth: boolean; filter: Filter; today: IsoDate; onMonth: (m: Month) => void; onFilter: (f: Filter) => void; onOpen: (id: string) => void }) {
   const sessions = useData((d) => d.sessions);
@@ -171,7 +131,7 @@ function MonthView({ month, everyMonth, filter, today, onMonth, onFilter, onOpen
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Stepper label={['Mes anterior', 'Mes siguiente']} prev={() => onMonth(addMonths(month, -1))} next={() => onMonth(addMonths(month, 1))}>
+          <Stepper label={['Mes anterior', 'Mes siguiente']} prev={stepTo(isShownMonth, addMonths(month, -1), onMonth)} next={stepTo(isShownMonth, addMonths(month, 1), onMonth)}>
             <h2 className="min-w-44 text-center font-serif text-[22px] font-medium">{everyMonth ? 'Todos los meses' : capital(monthLong(month))}</h2>
           </Stepper>
           <span className="flex items-center gap-1">
@@ -460,7 +420,7 @@ function WeekView({ monday, today, day, onWeek, onDate, onDay, onOpen }: { monda
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Stepper label={['Semana anterior', 'Semana siguiente']} prev={() => onWeek(addDays(monday, -7))} next={() => onWeek(addDays(monday, 7))}>
+          <Stepper label={['Semana anterior', 'Semana siguiente']} prev={stepTo(isShownDay, addDays(monday, -7), onWeek)} next={stepTo(isShownDay, addDays(monday, 7), onWeek)}>
             <button type="button" onClick={() => onWeek(mondayOf(today))} className={todayButton}>
               Hoy
             </button>

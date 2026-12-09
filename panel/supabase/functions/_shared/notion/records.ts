@@ -18,6 +18,7 @@ export interface PatientData {
   modality: Modality;
   priceCents: number;
   defaultPayment: string | null;
+  /** The first session's day, 'YYYY-MM-DD', or only its month, 'YYYY-MM', as imports before 2026-12 kept it. */
   since: string | null;
   phone?: string;
   address?: string;
@@ -95,6 +96,12 @@ export function numberOf(value: NotionPropertyValue | undefined): number | null 
 export const dateOf = (value: NotionPropertyValue | undefined): string | null =>
   value?.type === 'date' ? ((value.date as { start?: string } | null)?.start ?? null) : null;
 
+/** A date property's day on her clock (`moment`), or null when it holds none. */
+export const localDateOf = (value: NotionPropertyValue | undefined, timeZone: string): string | null => {
+  const start = dateOf(value);
+  return start ? moment(start, timeZone).date : null;
+};
+
 export const relationOf = (value: NotionPropertyValue | undefined): string[] =>
   value?.type === 'relation' ? ((value.relation as { id: string }[]) ?? []).map((r) => r.id) : [];
 
@@ -171,7 +178,8 @@ export function patientProperties(patient: PatientData, mapping: NotionMapping):
     if (option !== undefined) put(c.status, textValue(c.status, option));
   }
   if (c.number?.type === 'number') put(c.number, { number: patient.number });
-  put(c.since, { date: patient.since ? { start: `${patient.since}-01` } : null });
+  // A month alone, as older imports kept it, goes as its first day.
+  put(c.since, { date: patient.since ? { start: patient.since.length === 7 ? `${patient.since}-01` : patient.since } : null });
   put(c.price, { number: patient.priceCents / 100 });
   if (c.dni) put(c.dni, textValue(c.dni, patient.dni ?? ''));
   if (c.phone) put(c.phone, textValue(c.phone, patient.phone ?? ''));

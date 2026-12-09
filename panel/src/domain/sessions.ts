@@ -20,6 +20,12 @@ export const newReport = (id: string, patient: Pick<Patient, 'id' | 'modality'>,
 
 export const inMonth = (date: IsoDate, month: Month): boolean => date.slice(0, 7) === month;
 
+/** A month alone ('YYYY-MM'), as imports before 2026-12 kept Patient.since. */
+export const isMonthOnly = (since: string): boolean => /^\d{4}-\d{2}$/.test(since);
+
+/** Patient.since as a day: a month alone reads as its first day. */
+export const sinceDay = (since: Patient['since']): IsoDate | null => (since && isMonthOnly(since) ? `${since}-01` : since);
+
 /** An informe she wrote for the patient (Session.kind): billed like a session, never an appointment. */
 export const isReport = (session: Pick<Session, 'kind'>): boolean => session.kind === 'report';
 
