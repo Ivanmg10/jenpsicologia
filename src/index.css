@@ -28,6 +28,7 @@
   --bg-alt: #ded4c6;
   --surface: #ffffff;
   --border: #dccbb4;
+  --border-strong: var(--placeholder-text);
   --text: #2a211b;
   --text-muted: #5b4b3d;
   --placeholder-bg: #d8c9b3;
@@ -62,6 +63,7 @@
 
 html {
   scroll-behavior: smooth;
+  accent-color: var(--brand-red);
 }
 
 section[id] {
@@ -208,6 +210,50 @@ section[id] {
   outline-offset: 3px;
 }
 
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: -1px;
+}
+
+input[aria-invalid="true"]:focus-visible,
+textarea[aria-invalid="true"]:focus-visible {
+  outline-color: var(--brand-red);
+}
+
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :is(h1, h2, h3):not(:where(#proceso *, #para-mi *)) {
+    text-wrap: balance;
+  }
+
+  :is(p, li, blockquote):not(:where(#proceso *, #para-mi *)) {
+    text-wrap: pretty;
+  }
+}
+
+/* Superficies del navegador con la paleta de la marca, no con el azul por defecto */
+::selection {
+  background: var(--brand-green-deep);
+  color: var(--dark-heading);
+}
+
+input,
+textarea {
+  caret-color: var(--brand-red);
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -215,21 +261,28 @@ body {
   font-weight: 300;
 }
 
-@keyframes marquee {
+@keyframes reviews-rise {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translate3d(0, -50%, 0);
   }
 }
 
-/* en móvil las reseñas se deslizan con el dedo; el carrusel automático
-   solo corre desde md */
-@media (width >= 48rem) {
-  .animate-marquee {
-    animation: marquee 100s linear infinite;
+.reviews-window {
+  --review-card-bg: var(--surface);
+}
+
+.reviews-window:nth-child(2) {
+  --review-card-bg: var(--bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reviews-track {
     will-change: transform;
+    backface-visibility: hidden;
+    animation: reviews-rise var(--reviews-duration) linear infinite;
   }
 }
 
@@ -250,15 +303,6 @@ body {
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
-  }
-
-  .animate-marquee {
-    animation: none !important;
-    will-change: auto;
-  }
-
-  .marquee-toggle {
-    display: none;
   }
 
   /* sin animación de revelado: la enredadera de referencia se ve entera */

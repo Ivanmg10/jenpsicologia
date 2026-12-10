@@ -32,15 +32,15 @@ function mockAnimationFrame() {
   return () => callback?.(0)
 }
 
-function setWideViewport(matches: boolean) {
+function setWideViewport(matches: boolean, reducedMotion = false) {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
-    value: vi.fn().mockReturnValue({
-      matches,
-      media: "(min-width: 1700px)",
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(min-width: 1700px)" ? matches : reducedMotion,
+      media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }),
+    })),
   })
 }
 
@@ -55,6 +55,21 @@ describe("ScrollVines", () => {
     const { container } = render(<ScrollVines />)
 
     expect(container.querySelectorAll("svg")).toHaveLength(0)
+  })
+
+  it("mounts the fully grown vines without listening to scroll in reduced motion", () => {
+    setWideViewport(true, true)
+    setScrollEnv({ scrollHeight: 3000, innerHeight: 800, scrollY: 0 })
+    const listener = vi.spyOn(window, "addEventListener")
+    try {
+      const { container } = render(<ScrollVines />)
+      const vines = container.querySelectorAll('[data-role^="reference-vine-"]')
+      expect(vines).toHaveLength(2)
+      for (const vine of vines) expect(vine).toHaveAttribute("data-progress", "1")
+      expect(listener.mock.calls.some(([event]) => event === "scroll")).toBe(false)
+    } finally {
+      listener.mockRestore()
+    }
   })
 
   it("draws the stems further as the user scrolls down", () => {

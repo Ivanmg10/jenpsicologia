@@ -114,7 +114,7 @@ export default function Proceso() {
                     </svg>
                   </span>
                 )}
-                <Disclosure title={item.title} className="col-start-2 md:mx-auto md:max-w-xs">
+                <Disclosure title={item.title} className="col-start-2 md:mx-auto md:max-w-xs md:text-left">
                   {item.description}
                 </Disclosure>
               </li>

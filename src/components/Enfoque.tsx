@@ -1,27 +1,37 @@
-import { enfoque, enfoqueIntro } from "../data/site"
-import Disclosure from "./Disclosure"
+import { enfoque } from "../data/site"
+import { EditorialDisclosure } from "./Disclosure"
+import { LeafIcon } from "./Icons"
 import ParaMi from "./ParaMi"
+
+// Frase sacada tal cual del primer bloque: resume la postura de la consulta
+// y da a la columna izquierda algo que leer mientras la derecha avanza.
+const pullQuote = "no hay procesos terapéuticos buenos o malos; simplemente diferentes."
 
 export default function Enfoque() {
   return (
     <section id="enfoque" className="bg-[var(--bg-alt)]">
-      <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-16">
-        <div className="mx-auto mb-6 max-w-2xl text-center md:mb-10">
-          <h2 className="mb-3 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
-            Formación y enfoque terapéutico
-          </h2>
-          <p className="text-[var(--text-muted)] max-md:hidden">{enfoqueIntro}</p>
-        </div>
-
-        <div className="mx-auto grid max-w-4xl gap-4 md:grid-cols-2 md:gap-8">
-          {enfoque.map((item) => (
-            <div
-              key={item.title}
-              className="flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] border-t-4 border-t-[var(--brand-green)] bg-[var(--surface)] p-5 shadow-sm md:p-8"
+      <div className="mx-auto w-full max-w-6xl px-6 py-12 md:py-24">
+        <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
+          <div className="self-start">
+            <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
+              Formación y enfoque terapéutico
+            </h2>
+            <p
+              aria-hidden="true"
+              className="mt-12 max-w-sm font-serif text-2xl leading-snug text-[var(--accent-2)] italic max-md:hidden"
             >
-              <Disclosure title={item.title}>{item.description}</Disclosure>
-            </div>
-          ))}
+              <LeafIcon size={22} className="mb-4 text-[var(--brand-green)]" />
+              {pullQuote}
+            </p>
+          </div>
+
+          <ul className="self-start divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-5 md:px-10">
+            {enfoque.map((item) => (
+              <li key={item.title} className="max-md:py-2 md:py-8">
+                <EditorialDisclosure title={item.title}>{item.description}</EditorialDisclosure>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <ParaMi />
