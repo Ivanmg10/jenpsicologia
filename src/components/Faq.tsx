@@ -32,7 +32,7 @@ export default function Faq() {
   return (
     <section id="faq">
       <div className="mx-auto w-full max-w-3xl px-6 py-12 md:py-24">
-        <h2 className="mb-6 text-center font-serif text-3xl leading-tight text-[var(--text)] md:mb-12 md:text-5xl">
+        <h2 className="mb-6 text-center font-serif text-3xl leading-tight text-[var(--text)] md:mb-12 md:text-4xl lg:text-[2.5rem]">
           ¿Tienes dudas?
         </h2>
 

@@ -55,7 +55,7 @@ export default function Proceso() {
     <section id="proceso">
       <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-16">
         <div className="mx-auto mb-6 max-w-2xl text-center md:mb-10">
-          <h2 className="mb-3 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-5xl">
+          <h2 className="mb-3 font-serif text-3xl text-[var(--text)] md:text-4xl lg:text-[2.5rem]">
             Fases de la terapia
           </h2>
           <p className="text-[var(--text-muted)] max-md:hidden">{procesoIntro}</p>

@@ -19,7 +19,7 @@ export default function Cuotas() {
     <section id="cuotas">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-4 px-6 py-12 md:py-20 xl:grid-cols-[max-content_minmax(0,1fr)] xl:gap-12">
         <div>
-          <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">Valor de las sesiones</h2>
+          <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-4xl lg:text-[2.5rem]">Valor de las sesiones</h2>
           <p className="mt-4 max-w-md text-[var(--text-muted)]">{cuotasIntro}</p>
           {samePrice && <SessionPrice price={firstPlan.price} duration={firstPlan.duration} shared />}
         </div>

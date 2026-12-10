@@ -65,7 +65,7 @@ export default function Reviews() {
     <section id="reviews" className="bg-[var(--bg-alt)]">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-2 px-6 py-10 md:grid-cols-[minmax(0,0.7fr)_minmax(0,2fr)] md:gap-[clamp(20px,4vw,50px)] md:py-14">
         <div>
-          <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:max-w-[8.5em] md:text-5xl">
+          <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-4xl lg:text-[2.5rem]">
             Lo que dicen mis pacientes
           </h2>
           <p className="mt-2.5 mb-3 flex flex-wrap items-center gap-x-[11px] gap-y-1.5 text-sm text-[var(--text-muted)] md:mt-4 md:mb-[22px]">
