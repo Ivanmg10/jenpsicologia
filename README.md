@@ -85,6 +85,5 @@ Ver `.env.example` para la referencia de las variables necesarias.
 
 ## Próximos pasos
 
-- Reemplazar la foto del Hero (`src/assets/jennifer-hero.jpg`) si se consigue una definitiva.
 - Configurar `RESEND_API_KEY` y `CONTACT_TO_EMAIL` en Vercel para que el formulario de contacto envíe emails de verdad.
 - Registrar el dominio propio y conectarlo en Vercel cuando el sitio esté listo para publicarse.

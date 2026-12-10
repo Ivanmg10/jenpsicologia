@@ -119,7 +119,7 @@ export default function Hero() {
           <img
             src={jenniferPhoto}
             alt={`${siteInfo.fullName}, ${siteInfo.title.toLowerCase()} en Murcia`}
-            className="aspect-[3/2] w-full rounded-[var(--radius-feature)] object-cover object-[50%_45%] md:aspect-[3/4] md:object-center"
+            className="aspect-[3/2] w-full rounded-[var(--radius-feature)] object-cover object-[50%_30%] md:aspect-[3/4] md:object-center"
           />
           <HeroVine />
         </div>
