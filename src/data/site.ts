@@ -85,7 +85,6 @@ export const paraMi = {
   ],
 }
 
-export const enfoqueIntro = "Así es cómo trabajo y en qué ramas estoy especializada:"
 
 export const enfoque = [
   {

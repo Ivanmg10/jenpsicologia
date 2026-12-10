@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { enfoque, enfoqueIntro } from "../data/site"
+import { enfoque } from "../data/site"
 import Enfoque from "./Enfoque"
 
 describe("Enfoque", () => {
-  it("renders the section intro", () => {
+  it("does not render the old section intro", () => {
     render(<Enfoque />)
-    expect(screen.getByText(enfoqueIntro)).toBeInTheDocument()
+    expect(screen.queryByText(/en qué ramas estoy especializada/)).not.toBeInTheDocument()
   })
 
   it("renders every enfoque entry with its title and description", () => {

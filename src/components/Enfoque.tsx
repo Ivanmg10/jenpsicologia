@@ -1,4 +1,4 @@
-import { enfoque, enfoqueIntro } from "../data/site"
+import { enfoque } from "../data/site"
 import { EditorialDisclosure } from "./Disclosure"
 import { LeafIcon } from "./Icons"
 import ParaMi from "./ParaMi"
@@ -16,7 +16,6 @@ export default function Enfoque() {
             <h2 className="font-serif text-3xl leading-tight text-[var(--text)] md:text-5xl">
               Formación y enfoque terapéutico
             </h2>
-            <p className="mt-4 text-[var(--text-muted)] max-md:hidden">{enfoqueIntro}</p>
             <p
               aria-hidden="true"
               className="mt-12 max-w-sm font-serif text-2xl leading-snug text-[var(--accent-2)] italic max-md:hidden"
