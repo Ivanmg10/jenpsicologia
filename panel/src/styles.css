@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+
+/* Her site's own font files (public/fonts at the repository root), imported so dev and build both bundle them. */
+@font-face {
+  font-family: Figtree;
+  src: url('../../public/fonts/figtree-latin-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Lora;
+  src: url('../../public/fonts/lora-latin-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/*
+ * Theme: data-theme on <html> is auto, dia or noche (set before first paint by index.html, changed by the toggle).
+ * dark: means Noche, or Automático on a dark device, so dark: utilities follow the toggle too.
+ */
+@custom-variant dark {
+  &:where([data-theme='noche'], [data-theme='noche'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme='auto'], [data-theme='auto'] *) {
+      @slot;
+    }
+  }
+}
+
+/* Direction B tokens, values exactly as design/b-kit.md: light here, dark under the variant above. */
+:root {
+  --page: #f6efe5;
+  --surface: #fffaf3;
+  --surface-2: #efe6da;
+  --line: #d8c9b3;
+  --line-soft: #e9dfd1;
+  --field: #c7b6a3;
+  --ink: #2a211b;
+  --ink-2: #5b4b3d;
+  --muted: #6e5a45;
+  --accent: #a42a2e;
+  --accent-hover: #9e1528;
+  --on-accent: #ffffff;
+  --accent-ink: #a42a2e;
+  --invert-bg: #2a211b;
+  --invert-fg: #f3e9db;
+  --logo-bg: transparent;
+  --ok-fg: #4e5730;
+  --ok-bg: #e4e2cc;
+  --warn-fg: #7a4a1f;
+  --warn-bg: #f1d9bd;
+  --warn-dot: #dba879;
+  --miss-fg: #7d3f28;
+  --miss-bg: #efd5c8;
+  --online-fg: #00604f;
+  --online-bg: #d3e6df;
+  --place-fg: #5b4b3d;
+  --place-bg: #e7dccd;
+  --info-dot: #007c68;
+  --shadow: 0 1px 2px rgba(42,33,27,.06);
+  color-scheme: light;
+
+  @variant dark {
+    --page: #1c140f;
+    --surface: #2a211b;
+    --surface-2: #342920;
+    --line: #3d3128;
+    --line-soft: #342920;
+    --field: #5a4a3d;
+    --ink: #f3e9db;
+    --ink-2: #e2d3bd;
+    --muted: #b8a690;
+    --accent: #a42a2e;
+    --accent-hover: #b8383c;
+    --on-accent: #ffffff;
+    --accent-ink: #f0a9a0;
+    --invert-bg: #f3e9db;
+    --invert-fg: #1c140f;
+    --logo-bg: #f3e9db;
+    --ok-fg: #d3dba0;
+    --ok-bg: #3a3d24;
+    --warn-fg: #f2c592;
+    --warn-bg: #4a3522;
+    --warn-dot: #dba879;
+    --miss-fg: #f2b9a2;
+    --miss-bg: #4d2a1f;
+    --online-fg: #8fd9c6;
+    --online-bg: #14382f;
+    --place-fg: #e2d3bd;
+    --place-bg: #3d3128;
+    --info-dot: #3fb39b;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: Figtree, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Lora, ui-serif, Georgia, serif;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-invert-bg: var(--invert-bg);
+  --color-invert-fg: var(--invert-fg);
+  --color-logo-bg: var(--logo-bg);
+  --color-ok-fg: var(--ok-fg);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-dot: var(--warn-dot);
+  --color-miss-fg: var(--miss-fg);
+  --color-miss-bg: var(--miss-bg);
+  --color-online-fg: var(--online-fg);
+  --color-online-bg: var(--online-bg);
+  --color-place-fg: var(--place-fg);
+  --color-place-bg: var(--place-bg);
+  --color-info-dot: var(--info-dot);
+}
+
+/* Direct, so the dark theme's "none" stays a valid box-shadow. */
+@utility shadow-card {
+  box-shadow: var(--shadow);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  a {
+    color: var(--accent-ink);
+  }
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+}
