@@ -26,9 +26,9 @@ export default function Enfoque() {
             </p>
           </div>
 
-          <ul className="divide-y divide-[var(--border-strong)]/40 max-md:rounded-[var(--radius-card)] max-md:border max-md:border-[var(--border)] max-md:bg-[var(--surface)] max-md:px-5 md:border-t md:border-[var(--border-strong)]/40">
+          <ul className="self-start divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-5 md:px-10">
             {enfoque.map((item) => (
-              <li key={item.title} className="max-md:py-2 md:py-10">
+              <li key={item.title} className="max-md:py-2 md:py-8">
                 <EditorialDisclosure title={item.title}>{item.description}</EditorialDisclosure>
               </li>
             ))}
