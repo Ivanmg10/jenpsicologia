@@ -8,7 +8,7 @@ const howTos: { title: string; steps: string; to: string; place: string }[] = [
   { title: 'Cambiar la plantilla', steps: 'En Ajustes, Plantilla de factura. Lo que cambies sale en las facturas nuevas.', to: '/ajustes/plantilla', place: 'Plantilla' },
   { title: 'Rectificar una factura', steps: 'En Facturas, Rectificar junto a la factura. Corrige los datos y emite: la original se guarda.', to: '/facturas', place: 'Facturas' },
   { title: 'Conectar el calendario', steps: 'En Ajustes, Conexiones, Google Calendar. Tus sesiones irán solas a tu calendario.', to: '/ajustes/conexiones/calendario', place: 'Calendario' },
-  { title: 'Hacer una copia', steps: 'En Ajustes, Datos y copia, Descargar todo. Guárdala fuera del móvil.', to: '/ajustes/datos', place: 'Datos y copia' },
+  { title: 'Hacer una copia', steps: 'En Ajustes, Datos y copia, Descargar todo. Guárdala fuera del móvil. El aviso sale cada mes en la pantalla Hoy.', to: '/ajustes/datos', place: 'Datos y copia' },
 ];
 
 /** /ayuda: six two-line how-tos, each with a link to the place it happens. */

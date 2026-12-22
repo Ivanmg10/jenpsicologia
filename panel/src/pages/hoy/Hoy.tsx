@@ -380,6 +380,16 @@ function TodoLinks({ toDo, calendar, today, id, className }: { toDo: Todo; calen
           <Icon name="chevron" />
         </Link>
       )}
+      {toDo.backup && (
+        <Link to="/ajustes/datos" className={item}>
+          {dot('bg-accent')}
+          <span className="flex flex-1 flex-col py-1.5 leading-snug">
+            Descargar la copia del mes
+            <span className="text-[13px] text-ink-2 tabular-nums">{toDo.backup.last ? `Última: ${dateShort(toDo.backup.last)}` : 'Aún no hay ninguna'}</span>
+          </span>
+          <Icon name="chevron" />
+        </Link>
+      )}
       {toDo.tasks.length > 0 && (
         <ul aria-label="Tareas para hoy" className="flex flex-col">
           {toDo.tasks.map((t) => (

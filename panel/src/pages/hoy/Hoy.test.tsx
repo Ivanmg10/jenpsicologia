@@ -66,6 +66,12 @@ describe('Hoy', () => {
     expect(html).toContain('aria-label="Nueva tarea"');
   });
 
+  it('asks for the monthly copy, linked to where she downloads it', () => {
+    expect(html).toContain('Descargar la copia del mes');
+    expect(html).toContain('Aún no hay ninguna');
+    expect(html).toContain('href="/ajustes/datos"');
+  });
+
   it('offers a one-tap WhatsApp reminder with her message, folds the reminded and lists who has no phone', () => {
     const reminders = html.slice(html.indexOf('>Recordatorios<'));
     const link = /<a href="(https:\/\/wa\.me\/[^"]+)" target="_blank" rel="noreferrer"[^>]*aria-label="WhatsApp a ([^"]+)"/.exec(reminders);

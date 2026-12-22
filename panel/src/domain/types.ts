@@ -337,6 +337,8 @@ export interface Settings {
   notion?: NotionSettings;
   /** Session reminders (Ajustes > Recordatorios); readSettings fills the defaults (domain/reminders.ts). */
   reminders?: ReminderSettings;
+  /** The day of her last complete "Descargar todo", documents included; Hoy asks for the next one a month later. */
+  lastBackup?: IsoDate;
   /** Who produced this billing system (Ajustes > VeriFactu): its declaración responsable and every record name them. */
   verifactuProducer?: VerifactuProducer;
 }
