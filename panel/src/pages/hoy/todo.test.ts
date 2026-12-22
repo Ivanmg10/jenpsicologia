@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { samplePatients, sampleSessions } from '../../sample';
 import { herClinicLines } from '../../domain/clinic';
 import type { Clinic, Invoice, Session } from '../../domain/types';
-import { todo, todoCount } from './todo';
+import { backupDue, todo, todoCount } from './todo';
 
 /** A month's patient invoices as Hoy reads them: the sessions they bill. */
 const billing = (month: string, sessions: Session[]) =>
@@ -14,7 +14,8 @@ describe('Por hacer', () => {
     expect(t.missingDni.map((p) => p.id).sort()).toEqual(['clara', 'raul']);
     expect(t.unpaid).toEqual({ count: 5, cents: 23_500 });
     expect(t.closeMonth).toBe('2026-10');
-    expect(todoCount(t)).toBe(3);
+    expect(t.backup).toEqual({ last: null });
+    expect(todoCount(t)).toBe(4);
   });
 
   it('drops the month close once last month is invoiced, and in a month with nothing to invoice', () => {
@@ -50,14 +51,14 @@ describe('Por hacer', () => {
     const event = { id: 'ev1', date: '2026-11-23', time: '08:00', minutes: 60, title: 'Lucía' };
     const t = todo(samplePatients, sampleSessions, [], '2026-11-23', [event, { ...event, id: 'ev2', time: '08:30' }]);
     expect(t.calendar.map((i) => [i.event.id, i.patient?.id])).toEqual([['ev1', 'lucia'], ['ev2', 'lucia']]);
-    expect(todoCount(t)).toBe(5);
+    expect(todoCount(t)).toBe(6);
   });
 
   it('keeps the events she hid apart, uncounted, for "Ver ocultos"', () => {
     const event = { id: 'ev1', date: '2026-11-23', time: '08:00', minutes: 60, title: 'Lucía' };
     const t = todo(samplePatients, sampleSessions, [], '2026-11-23', [event, { ...event, id: 'ev2', time: '08:30', hidden: true }]);
     expect([t.calendar.map((i) => i.event.id), t.hiddenCalendar.map((i) => i.event.id)]).toEqual([['ev1'], ['ev2']]);
-    expect(todoCount(t)).toBe(4);
+    expect(todoCount(t)).toBe(5);
   });
 
   it('lists the past days whose session nobody marked, not today\'s nor a report', () => {
@@ -85,10 +86,20 @@ describe('Por hacer', () => {
     expect(t.hiddenCalendar.map((i) => [i.event.id, i.match?.id ?? null])).toEqual([['hidden', null]]);
   });
 
+  it('asks for her copy a month after the last one, on a shorter month\'s last day, and never in an empty panel', () => {
+    expect([backupDue('2026-12-22', '2027-01-21'), backupDue('2026-12-22', '2027-01-22')]).toEqual([false, true]);
+    expect([backupDue('2027-01-31', '2027-02-27'), backupDue('2027-01-31', '2027-02-28')]).toEqual([false, true]);
+    const at = (lastBackup?: string) => todo(samplePatients, sampleSessions, [], '2026-11-23', [], { lastBackup });
+    expect(at('2026-10-23').backup).toEqual({ last: '2026-10-23' });
+    expect(at('2026-10-24').backup).toBeNull();
+    expect(todoCount(at())).toBe(todoCount(at('2026-11-23')) + 1);
+    expect(todo([], [], [], '2026-11-23').backup).toBeNull();
+  });
+
   it('is empty when everything is paid and every DNI is there', () => {
     const paid = sampleSessions.map((s) => ({ ...s, status: s.status === 'upcoming' ? ('done' as const) : s.status, payment: s.payment ?? 'cash' as const }));
     const withDni = samplePatients.map((p) => ({ ...p, dni: p.dni ?? '12345678Z' }));
-    const t = todo(withDni, paid, [], '2027-03-01');
+    const t = todo(withDni, paid, [], '2027-03-01', [], { lastBackup: '2027-02-20' });
     expect(todoCount(t)).toBe(0);
     expect(t.unpaid.count).toBe(0);
   });

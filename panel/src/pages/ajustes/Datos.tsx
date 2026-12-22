@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { todayIso } from '../../format';
+import { dateLong, todayIso } from '../../format';
 import { actions, getData, StoreError, useData, type AppData } from '../../store';
 import { downloadAllFiles, type StoredDocument } from '../../store/files';
 import { Button, useToast } from '../../ui';
@@ -22,6 +22,7 @@ export function Datos() {
   const [importing, setImporting] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const hasInvoices = useData((d) => d.invoices.length > 0);
+  const lastBackup = useData((d) => d.settings.lastBackup);
 
   const downloadAll = async () => {
     setDownloading(true);
@@ -35,6 +36,8 @@ export function Datos() {
     const { name, bytes } = backupZip(getData(), todayIso(), documents ?? []);
     download(name, bytes);
     setDownloading(false);
+    // Only a complete copy moves Hoy's monthly reminder.
+    if (documents) actions.saveSettings({ lastBackup: todayIso() });
     toast(documents ? 'Copia descargada' : 'Copia descargada sin los documentos: necesitan conexión');
   };
 
@@ -82,6 +85,7 @@ export function Datos() {
       <div className="flex flex-col gap-1">
         <span className="font-semibold text-ink">Pacientes, sesiones, facturas, ajustes y documentos</span>
         <span className="text-sm text-ink-2">ZIP con la copia completa, dos CSV y los documentos de cada ficha (carpeta documentos)</span>
+        <span className="text-sm text-ink-2">{lastBackup ? `Última copia: ${dateLong(lastBackup)}.` : 'Aún no hay ninguna copia completa.'} El aviso para la siguiente sale en la pantalla Hoy.</span>
       </div>
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" disabled={downloading} onClick={() => void downloadAll()}>

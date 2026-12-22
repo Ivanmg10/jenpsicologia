@@ -28,11 +28,25 @@ export interface Todo {
   hiddenCalendar: InboxItem[];
   /** Her own tasks (Mis tareas) due today or earlier and not done. */
   tasks: Task[];
+  /** Her monthly copy is due (backupDue), with the day of the last one. */
+  backup: { last: IsoDate | null } | null;
+}
+
+/**
+ * Whether her copy is due: the database plan keeps none, so she downloads one a month (Ajustes > Datos y copia). Due on
+ * the same day of the next month, or that month's last day when it is shorter, and at once while there is none.
+ */
+export function backupDue(last: IsoDate | undefined, today: IsoDate): boolean {
+  if (!last) return true;
+  const next = addMonths(last.slice(0, 7), 1);
+  const sameDay = `${next}-${last.slice(8)}`;
+  const lastDay = lastDayOfMonth(next);
+  return today >= (sameDay < lastDay ? sameDay : lastDay);
 }
 
 /**
  * `events`: her calendar's events no session owns, those she hid flagged (none while Google Calendar is not connected). From `settings`: the
- * last month she invoiced outside the panel, whose sessions ask for no close, and her clinic. `tasks`: her Mis tareas.
+ * last month she invoiced outside the panel, whose sessions ask for no close, her clinic and her last copy. `tasks`: her Mis tareas.
  */
 export function todo(
   patients: Patient[],
@@ -40,7 +54,7 @@ export function todo(
   invoices: Invoice[],
   today: IsoDate,
   events: InboxEvent[] = [],
-  settings: Partial<Pick<Settings, 'billedOutsideUntil' | 'clinic' | 'clinicSkipped'>> = {},
+  settings: Partial<Pick<Settings, 'billedOutsideUntil' | 'clinic' | 'clinicSkipped' | 'lastBackup'>> = {},
   tasks: Task[] = [],
 ): Todo {
   const { billedOutsideUntil } = settings;
@@ -67,9 +81,10 @@ export function todo(
     calendar: calendar.filter((i) => !i.event.hidden),
     hiddenCalendar: calendar.filter((i) => i.event.hidden),
     tasks: dueTasks(tasks, today),
+    backup: patients.length > 0 && backupDue(settings.lastBackup, today) ? { last: settings.lastBackup ?? null } : null,
   };
 }
 
 /** How many lines the Por hacer card shows. */
 export const todoCount = (t: Todo): number =>
-  (t.missingDni.length ? 1 : 0) + (t.unmarked.count ? 1 : 0) + (t.unpaid.count ? 1 : 0) + (t.closeMonth ? 1 : 0) + (t.closeToday ? 1 : 0) + (t.clinic ? 1 : 0) + t.calendar.length + t.tasks.length;
+  (t.missingDni.length ? 1 : 0) + (t.unmarked.count ? 1 : 0) + (t.unpaid.count ? 1 : 0) + (t.closeMonth ? 1 : 0) + (t.closeToday ? 1 : 0) + (t.clinic ? 1 : 0) + (t.backup ? 1 : 0) + t.calendar.length + t.tasks.length;
