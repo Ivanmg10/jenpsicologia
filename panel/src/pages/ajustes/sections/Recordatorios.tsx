@@ -6,7 +6,7 @@ import { Group, SaveBar, SectionCard, TextAreaField, useSettingsForm, Warn } fro
 import { remindersToSave } from '../prepare';
 
 /** An invented patient and session for the preview: never one of hers. */
-const example = { patient: { name: 'Lucía Fernández Ortega' }, minor: { name: 'Pablo Sánchez Rubio', tutor: { name: 'Marta Rubio Gil' } }, session: { time: '17:00', modality: 'online' as const } };
+const example = { patient: { name: 'Lucía Fernández Ortega', meetLink: 'https://meet.google.com/abc-defg-hij' }, minor: { name: 'Pablo Sánchez Rubio', meetLink: 'https://meet.google.com/abc-defg-hij', tutor: { name: 'Marta Rubio Gil' } }, session: { time: '17:00', modality: 'online' as const } };
 
 const Codes = ({ list }: { list: readonly string[] }) => (
   <span className="text-[13px] text-muted">
@@ -17,6 +17,7 @@ const Codes = ({ list }: { list: readonly string[] }) => (
         {i < list.length - 2 ? ', ' : i === list.length - 2 ? ' y ' : ''}
       </span>
     ))}
+    . Pon {'{enlace}'} (el Meet de su ficha) en una línea aparte: en las citas presenciales o sin enlace, esa línea no sale.
   </span>
 );
 
@@ -75,7 +76,7 @@ export function Recordatorios() {
           </div>
         </div>
       </Group>
-      <Group title="Cuándo">
+      <Group title="Cuándo y desde dónde">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <span className="text-ink">Avisar de las citas de las próximas</span>
           <Segmented
@@ -85,6 +86,7 @@ export function Recordatorios() {
             onChange={(h) => set({ windowHours: Number(h) })}
           />
         </div>
+        <p className="text-[13px] text-muted">En el ordenador, WhatsApp se abre en WhatsApp Web, en la misma ventana de Chrome que el panel, con el número que tengas vinculado ahí. En el móvil se abre la aplicación.</p>
         <div className="flex flex-col">
           <Switch id="rec-email" label="Enviar también por email automáticamente" checked={reminders.emailAuto} onChange={(emailAuto) => set({ emailAuto })} />
           <span className="text-[13px] text-muted">Sale de citas@edenpsicologia.com hacia el email de su ficha (en menores, el de su tutor). Si te responden, te llega a tu email de facturas.</span>

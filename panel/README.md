@@ -67,7 +67,7 @@ Patient data is health data (GDPR art. 9): tests, demos and screenshots use inve
   or another document with its country, which the invoice names and their record carries in IDOtro (`idDocument.ts`): the template cannot hide them and a month or clinic invoice does
   not issue without them. An invoice is dated the day it is issued (art. 11.1; its VeriFactu record the same day): a
   month closes on its last day, Madrid time, or earlier once every session in it has happened and she confirms that
-  it bills only those, a later one going in a second invoice (art. 11 and 13.2: `closeOpensOn`, `earlyCloseBlock`, `billing.ts`; the clinic's invoice still waits for the last day), and the store refuses an invoice dated any
+  it bills only those, a later one going in a second invoice (art. 11 and 13.2: `closeOpensOn`, `earlyCloseBlock`, `billing.ts`; the clinic's invoice, one a month, is offered then too, "Más tarde" first, and Hoy asks for it until it is issued), and the store refuses an invoice dated any
   other day. Every invoice prints the
   month it bills ("Servicios prestados en noviembre de 2026", art. 6.1.i) and each line's unit price ("7 × 42,00 €", art. 6.1.f; a
   modality line per price), and its record carries FechaOperacion when issued on another day: that month's last day, or its last session's day

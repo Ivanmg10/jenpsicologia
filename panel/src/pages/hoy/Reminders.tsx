@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { touch } from '../../device';
 import { reminders, remindersOf, whatsAppLink, type Reminder } from '../../domain/reminders';
 import type { IsoDate } from '../../domain/types';
 import { dayShort, displayName, todayIso } from '../../format';
@@ -47,7 +48,7 @@ export function RemindersCard({ now, className = '' }: { now: Date; className?: 
                   <span className="text-[13px] text-ink-2 tabular-nums">{line(r)}</span>
                 </span>
                 <a
-                  href={whatsAppLink(r.phone!, r.text)}
+                  href={whatsAppLink(r.phone!, r.text, touch())}
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => remind(r)}

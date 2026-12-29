@@ -48,6 +48,10 @@ export function PatientFields({ idPrefix, draft, onChange, errors, prices, first
         <Field id={id('tel')} label="Teléfono" type="tel" value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />
         <Field id={id('email')} label="Email" type="email" value={draft.email} onChange={(e) => set({ email: e.target.value })} />
       </div>
+      <div className="flex flex-col gap-1">
+        <Field id={id('meet')} label="Enlace de Meet" inputMode="url" autoComplete="off" placeholder="https://meet.google.com/…" value={draft.meetLink} onChange={(e) => set({ meetLink: e.target.value })} aria-invalid={!!errors.meetLink} />
+        <FieldError text={errors.meetLink} />
+      </div>
       <AddressFields id={id} draft={draft} keys={{ address: 'address', postalCode: 'postalCode', city: 'city', province: 'province' }} set={set} />
       <div className="flex flex-col gap-1.5">
         <span className="text-sm text-ink-2">Modalidad</span>
