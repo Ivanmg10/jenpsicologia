@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { showsNewSessionButton, syncText } from './Shell';
+import { moreTabs, showsNewSessionButton, syncText, tabs } from './Shell';
+
+it('keeps Blog out of the regular panel and Más', () => {
+  for (const list of [tabs, moreTabs]) expect(list.some((tab) => tab.path === 'blog')).toBe(false);
+});
 
 // The header's word on her changes: offline, it says so and how many wait.
 

@@ -21,6 +21,8 @@
   },
   "include": [
     "src",
+    "../src/blog/modelo.ts",
+    "../src/blog/prueba.ts",
     "vite.config.ts",
     "scripts",
     "supabase/tests"

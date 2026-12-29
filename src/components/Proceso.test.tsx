@@ -26,14 +26,12 @@ describe("Proceso", () => {
 
   it("aligns each description with its title, beside the timeline", () => {
     render(<Proceso />)
-    // la columna tiene que caer en el panel desplegable, que es el elemento que
-    // se coloca dentro del paso; en el <p> de dentro no posiciona nada
-    const panel = screen.getByText(proceso[0].description).closest("[data-expanded]")
-    expect(panel).toHaveClass("col-start-2")
+    const panel = screen.getByText(proceso[0].description).parentElement
+    expect(panel).toContainElement(screen.getByText(proceso[0].title))
   })
 
   it("renders the phases as an ordered list", () => {
     render(<Proceso />)
-    expect(screen.getAllByRole("listitem")).toHaveLength(proceso.length)
+    expect(document.querySelectorAll("ol > li")).toHaveLength(proceso.length)
   })
 })

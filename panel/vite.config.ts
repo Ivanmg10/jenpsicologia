@@ -1,18 +1,46 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { contentSecurityPolicy } from './scripts/csp.ts';
 
 /** The built page's Content-Security-Policy, first in <head>, for the Supabase project this build talks to. */
-function securityPolicy(supabaseUrl: string | undefined): Plugin {
+function securityPolicy(supabaseUrl: string | undefined, prueba: boolean): Plugin {
   return {
     name: 'content-security-policy',
     apply: 'build',
     transformIndexHtml() {
-      if (!supabaseUrl) throw new Error('VITE_SUPABASE_URL is not set: the build needs the project it talks to (.env.example).');
+      if (!prueba && !supabaseUrl) throw new Error('VITE_SUPABASE_URL is not set: the build needs the project it talks to (.env.example).');
       return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy(supabaseUrl) }, injectTo: 'head-prepend' }];
+    },
+  };
+}
+
+function browserOnly(): Plugin {
+  const replacements = new Map([
+    [resolve('src/store/client'), resolve('src/prueba/client.ts')],
+    [resolve('src/store/remote'), resolve('src/prueba/remote.ts')],
+    [resolve('src/store/files'), resolve('src/prueba/files.ts')],
+    [resolve('src/connectors/client'), resolve('src/prueba/connectors.ts')],
+  ]);
+  return {
+    name: 'browser-only',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (importer && source.startsWith('.')) return replacements.get(resolve(dirname(importer), source.replace(/\.ts$/, '')));
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html
+        .replace('Panel · Eden', 'Prueba · Eden')
+        .replace('href="/favicon.png"', 'href="../public/favicon.png"')
+        .replace(/<link rel="manifest"[^>]*>/, ''),
+    },
+    generateBundle() {
+      for (const fileName of ['boot.js', 'apple-touch-icon.png']) {
+        this.emitFile({ type: 'asset', fileName, source: readFileSync(resolve('public', fileName)) });
+      }
     },
   };
 }
@@ -51,12 +79,14 @@ function chooseProject(mode: string): void {
 // The panel is served under /panel/ beside her public site: the repository root's npm run build builds the site into
 // dist/ and then this into dist/panel/.
 export default defineConfig(({ mode }) => {
-  chooseProject(mode);
+  const prueba = mode === 'prueba';
+  if (!prueba) chooseProject(mode);
   return {
-    base: '/panel/',
-    plugins: [react(), tailwindcss(), securityPolicy(loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL), buildVersion()],
-    build: { outDir: '../dist/panel', emptyOutDir: true },
+    base: prueba ? '/prueba/' : '/panel/',
+    define: { 'import.meta.env.VITE_PRUEBA': JSON.stringify(prueba ? '1' : '0') },
+    plugins: [prueba && browserOnly(), react(), tailwindcss(), securityPolicy(prueba ? undefined : loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL, prueba), buildVersion()],
+    build: { outDir: prueba ? '../dist/prueba' : '../dist/panel', emptyOutDir: true, copyPublicDir: !prueba },
     // The dev server also serves her site's fonts, which styles.css takes from the repository root's public/fonts.
-    server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../public/fonts', import.meta.url))] } },
+    server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve('../public/fonts'), resolve('../src/blog'), resolve('../src/assets')] } },
   };
 });

@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect } from "react"
+import { usePagina } from "../hooks/usePagina"
+import { type ReactNode } from "react"
 import { ANALYTICS_CONSENT_STORAGE_KEY } from "../analytics/googleAnalytics"
 import { legal, type LegalPath, siteInfo } from "../data/site"
 import Footer from "./Footer"
@@ -172,9 +173,7 @@ const PAGES: Record<LegalPath, { title: string; body: () => ReactNode }> = {
 export default function LegalPage({ path }: { path: LegalPath }) {
   const { title, body: Body } = PAGES[path]
 
-  useEffect(() => {
-    document.title = `${title} | ${siteInfo.brandName}`
-  }, [title])
+  usePagina(title, title + " | " + siteInfo.brandName)
 
   return (
     <div className="flex min-h-screen flex-col">

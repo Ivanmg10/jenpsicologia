@@ -8,12 +8,15 @@ import { ThemeToggle } from './ThemeToggle';
 import { Button, useToast } from './ui';
 import { useNewVersion } from './version';
 
+const prueba = import.meta.env.VITE_PRUEBA === '1';
+
 export const tabs: { path: string; label: string; phoneIcon?: IconName }[] = [
   { path: 'hoy', label: 'Hoy', phoneIcon: 'sun' },
   { path: 'sesiones', label: 'Sesiones', phoneIcon: 'calendar' },
   { path: 'pacientes', label: 'Pacientes', phoneIcon: 'people' },
   { path: 'facturas', label: 'Facturas' },
   { path: 'ingresos', label: 'Ingresos' },
+  ...(prueba ? [{ path: 'blog', label: 'Blog' }] : []),
   { path: 'ajustes', label: 'Ajustes' },
   { path: 'ayuda', label: 'Ayuda' },
 ];
@@ -36,6 +39,7 @@ const gutter = 'px-[clamp(16px,4vw,48px)]';
  */
 export const showsNewSessionButton = (pathname: string, onboarded: boolean): boolean =>
   onboarded &&
+  !(prueba && matchPath('/blog/*', pathname)) &&
   !['/sesiones/nueva', '/facturas/cerrar/:month', '/facturas/:id/rectificar', '/ajustes/*', '/bienvenida'].some((pattern) => matchPath(pattern, pathname));
 
 /** Pages she can open before finishing Bienvenida: the wizard itself, the help, and the Ajustes and Pacientes it links to. */
@@ -49,7 +53,8 @@ export function Shell() {
   const onboarded = useData((d) => d.settings.onboarded);
   // Her own lock applies once her settings are here; before that no data shows.
   const lockMinutes = useData((d) => d.settings.security?.autoLockMinutes ?? null);
-  const lock = auth.phase === 'signedIn' && store.phase === 'ready' ? lockMinutes : null;
+  const lock = !prueba && auth.phase === 'signedIn' && store.phase === 'ready' ? lockMinutes : null;
+  const editing = prueba && matchPath('/blog/:id', pathname) && pathname !== '/blog/nueva';
   useIdleLock(lock);
   useNotices();
 
@@ -115,7 +120,7 @@ export function Shell() {
           <Icon name="plus" size={26} strokeWidth={2.2} />
         </Link>
       )}
-      <PhoneTabs />
+      {!editing && <PhoneTabs />}
     </div>
   );
 }

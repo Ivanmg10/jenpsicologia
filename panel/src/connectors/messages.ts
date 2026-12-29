@@ -12,6 +12,7 @@ export const connectOutcome: Record<ConnectOutcome, string> = {
 };
 
 const problems: Record<string, string> = {
+  ...(import.meta.env.VITE_PRUEBA === '1' && { prueba: 'En esta prueba no se puede conectar' }),
   offline: 'Sin servidor',
   network: 'Sin conexión a internet',
   auth: 'Vuelve a entrar en el panel',

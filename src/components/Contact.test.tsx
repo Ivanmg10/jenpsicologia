@@ -1,14 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import indexCss from "../index.css?raw"
 import { bio, horario, siteInfo } from "../data/site"
 import Contact from "./Contact"
 
 describe("Contact", () => {
-  // No usamos vi.unstubAllGlobals() en el afterEach: borraría también el mock
-  // global de IntersectionObserver que setup.ts deja stubbeado para todo el
-  // archivo (Reveal lo necesita en el hero).
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn())
   })
@@ -72,66 +68,21 @@ describe("Contact", () => {
     }
   })
 
-  it("opens the contact form from the mobile email row", async () => {
-    const user = userEvent.setup()
-    const originalMatchMedia = window.matchMedia
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      value: vi.fn().mockReturnValue({
-        matches: true,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }),
-    })
-
-    try {
-      const { container } = render(<Contact />)
-      const dialog = container.querySelector("dialog")!
-      Object.defineProperty(dialog, "showModal", {
-        configurable: true,
-        value: vi.fn(function (this: HTMLDialogElement) {
-          this.setAttribute("open", "")
-        }),
-      })
-      Object.defineProperty(dialog, "close", {
-        configurable: true,
-        value: vi.fn(function (this: HTMLDialogElement) {
-          this.removeAttribute("open")
-          this.dispatchEvent(new Event("close"))
-        }),
-      })
-
-      const emailButton = screen.getByRole("button", { name: "Contáctame por correo" })
-      expect(emailButton.closest("li")).toHaveClass("md:hidden")
-      for (const fact of ["Horario", "Ubicación", "Colegiada"]) {
-        expect(screen.getByText(fact, { selector: "dt" })).toBeVisible()
-      }
-
-      await user.click(emailButton)
-
-      expect(dialog.showModal).toHaveBeenCalledOnce()
-      expect(screen.getByRole("dialog", { name: "Formulario de contacto" })).toBeInTheDocument()
-      expect(screen.getByLabelText("Email")).toBeInTheDocument()
-
-      await user.click(screen.getByRole("button", { name: "Cerrar formulario" }))
-      expect(dialog.close).toHaveBeenCalledOnce()
-    } finally {
-      if (originalMatchMedia) {
-        Object.defineProperty(window, "matchMedia", { configurable: true, value: originalMatchMedia })
-      } else {
-        Reflect.deleteProperty(window, "matchMedia")
-      }
-    }
+  it("keeps the form on the page and links the privacy notice", () => {
+    render(<Contact />)
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByRole("form", { name: "Formulario de contacto" })).toContainElement(screen.getByLabelText("Nombre"))
+    expect(screen.getByText("política de privacidad")).toHaveAttribute("href", "/privacidad")
   })
 
-  it("shows the email as plain text and keeps only the schedule, location and registration facts", () => {
+  it("links the email and keeps the schedule, location and registration facts", () => {
     render(<Contact />)
-    expect(screen.getByText(siteInfo.email).closest("a")).toBeNull()
+    expect(screen.getByText(siteInfo.email).closest("a")).toHaveAttribute("href", "mailto:" + siteInfo.email)
     expect(screen.queryByText("Modalidad")).not.toBeInTheDocument()
     for (const fact of ["Horario", "Ubicación", "Colegiada"]) {
-      expect(screen.getByText(fact, { selector: "dt" })).toBeInTheDocument()
+      expect(screen.getByText(fact, { selector: ".pi b" })).toBeInTheDocument()
     }
-    expect(screen.queryByText("Email", { selector: "dt" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Email", { selector: ".pi b" })).not.toBeInTheDocument()
     expect(screen.getByText(`${siteInfo.colegiado}, ${siteInfo.colegio}`)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: siteInfo.direccionPresencial })).toHaveAttribute(
       "href",
@@ -152,15 +103,6 @@ describe("Contact", () => {
     expect(screen.getByLabelText("Email")).toBeRequired()
     expect(screen.getByLabelText("Mensaje")).toBeRequired()
     expect(screen.getByLabelText("Teléfono móvil")).not.toBeRequired()
-  })
-
-  it("keeps the send button green on mobile and switches it to red on desktop", () => {
-    render(<Contact />)
-    expect(screen.getByRole("button", { name: "Enviar mensaje" })).toHaveClass(
-      "bg-[var(--brand-green)]",
-      "md:bg-[var(--brand-red)]",
-      "md:hover:bg-[var(--brand-red-hover)]",
-    )
   })
 
   it("submits the form to /api/contact and shows a success message", async () => {
@@ -262,23 +204,6 @@ describe("Contact", () => {
 
     resolveFetch!({ ok: true } as Response)
     await waitFor(() => expect(screen.getByRole("button", { name: "Enviar mensaje" })).toBeEnabled())
-  })
-
-  it("animates the mobile dialog in and out instead of popping it", () => {
-    // jsdom no resuelve transiciones ni @starting-style, así que se comprueba el
-    // CSS: allow-discrete en display/overlay es lo que mantiene el diálogo y su
-    // fondo en pantalla durante el cierre, y el estado inicial es lo que hace que
-    // la apertura se vea (si no, el diálogo aparece ya en su sitio final).
-    const desdeDialogo = indexCss.slice(indexCss.indexOf(".contact-form-dialog {"))
-    const cerrado = desdeDialogo.slice(0, desdeDialogo.indexOf("}"))
-    expect(cerrado).toMatch(/transform:\s*translateY\(/)
-    expect(cerrado.match(/allow-discrete/g)).toHaveLength(2)
-
-    const abierto = desdeDialogo.slice(desdeDialogo.indexOf("[open]"))
-    expect(abierto.slice(0, abierto.indexOf("}"))).toMatch(/opacity:\s*1/)
-
-    const arranque = desdeDialogo.slice(desdeDialogo.indexOf("@starting-style"))
-    expect(arranque.slice(0, 200)).toMatch(/\.contact-form-dialog:modal[\s\S]*opacity:\s*0/)
   })
 
   describe("validation", () => {

@@ -2,7 +2,7 @@ export const siteInfo = {
   brandName: "Eden Psicología",
   fullName: "Jennifer Márquez García",
   title: "Psicóloga General Sanitaria",
-  tagline: "Un espacio de escucha para tu bienestar emocional",
+  tagline: ["Un espacio de", "escucha para", "tu bienestar", "emocional"],
   email: "jenmarquezpsicologia@gmail.com",
   telefono: "+34 692 98 91 29",
   doctoralia: "https://www.doctoralia.es/jennifer-marquez-garcia/psicologo/murcia",
@@ -37,10 +37,11 @@ export const horario = [
 ]
 
 export const navLinks = [
-  { label: "Enfoque", href: "#enfoque" },
-  { label: "Proceso", href: "#proceso" },
+  { label: "Inicio", href: "/" },
+  { label: "Presentación", href: "/presentacion" },
+  { label: "Terapias", href: "/terapias" },
+  { label: "Blog", href: "/blog" },
   { label: "Cuotas", href: "#cuotas" },
-  { label: "Opiniones", href: "#reviews" },
   { label: "FAQ", href: "#faq" },
   { label: "Pedir cita", href: "#contacto" },
 ]
@@ -48,7 +49,6 @@ export const navLinks = [
 export const bio = {
   intro:
     "¡Muy buenas! Me llamo Jennifer Márquez, soy psicóloga general sanitaria y terapeuta tanto de adultos como de adolescentes.",
-  // segunda parte de la presentación — en móvil se oculta para acortar el hero
   story:
     "Llevo toda mi vida profesional trabajando para ser el apoyo que tantas personas necesitan y que yo sentí en mi juventud que no pude encontrar en el mundo de la psicología.",
   closing:
@@ -236,3 +236,49 @@ export const cuotas = [
     highlighted: false,
   },
 ]
+
+export const pendientes = [
+  [
+    "Qué es",
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+  ],
+  [
+    "Para quién es",
+    "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+  ],
+  [
+    "Cómo son las sesiones",
+    "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo."
+  ]
+]
+
+export const terapias = [
+  { ...enfoque[0], id: "act" },
+  { ...enfoque[1], id: "adolescentes" },
+  { title: "Lorem ipsum dolor", description: pendientes[1][1], id: "otra" },
+]
+
+export const fotos = {
+  retrato: siteInfo.fullName + ", psicóloga general sanitaria en Murcia, sentada en una silla de madera junto a una planta",
+  manos: "Detalle de las manos de Jennifer sobre el respaldo de la silla",
+  planta: "Hojas de monstera junto a la silla",
+  cara: "Retrato de Jennifer sonriendo",
+}
+
+export const textos = {
+  descripcion: "Psicóloga en Murcia y online. Terapia ACT para adultos y adolescentes: ansiedad, autoestima, duelo y más. Un espacio de escucha para ti. Reserva tu primera cita",
+  agendar: "Agendar una consulta",
+  bajar: "Baja para ver más",
+  enfoque: "Formación y enfoque terapéutico",
+  fases: "Fases de la terapia",
+  cuotas: "Valor de las sesiones",
+  duracion: cuotas[0].duration + " por sesión, online o presencial",
+  opiniones: "Lo que dicen mis pacientes",
+  faq: "¿Tienes dudas?",
+  contacto: "Escríbeme para agendar tu consulta",
+  vacio: "Todavía no hay entradas.",
+  seguir: "Seguir leyendo",
+  entrada: "Esta entrada no está disponible",
+  error: "Esta página no existe",
+  verBlog: "Ver el blog",
+}

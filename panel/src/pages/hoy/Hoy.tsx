@@ -16,7 +16,7 @@ import { byDateTime, clock, countText, EVERY_MONTH, mondayOf, sessionState, span
 import { SessionEditor, useChangeSession } from '../sesiones/SessionEditor';
 import { documentName } from '../pacientes/patients';
 import { RemindersCard } from './Reminders';
-import { MyTasks, TaskRow } from './Tasks';
+import { MyTasks, TaskRow } from './Tasks.tsx';
 import { todo, todoCount, type Todo } from './todo';
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

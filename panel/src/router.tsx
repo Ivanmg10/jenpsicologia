@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { More } from './More';
 import { Acceso } from './pages/acceso/Acceso';
@@ -16,6 +17,8 @@ import { Pacientes } from './pages/pacientes/Pacientes';
 import { NewSession } from './pages/sesiones/NewSession';
 import { Sesiones } from './pages/sesiones/Sesiones';
 import { Shell } from './Shell';
+
+const Blog = import.meta.env.VITE_PRUEBA === '1' ? lazy(() => import('./pages/blog/Blog')) : null;
 
 // Every screen has a fixed slot here so parallel work only edits its own page files.
 export const router = createBrowserRouter(
@@ -36,6 +39,7 @@ export const router = createBrowserRouter(
         { path: 'ayuda', element: <Ayuda /> },
         { path: 'bienvenida', element: <Bienvenida /> },
         { path: 'ingresos', element: <Ingresos /> },
+        ...(Blog ? [{ path: 'blog/:id?', element: <Suspense><Blog /></Suspense> }] : []),
         { path: 'ajustes', element: <Ajustes /> },
         { path: 'ajustes/conexiones/notion', element: <Notion /> },
         { path: 'ajustes/conexiones/calendario', element: <Calendario /> },
@@ -45,5 +49,6 @@ export const router = createBrowserRouter(
     },
     { path: '*', element: <Navigate to="/hoy" replace /> },
   ],
-  { basename: '/panel' },
+  // Without the trailing slash, or /panel itself would match nothing.
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, '') },
 );

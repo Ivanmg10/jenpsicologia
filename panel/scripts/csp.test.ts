@@ -18,6 +18,17 @@ const valuesFor = (path: string, key: string) => vercel.headers.filter((r) => hi
 const rewriteOf = (path: string) => vercel.rewrites.find((r) => hits(r, path))?.destination;
 
 describe('routing on her site', () => {
+  it('isolates the browser-only build and its deep links', () => {
+    for (const path of ['/prueba', '/prueba/', '/prueba/blog', '/prueba/blog/nueva', '/prueba/blog/abc']) {
+      expect(rewriteOf(path)).toBe('/prueba/index.html');
+      expect(valuesFor(path, 'Content-Security-Policy')).toEqual(["frame-ancestors 'none'"]);
+      expect(headersFor(path)['X-Robots-Tag']).toBe('noindex, nofollow');
+    }
+    expect(rewriteOf('/pruebas')).toBe('/index.html');
+    expect(headersFor('/pruebas')['Content-Security-Policy']).toContain("default-src 'self'");
+    expect(contentSecurityPolicy()).toBe(contentSecurityPolicy('https://abcd.supabase.co').replace(/connect-src [^;]+/, "connect-src 'self'"));
+  });
+
   it('serves the panel for every page under /panel, before the site takes the rest', () => {
     for (const path of ['/panel', '/panel/', '/panel/sesiones', '/panel/pacientes/abc/editar']) expect(rewriteOf(path)).toBe('/panel/index.html');
     expect(rewriteOf('/privacidad/')).toBe('/index.html');

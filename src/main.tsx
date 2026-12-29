@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './rediseno.css'
 import App from './App.tsx'
 
 // Al recargar, el navegador restituye la posición de scroll: si refrescabas

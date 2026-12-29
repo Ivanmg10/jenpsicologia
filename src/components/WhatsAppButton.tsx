@@ -1,11 +1,4 @@
-import { useEffect, useState } from "react"
 import { whatsAppUrl } from "./whatsAppUrl"
-
-interface WhatsAppButtonProps {
-  phone: string
-  className?: string
-  floating?: boolean
-}
 
 export function WhatsAppIcon({ size = 20 }: { size?: number }) {
   return (
@@ -15,47 +8,10 @@ export function WhatsAppIcon({ size = 20 }: { size?: number }) {
   )
 }
 
-// El atajo flotante sobra cuando ya se ve Contacto (que tiene su propio botón
-// de WhatsApp) y, además, ahí taparía la dirección y el pie.
-function useContactReached(enabled: boolean) {
-  const [reached, setReached] = useState(false)
-
-  useEffect(() => {
-    const contact = document.getElementById("contacto")
-    if (!enabled || !contact || typeof IntersectionObserver === "undefined") return
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry) return
-      setReached(entry.isIntersecting || entry.boundingClientRect.top < 0)
-    })
-    observer.observe(contact)
-    return () => observer.disconnect()
-  }, [enabled])
-
-  return reached
-}
-
-export default function WhatsAppButton({ phone, className = "", floating = false }: WhatsAppButtonProps) {
-  const hidden = useContactReached(floating) && floating
-  const layoutClass = floating
-    ? `fixed right-4 bottom-[calc(var(--consent-offset,0px)+1rem)] z-40 flex h-14 w-14 items-center justify-center rounded-full p-0 shadow-lg md:right-6 md:h-16 md:w-16 lg:bottom-6 ${
-        hidden ? "pointer-events-none translate-y-6 opacity-0" : ""
-      }`
-    : "inline-flex min-h-12 w-fit items-center gap-2 rounded-full px-6 active:scale-[0.98]"
-
+export default function WhatsAppButton({ phone }: { phone: string }) {
   return (
-    <a
-      href={whatsAppUrl(phone)}
-      target="_blank"
-      rel="noreferrer"
-      aria-hidden={hidden || undefined}
-      tabIndex={hidden ? -1 : undefined}
-      className={`${layoutClass} bg-[var(--brand-green)] font-medium text-white transition-[translate,opacity,background-color,scale] duration-300 hover:bg-[var(--brand-green-hover)] ${className}`}
-    >
-      <WhatsAppIcon size={floating ? 30 : 20} />
-      <span className={floating ? "sr-only" : ""}>
-        <span className="sr-only">Escribir por WhatsApp al</span> {phone}
-      </span>
+    <a className="wf" href={whatsAppUrl(phone)} target="_blank" rel="noreferrer" aria-label={"Escribir por WhatsApp al " + phone}>
+      <WhatsAppIcon size={28} /><span>WhatsApp</span>
     </a>
   )
 }
