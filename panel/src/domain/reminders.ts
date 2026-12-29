@@ -19,7 +19,7 @@ export const defaultReminders: ReminderSettings = { template: defaultReminderTem
 export const remindersOf = (settings: { reminders?: Partial<ReminderSettings> }): ReminderSettings => ({ ...defaultReminders, ...settings.reminders });
 
 /** The placeholders a template may use, as Ajustes lists them. */
-export const placeholders = ['{nombre}', '{dia}', '{hora}', '{modalidad}'] as const;
+export const placeholders = ['{nombre}', '{dia}', '{hora}', '{modalidad}', '{enlace}'] as const;
 /** A minor's message may also name the tutor. */
 export const placeholdersMinor = ['{tutor}', ...placeholders] as const;
 
@@ -61,20 +61,41 @@ export function dayText(date: IsoDate): string {
 
 const firstName = (name: string | undefined) => name?.trim().split(/\s+/)[0] ?? '';
 
-/** Her template with the session's values: {nombre} the patient's first name, {tutor} a minor's tutor's, {dia}, {hora}, {modalidad}. */
-export function reminderText(template: string, patient: Pick<Patient, 'name'> & { tutor?: { name?: string } }, session: Pick<Session, 'date' | 'time' | 'modality'>): string {
+/**
+ * A template for a session with no video call link: a line holding only {enlace} and her own words ("Enlace: {enlace}")
+ * goes; one that says anything else about the session stays, without the link.
+ */
+const withoutLink = (template: string): string =>
+  template
+    .split('\n')
+    .filter((line) => !line.includes('{enlace}') || /\{(tutor|nombre|dia|hora|modalidad)\}/.test(line))
+    .join('\n')
+    .trimEnd();
+
+/**
+ * Her template with the session's values: {nombre} the patient's first name, {tutor} a minor's tutor's, {dia}, {hora},
+ * {modalidad}, and {enlace} the patient's video call link when the session is online.
+ */
+export function reminderText(template: string, patient: Pick<Patient, 'name' | 'meetLink'> & { tutor?: { name?: string } }, session: Pick<Session, 'date' | 'time' | 'modality'>): string {
+  const link = session.modality === 'online' ? patient.meetLink : undefined;
   const values: Record<string, string> = {
+    '{enlace}': link ?? '',
     '{tutor}': firstName(patient.tutor?.name),
     '{nombre}': firstName(patient.name),
     '{dia}': dayText(session.date),
     '{hora}': session.time,
     '{modalidad}': modalityLabel[session.modality],
   };
-  return template.replace(/\{(tutor|nombre|dia|hora|modalidad)\}/g, (placeholder) => values[placeholder]);
+  return (link ? template : withoutLink(template)).replace(/\{(tutor|nombre|dia|hora|modalidad|enlace)\}/g, (placeholder) => values[placeholder]);
 }
 
-/** The wa.me link that opens WhatsApp on that chat with the message written. */
-export const whatsAppLink = (phone: string, text: string): string => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+/**
+ * The link that opens WhatsApp on that chat with the message written. On a phone, wa.me opens the app. On a computer wa.me
+ * hands over to the installed WhatsApp, whatever number it is on, so the link goes to WhatsApp Web, which stays in the
+ * panel's own browser profile and uses the number linked there.
+ */
+export const whatsAppLink = (phone: string, text: string, onPhone: boolean): string =>
+  onPhone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
 
 export interface Reminder {
   session: Session;

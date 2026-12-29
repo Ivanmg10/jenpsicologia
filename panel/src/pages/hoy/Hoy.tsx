@@ -213,6 +213,12 @@ function DeskAgenda({ sessions, now, onEdit }: { sessions: Session[]; now: strin
                   </span>
                 </span>
                 <span className="flex flex-wrap items-center justify-end gap-2">
+                  {state === 'upcoming' && s.modality === 'online' && patient?.meetLink && (
+                    <a href={patient.meetLink} target="_blank" rel="noreferrer" aria-label={`Entrar en Meet con ${name}`} className={`${small} inline-flex items-center gap-1.5 border border-field bg-surface font-semibold text-ink no-underline hover:bg-surface-2`}>
+                      <Icon name="video" size={16} />
+                      Meet
+                    </a>
+                  )}
                   {state === 'upcoming' && (
                     <>
                       <button type="button" className={`${small} text-ink-2 hover:bg-surface-2`} onClick={() => change(s, { status: 'noShow', payment: null, noShowBillable: false }, `${name}: no acude`)}>

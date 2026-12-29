@@ -13,6 +13,9 @@ describe('reminder text, panel and email sender', () => {
     expect(server.fillTemplate(defaultReminders.templateMinor, 'Daniel Gil', session, 'Ana Gil')).toBe(reminderText(defaultReminders.templateMinor, { name: 'Daniel Gil', tutor: { name: 'Ana Gil' } }, session));
     for (const modality of ['online', 'inPerson'] as const) {
       const s = { ...session, date: '2026-12-06', time: '09:05', modality };
+      for (const meetLink of [undefined, 'https://meet.google.com/abc-defg-hij'])
+        for (const t of ['Hola {nombre}\nEnlace: {enlace}\nUn saludo', '{hora} {enlace}\nUn saludo', 'Hola\n{enlace}'])
+          expect(server.fillTemplate(t, 'Íñigo Ruiz', s, undefined, meetLink)).toBe(reminderText(t, { name: 'Íñigo Ruiz', meetLink }, s));
       expect(server.fillTemplate('{nombre} {dia} {hora} {modalidad}', 'Íñigo Ruiz', s)).toBe(reminderText('{nombre} {dia} {hora} {modalidad}', { name: 'Íñigo Ruiz' }, s));
     }
   });

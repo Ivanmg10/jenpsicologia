@@ -80,10 +80,24 @@ describe('reminders', () => {
     expect(dayText('2027-01-09')).toBe('sábado 9 de enero');
   });
 
-  it('builds a wa.me link with the message encoded, accents and all', () => {
-    const link = whatsAppLink('34600111222', 'Hola Lucía, ¿vienes? 10:00 & más');
+  it('builds a wa.me link on a phone and a WhatsApp Web one on a computer, the message encoded, accents and all', () => {
+    const web = new URL(whatsAppLink('34600111222', 'Hola Lucía, ¿vienes? 10:00 & más', false));
+    expect(web.origin + web.pathname).toBe('https://web.whatsapp.com/send');
+    expect(Object.fromEntries(web.searchParams)).toEqual({ phone: '34600111222', text: 'Hola Lucía, ¿vienes? 10:00 & más' });
+    const link = whatsAppLink('34600111222', 'Hola Lucía, ¿vienes? 10:00 & más', true);
     expect(link).toBe('https://wa.me/34600111222?text=Hola%20Luc%C3%ADa%2C%20%C2%BFvienes%3F%2010%3A00%20%26%20m%C3%A1s');
     expect(decodeURIComponent(new URL(link).searchParams.get('text')!)).toBe('Hola Lucía, ¿vienes? 10:00 & más');
+  });
+
+  it('gives an online session the link of the file, and drops its line where there is none', () => {
+    const at = { date: '2026-12-01', time: '17:00' };
+    const template = 'Hola {nombre}\nEnlace: {enlace}\nUn saludo';
+    const meetLink = 'https://meet.google.com/abc-defg-hij';
+    expect(reminderText(template, { name: 'Lucía', meetLink }, { ...at, modality: 'online' })).toBe(`Hola Lucía\nEnlace: ${meetLink}\nUn saludo`);
+    expect(reminderText(template, { name: 'Lucía', meetLink }, { ...at, modality: 'inPerson' })).toBe('Hola Lucía\nUn saludo');
+    expect(reminderText(template, { name: 'Lucía' }, { ...at, modality: 'online' })).toBe('Hola Lucía\nUn saludo');
+    // On the line that names the session, only the link goes.
+    expect(reminderText('{nombre} a las {hora} {enlace}\nUn saludo', { name: 'Lucía' }, { ...at, modality: 'online' })).toBe('Lucía a las 17:00 \nUn saludo');
   });
 
   it('finds what in braces would reach the patient as written', () => {

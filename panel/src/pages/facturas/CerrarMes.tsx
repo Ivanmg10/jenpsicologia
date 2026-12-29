@@ -16,7 +16,7 @@ import { actions, newId, StoreError, useData } from '../../store';
 import { Button, Chip, Segmented, Switch, useToast } from '../../ui';
 import { EurosField, inputClass } from '../sesiones/parts';
 import { countText, eurosField, parseEuros } from '../sesiones/schedule';
-import { clinicDueBy, closesEarly, earlyCloseBlock, earlyCloseText, emitBlock, lastClinicQuantities, lineCounts, monthName, prepareClose, reviewRows, type Close, type Practice, type ReviewRow } from './billing';
+import { clinicDueBy, closeOpensOn, closesEarly, earlyCloseBlock, earlyCloseText, emitBlock, lastClinicQuantities, lineCounts, monthName, prepareClose, reviewRows, type Close, type Practice, type ReviewRow } from './billing';
 import { CobrarButton } from './Cobrar';
 import { InvoiceActions } from './InvoiceActions';
 import { useDownload } from './useDownload';
@@ -56,7 +56,10 @@ function CloseMonth({ month }: { month: Month }) {
   const issuingOnce = useRef(false);
   // Before the month's last day she says, in so many words, that she closes it early.
   const [earlyConfirmed, setEarlyConfirmed] = useState(false);
-  const [clinicWhen, setClinicWhen] = useState<Exclude<ClinicWhen, 'skip'>>('now');
+  // Closing early with her patients' invoices, the clinic's waits unless she says now; opened on its own, it is what she came for.
+  const [clinicWhen, setClinicWhen] = useState<Exclude<ClinicWhen, 'skip'>>(() =>
+    closesEarly(month, madridDate(new Date())) && !invoices.some((i) => i.kind === 'patient' && i.month === month) ? 'later' : 'now',
+  );
   // Last month's quantities to start from: most months are alike.
   const [quantityText, setQuantityText] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(lastClinicQuantities(invoices, month)).map(([line, n]) => [line, String(n)])),
@@ -70,8 +73,8 @@ function CloseMonth({ month }: { month: Month }) {
   // Her date in Madrid: invoices carry the day they are issued, and the store refuses any other.
   const today = madridDate(new Date());
   const clinic = settings.clinic?.enabled ? settings.clinic : null;
-  // Closed early, the month issues her patients' invoices; the clinic's waits for its last day (prepareClose).
-  const offerClinic = clinic !== null && !monthInvoices.some((i) => i.kind === 'clinic') && today >= lastDayOfMonth(month);
+  // Offered whenever the month may close, early too.
+  const offerClinic = clinic !== null && !monthInvoices.some((i) => i.kind === 'clinic') && today >= closeOpensOn(sessions, month, today);
   const skipped = settings.clinicSkipped?.includes(month) ?? false;
   const clinicChoice: ClinicWhen = skipped ? 'skip' : clinicWhen;
   const clinicLines = useMemo(() => clinic?.lines.filter((l) => l.enabled) ?? [], [clinic]);
@@ -144,6 +147,7 @@ function CloseMonth({ month }: { month: Month }) {
   const nifMissing = !settings.fiscal.taxId.trim();
   const addressMissing = !settings.fiscal.address.trim();
   const clinicNow = offerClinic && clinicChoice === 'now';
+  const earlyText = closesEarly(month, today) ? earlyCloseText(month, { patients: drafts.some((d) => d.patientId), clinic: clinicNow }) : '';
   const clinicBadQuantity = clinicNow && clinicLines.some((l) => Number.isNaN(quantities[l.id]));
   const clinicEmpty = clinicNow && !clinicLines.some((l) => quantities[l.id] > 0);
   const clinicNoPrice = close.blocking.find((p) => p.kind === 'missingPrice');
@@ -246,7 +250,7 @@ function CloseMonth({ month }: { month: Month }) {
             </Notice>
           )}
           {today > close.opensOn && <p className="mx-6 mb-3 text-sm text-ink-2 tabular-nums">Las facturas llevan la fecha de hoy, {dateShort(today)}.</p>}
-          {closesEarly(month, today) && today >= close.opensOn && <p className="mx-6 mb-3 rounded-control bg-warn-bg px-4 py-2.5 text-sm text-warn-fg">{earlyCloseText(month)}</p>}
+          {earlyText && today >= close.opensOn && <p className="mx-6 mb-3 rounded-control bg-warn-bg px-4 py-2.5 text-sm text-warn-fg">{earlyText}</p>}
 
           <ul>
             {rows.map((row) => (
@@ -338,10 +342,10 @@ function CloseMonth({ month }: { month: Month }) {
                 </tfoot>
               </table>
             </div>
-            {closesEarly(month, today) && (
+            {earlyText && (
               <label className="flex items-start gap-3 border-t border-line-soft px-6 py-4 text-sm">
                 <input type="checkbox" checked={earlyConfirmed} onChange={(e) => setEarlyConfirmed(e.target.checked)} className="mt-0.5 size-5 flex-none accent-accent" />
-                <span>{earlyCloseText(month)}</span>
+                <span>{earlyText}</span>
               </label>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-6 py-4">

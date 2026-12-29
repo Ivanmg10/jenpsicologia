@@ -1,4 +1,5 @@
 import { foreignIdProblem, idProblem, normalizeId } from '../../domain/idDocument';
+import { meetUrl } from '../../domain/meet';
 import { isMonthOnly, isReport, sinceDay } from '../../domain/sessions';
 import type { ForeignId, IsoDate, Modality, Month, Patient, PaymentMethod, Session, Settings } from '../../domain/types';
 import { dateLong, dateShort, monthLong, todayIso } from '../../format';
@@ -129,6 +130,7 @@ export interface PatientDraft {
   idCountry: string;
   phone: string;
   email: string;
+  meetLink: string;
   address: string;
   postalCode: string;
   city: string;
@@ -152,7 +154,7 @@ export interface PatientDraft {
 }
 
 export const emptyDraft: PatientDraft = {
-  name: '', dni: '', idKind: 'dni', idCountry: '', phone: '', email: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null, since: '',
+  name: '', dni: '', idKind: 'dni', idCountry: '', phone: '', email: '', meetLink: '', address: '', postalCode: '', city: '', province: '', price: '', modality: null, defaultPayment: null, since: '',
   minor: false, tutorName: '', tutorDni: '', tutorIdKind: 'dni', tutorIdCountry: '', tutorPhone: '', tutorEmail: '', tutorAddress: '', tutorPostalCode: '', tutorCity: '', tutorProvince: '',
 };
 
@@ -178,6 +180,7 @@ export const draftOf = (p: Patient): PatientDraft => ({
   idCountry: p.foreignId?.country ?? '',
   phone: p.phone ?? '',
   email: p.email ?? '',
+  meetLink: p.meetLink ?? '',
   address: p.address ?? '',
   postalCode: p.postalCode ?? '',
   city: p.city ?? '',
@@ -199,7 +202,7 @@ export const draftOf = (p: Patient): PatientDraft => ({
   since: p.since ?? '',
 });
 
-export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'since' | 'tutorName' | 'tutorDni', string>>;
+export type DraftErrors = Partial<Record<'name' | 'dni' | 'price' | 'modality' | 'since' | 'meetLink' | 'tutorName' | 'tutorDni', string>>;
 
 /**
  * What stops the form from saving. A document's number may be left empty (it shows as "Falta DNI" or "Falta el
@@ -219,6 +222,7 @@ export function draftErrors(d: PatientDraft, today: IsoDate = todayIso()): Draft
     if (!isShownDay(d.since)) errors.since = 'Fecha no válida';
     else if (d.since > today) errors.since = 'No puede ser una fecha futura';
   }
+  if (d.meetLink.trim() && !meetUrl(d.meetLink)) errors.meetLink = 'Pega el enlace entero, como https://meet.google.com/abc-defg-hij';
   if (d.minor && !d.tutorName.trim()) errors.tutorName = 'Escribe quién recibe la factura';
   const tutorId = d.minor && documentProblem(d.tutorDni, d.tutorIdKind, d.tutorIdCountry);
   if (tutorId) errors.tutorDni = tutorId;
@@ -237,6 +241,7 @@ export function applyDraft(d: PatientDraft, base: Patient): Patient {
     foreignId,
     phone: text(d.phone),
     email: text(d.email),
+    meetLink: meetUrl(d.meetLink) ?? undefined,
     address: text(d.address),
     postalCode: text(d.postalCode),
     city: text(d.city),

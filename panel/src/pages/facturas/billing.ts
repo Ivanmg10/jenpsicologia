@@ -132,9 +132,9 @@ export interface ClinicDue {
 }
 
 /**
- * The clinic invoice still to issue, oldest first: last month's, and this month's from its last day (it may go out with
- * her patients'). None once issued, skipped (Settings.clinicSkipped), for a month she billed outside the panel, or
- * without a clinic; an older month stops asking (its close stays open in Facturas).
+ * The clinic invoice still to issue, oldest first: last month's, and this month's from its last day, or from the day she
+ * invoices her patients early (it may go out with theirs, or wait). None once issued, skipped (Settings.clinicSkipped),
+ * for a month she billed outside the panel, or without a clinic; an older month stops asking (its close stays open in Facturas).
  */
 export function clinicPending(
   settings: Partial<Pick<Settings, 'clinic' | 'clinicSkipped' | 'billedOutsideUntil'>>,
@@ -143,7 +143,8 @@ export function clinicPending(
 ): ClinicDue | null {
   if (!settings.clinic?.enabled) return null;
   const thisMonth = today.slice(0, 7);
-  const months = [addMonths(thisMonth, -1), ...(today === lastDayOfMonth(thisMonth) ? [thisMonth] : [])];
+  const closed = today === lastDayOfMonth(thisMonth) || invoices.some((i) => i.kind === 'patient' && i.month === thisMonth);
+  const months = [addMonths(thisMonth, -1), ...(closed ? [thisMonth] : [])];
   const owed = (month: Month) =>
     !(settings.billedOutsideUntil && month <= settings.billedOutsideUntil) &&
     !settings.clinicSkipped?.includes(month) &&
@@ -178,10 +179,17 @@ export const closesEarly = (month: Month, today: IsoDate): boolean => today < la
 
 const dayMonth = (date: IsoDate) => dateShort(date).slice(0, 5);
 
-/** What she confirms before closing a month early, in plain words. */
-export const earlyCloseText = (month: Month): string =>
-  `Cierras ${monthName(month)} antes del ${dayMonth(lastDayOfMonth(month))}: estas facturas cobran solo las sesiones hechas hasta hoy. ` +
-  `Si después añades otra sesión de ${monthName(month)}, irá en una segunda factura a final de mes.`;
+/** What she confirms before closing a month early, in plain words, for the invoices that go out; '' when none does. */
+export const earlyCloseText = (month: Month, issues: { patients: boolean; clinic: boolean }): string =>
+  [
+    issues.patients &&
+      `Cierras ${monthName(month)} antes del ${dayMonth(lastDayOfMonth(month))}: estas facturas cobran solo las sesiones hechas hasta hoy. ` +
+        `Si después añades otra sesión de ${monthName(month)}, irá en una segunda factura a final de mes.`,
+    // One clinic invoice a month: a session there after it would need a rectificativa.
+    issues.clinic && `La factura de la clínica de ${monthName(month)} sale una sola vez: si aún te quedan sesiones allí este mes, elige «Más tarde».`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
 /** Why Emitir waits on an early close she has not confirmed, or null. */
 export const earlyCloseBlock = (month: Month, today: IsoDate, confirmed: boolean): string | null =>
@@ -219,8 +227,8 @@ export interface Close {
 /**
  * What closing `month` on `today` (her date, Madrid) issues: an invoice per patient for the sessions no invoice covers
  * yet (so a late session gets its own invoice instead of a second copy of the month), then the clinic's, which continues
- * a shared series. Every one is dated `today`, the day it is issued. The clinic's goes out only from the month's last day:
- * the panel holds her patients' sessions, not the ones the clinic settles.
+ * a shared series. Every one is dated `today`, the day it is issued. Before the month's last day the clinic's goes out
+ * only if she says so (Cerrar el mes offers "Más tarde" first): the panel does not hold the sessions the clinic settles.
  */
 export function prepareClose(practice: Practice, month: Month, clinic: ClinicChoice | null, today: IsoDate): Close {
   const { patients, sessions, invoices, settings } = practice;
@@ -233,7 +241,7 @@ export function prepareClose(practice: Practice, month: Month, clinic: ClinicCho
     const patientRun = buildMonthInvoices(patients, sessions.filter((s) => !covered.has(s.id)), month, settings, today);
     const issuedFirst = patientRun.status === 'ready' ? patientRun.invoices : [];
     const clinicRun =
-      clinic?.include && settings.clinic && today >= lastDayOfMonth(month)
+      clinic?.include && settings.clinic && today >= opensOn
         ? buildClinicInvoice(settings.clinic, clinic.quantities, month, { ...settings, numbering: advanceNumbering(settings.numbering, issuedFirst) }, today)
         : null;
     const runs = clinicRun ? [patientRun, clinicRun] : [patientRun];

@@ -79,6 +79,8 @@ export interface Patient {
   archived?: boolean;
   tutor?: Tutor;
   privateNotes?: string;
+  /** Their own video call (a Google Meet she keeps for them), an https address (domain/meet.ts). */
+  meetLink?: string;
   notionPageId?: string;
 }
 
@@ -358,7 +360,7 @@ export interface VerifactuProducer {
 }
 
 export interface ReminderSettings {
-  /** The message, with {nombre} {dia} {hora} {modalidad}: the WhatsApp text, and the email sender's. */
+  /** The message, with {nombre} {dia} {hora} {modalidad} {enlace}: the WhatsApp text, and the email sender's. */
   template: string;
   /** The message to a minor's tutor, with {tutor} too. */
   templateMinor: string;

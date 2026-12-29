@@ -74,15 +74,16 @@ describe('Hoy', () => {
 
   it('offers a one-tap WhatsApp reminder with her message, folds the reminded and lists who has no phone', () => {
     const reminders = html.slice(html.indexOf('>Recordatorios<'));
-    const link = /<a href="(https:\/\/wa\.me\/[^"]+)" target="_blank" rel="noreferrer"[^>]*aria-label="WhatsApp a ([^"]+)"/.exec(reminders);
+    const link = /<a href="(https:\/\/web\.whatsapp\.com\/[^"]+)" target="_blank" rel="noreferrer"[^>]*aria-label="WhatsApp a ([^"]+)"/.exec(reminders);
     expect(link?.[2]).toBe(named('sergio'));
     const url = new URL(link![1].replace(/&amp;/g, '&'));
-    expect(url.pathname).toBe('/34600111222');
+    expect(url.pathname).toBe('/send');
+    expect(url.searchParams.get('phone')).toBe('34600111222');
     expect(url.searchParams.get('text')).toMatch(/^Hola Sergio, te recuerdo tu cita del \S+ \d+ de \S+ a las 10:00 \(Online\)\./);
     expect(reminders.slice(reminders.indexOf('Sin teléfono'))).toContain('href="/pacientes/nuria"');
     expect(reminders).toContain('Recordados (1)');
     expect(reminders.slice(reminders.indexOf('Recordados (1)'))).toContain(named('elena'));
-    expect(reminders.match(/wa\.me/g)).toHaveLength(1);
+    expect(reminders.match(/web\.whatsapp\.com/g)).toHaveLength(1);
   });
 
   it('opens every month\'s unpaid sessions from "cobros pendientes", the ones it counts', () => {

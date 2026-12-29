@@ -14,9 +14,9 @@ import type { Deps, Handler } from './types.ts';
 
 /** settings.reminders, shared with the panel (Ajustes > Recordatorios): the messages, how many hours ahead, the automatic email. */
 export interface ReminderSettings {
-  /** To the patient. Placeholders: {nombre} {dia} {hora} {modalidad}. */
+  /** To the patient. Placeholders: {nombre} {dia} {hora} {modalidad} {enlace}. */
   template: string;
-  /** To a minor's tutor. Placeholders: {tutor} {nombre} {dia} {hora} {modalidad}. */
+  /** To a minor's tutor. Placeholders: {tutor} {nombre} {dia} {hora} {modalidad} {enlace}. */
   templateMinor: string;
   windowHours: number;
   emailAuto: boolean;
@@ -63,20 +63,31 @@ export interface ReminderSession {
   modality: string;
 }
 
+/** A template for a session with no video call link: a line with only {enlace} and her own words goes (as in the panel). */
+const withoutLink = (template: string): string =>
+  template
+    .split('\n')
+    .filter((line) => !line.includes('{enlace}') || /\{(tutor|nombre|dia|hora|modalidad)\}/.test(line))
+    .join('\n')
+    .trimEnd();
+
 /**
- * The template with {nombre} {dia} {hora} {modalidad} filled in, and {tutor} when a tutor's name is given (a minor's
- * template), every time each appears; anything else stays as written.
+ * The template with {nombre} {dia} {hora} {modalidad} filled in, {tutor} when a tutor's name is given (a minor's
+ * template), and {enlace} with the patient's video call link when the session is online, every time each appears;
+ * anything else stays as written.
  */
-export function fillTemplate(template: string, patientName: string, session: ReminderSession, tutorName?: string): string {
+export function fillTemplate(template: string, patientName: string, session: ReminderSession, tutorName?: string, meetLink?: string): string {
+  const link = session.modality === 'inPerson' ? undefined : meetLink;
   const values: Record<string, string | undefined> = {
     // An adult's message has no tutor: {tutor} reads as nothing, as in the panel's WhatsApp text.
     tutor: tutorName === undefined ? '' : firstName(tutorName),
+    enlace: link ?? '',
     nombre: firstName(patientName),
     dia: dayText(session.date),
     hora: session.time,
     modalidad: session.modality === 'inPerson' ? 'Presencial' : 'Online',
   };
-  return template.replace(/\{(tutor|nombre|dia|hora|modalidad)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
+  return (link ? template : withoutLink(template)).replace(/\{(tutor|nombre|dia|hora|modalidad|enlace)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
 }
 
 /** The instant a wall-clock date and time on that clock stand for (the later one, if the clock repeats it). */
@@ -130,9 +141,10 @@ export function dueReminders(sessions: Record<string, unknown>[], patients: Map<
     if (!to) continue;
     const tutor = patient.tutor as { name?: unknown } | undefined;
     const session = { date: s.date, time: s.time, modality: String(s.modality) };
+    const meetLink = typeof patient.meetLink === 'string' && patient.meetLink ? patient.meetLink : undefined;
     const text = tutor
-      ? fillTemplate(settings.templateMinor, String(patient.name ?? ''), session, String(tutor.name ?? ''))
-      : fillTemplate(settings.template, String(patient.name ?? ''), session);
+      ? fillTemplate(settings.templateMinor, String(patient.name ?? ''), session, String(tutor.name ?? ''), meetLink)
+      : fillTemplate(settings.template, String(patient.name ?? ''), session, undefined, meetLink);
     due.push({ sessionId: String(s.id), date: s.date, time: s.time, updatedAt: String(s.updatedAt ?? ''), to, text });
   }
   return due;

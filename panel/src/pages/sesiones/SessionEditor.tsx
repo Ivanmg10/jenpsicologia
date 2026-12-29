@@ -116,6 +116,13 @@ export function SessionEditor({ sessionId, onClose }: { sessionId: string; onClo
         onClose={close}
       />
 
+      {!report && !registered && session.modality === 'online' && patient?.meetLink && (
+        <a href={patient.meetLink} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-xl border border-field font-semibold text-ink no-underline hover:bg-surface-2">
+          <Icon name="video" />
+          Entrar en Meet
+        </a>
+      )}
+
       {!report && (
         <div role="group" aria-label="Estado" className="grid grid-cols-2 gap-2.5">
           <button

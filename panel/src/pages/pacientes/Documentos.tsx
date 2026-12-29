@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { touch } from '../../device';
 import type { Patient } from '../../domain/types';
 import { dateShort, todayIso } from '../../format';
 import { Icon } from '../../Icon';
@@ -18,9 +19,6 @@ const subscribeOnline = (listener: () => void) => {
   };
 };
 const useOnline = (): boolean => useSyncExternalStore(subscribeOnline, () => navigator.onLine);
-
-/** A phone or tablet, where "Hacer foto" opens the camera. */
-const touch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** "350 KB", "1,2 MB". */
 export const sizeText = (bytes: number): string =>

@@ -110,11 +110,18 @@ describe('prepareClose', () => {
     expect(prepareClose({ ...base, sessions: today }, '2026-11', null, '2026-11-26').invoices).not.toBeNull();
   });
 
-  it('leaves the clinic invoice for the month\'s last day when the month closes early', () => {
+  it('issues the clinic invoice with an early close when she includes it, and never before the month may close', () => {
     const held = base.sessions.filter((s) => s.date < '2026-11-26').map((s) => (s.status === 'upcoming' ? { ...s, status: 'done' as const } : s));
     const practice = { ...base, sessions: held, settings: { ...sampleSettings, clinic } };
     const early = prepareClose(practice, '2026-11', { include: true, quantities: { basica: 48 } }, '2026-11-26');
-    expect([early.clinic, early.invoices?.some((i) => i.kind === 'clinic')]).toEqual([null, false]);
+    expect(early.invoices?.at(-1)).toMatchObject({ kind: 'clinic', month: '2026-11', date: '2026-11-26' });
+    expect(prepareClose(practice, '2026-11', { include: false, quantities: { basica: 48 } }, '2026-11-26').invoices?.some((i) => i.kind === 'clinic')).toBe(false);
+    // Her patients already invoiced early: the clinic's goes out alone.
+    const issued = { ...practice, invoices: prepareClose(practice, '2026-11', null, '2026-11-26').invoices! };
+    expect(prepareClose(issued, '2026-11', { include: true, quantities: { basica: 48 } }, '2026-11-27').invoices?.map((i) => i.kind)).toEqual(['clinic']);
+    // A session still to come keeps the whole month closed.
+    const ahead = { ...practice, sessions: [...held, { ...held[0], id: 'ahead', date: '2026-11-28', status: 'upcoming' as const }] };
+    expect(prepareClose(ahead, '2026-11', { include: true, quantities: { basica: 48 } }, '2026-11-26')).toMatchObject({ clinic: null, invoices: null });
     expect(prepareClose(practice, '2026-11', { include: true, quantities: { basica: 48 } }, '2026-11-30').invoices?.at(-1)?.kind).toBe('clinic');
   });
 
@@ -289,6 +296,13 @@ describe('clinicPending', () => {
     expect(clinicPending(settings, [], '2026-11-30')).toEqual({ month: '2026-11', dueBy: '2026-12-15', late: false });
   });
 
+  it('asks for it as soon as her patients are invoiced early, until it is issued or skipped', () => {
+    const patients = { kind: 'patient', month: '2026-11' } as Invoice;
+    expect(clinicPending(settings, [patients], '2026-11-28')).toEqual({ month: '2026-11', dueBy: '2026-12-15', late: false });
+    expect(clinicPending(settings, [patients, clinicInvoice('2026-11')], '2026-11-28')).toBeNull();
+    expect(clinicPending({ ...settings, clinicSkipped: ['2026-11'] }, [patients], '2026-11-28')).toBeNull();
+  });
+
   it('keeps asking until the 15th of the next month, then says it is late, and lets the month go once the next one ends', () => {
     expect(clinicPending(settings, [], '2026-12-15')).toEqual({ month: '2026-11', dueBy: '2026-12-15', late: false });
     expect(clinicPending(settings, [], '2026-12-16')).toEqual({ month: '2026-11', dueBy: '2026-12-15', late: true });
@@ -352,9 +366,12 @@ describe('closing a month early', () => {
     expect(earlyCloseBlock('2026-11', '2026-11-10', true)).toBeNull();
     expect(earlyCloseBlock('2026-11', '2026-11-30', false)).toBeNull();
     expect(earlyCloseBlock('2026-10', '2026-11-10', false)).toBeNull();
-    expect(earlyCloseText('2026-11')).toBe(
-      'Cierras noviembre antes del 30/11: estas facturas cobran solo las sesiones hechas hasta hoy. Si después añades otra sesión de noviembre, irá en una segunda factura a final de mes.',
-    );
+    const patients = 'Cierras noviembre antes del 30/11: estas facturas cobran solo las sesiones hechas hasta hoy. Si después añades otra sesión de noviembre, irá en una segunda factura a final de mes.';
+    const clinicOnce = 'La factura de la clínica de noviembre sale una sola vez: si aún te quedan sesiones allí este mes, elige «Más tarde».';
+    expect(earlyCloseText('2026-11', { patients: true, clinic: false })).toBe(patients);
+    expect(earlyCloseText('2026-11', { patients: false, clinic: true })).toBe(clinicOnce);
+    expect(earlyCloseText('2026-11', { patients: true, clinic: true })).toBe(`${patients} ${clinicOnce}`);
+    expect(earlyCloseText('2026-11', { patients: false, clinic: false })).toBe('');
   });
 
   it('tells the lists the last day, and that it may close before only if she confirms', () => {

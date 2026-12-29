@@ -116,6 +116,23 @@ export function Paciente() {
             </button>
           </span>
         )}
+        {patient.meetLink && (
+          <span className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface pr-1 pl-3">
+            <a href={patient.meetLink} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 font-semibold">
+              <Icon name="video" size={16} />
+              Entrar en Meet
+            </a>
+            <button
+              type="button"
+              aria-label="Copiar enlace de Meet"
+              title="Copiar"
+              onClick={() => navigator.clipboard.writeText(patient.meetLink!).then(() => toast('Enlace copiado'), () => toast('No se ha podido copiar'))}
+              className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink"
+            >
+              <Icon name="copy" />
+            </button>
+          </span>
+        )}
         <RemovePatient patient={patient} onDone={(outcome) => outcome === 'deleted' && navigate('/pacientes')} />
       </div>
 
@@ -207,6 +224,7 @@ function Details({ patient }: { patient: Patient }) {
       <dl className="px-6">
         <Item label="Teléfono">{patient.phone}</Item>
         <Item label="Email">{patient.email}</Item>
+        <Item label="Enlace de Meet">{patient.meetLink?.replace('https://', '')}</Item>
         <Item label={patient.foreignId ? 'Documento' : 'DNI'}>{patient.dni ? idText(patient.dni, patient.foreignId) : patient.tutor ? '' : <span className="font-semibold text-warn-fg">Falta</span>}</Item>
         <Item label="Dirección">{addressText(patient)}</Item>
         <Item label="Precio por sesión">{euros(patient.priceCents)}</Item>
