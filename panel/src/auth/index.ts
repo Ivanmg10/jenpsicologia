@@ -58,6 +58,7 @@ export function startAuth(): void {
 
 /** Her message for an Auth failure. */
 export function authMessage(error: AuthError): string {
+  if (import.meta.env.VITE_PRUEBA === '1' && error.code === 'prueba') return 'En esta prueba no se puede conectar';
   if (error.name === 'AuthRetryableFetchError' || error.status === 0) return 'Sin conexión. Inténtalo de nuevo.';
   switch (error.code) {
     case 'invalid_credentials':
@@ -158,7 +159,7 @@ export async function signOut(reason?: 'idle'): Promise<void> {
 // Automatic sign-out ---------------------------------------------------------------------------------------------------
 
 // Her last activity on this device, shared by its tabs, so the lock also holds across a sleep or a closed browser.
-const activityKey = 'eden.actividad';
+const activityKey = import.meta.env.VITE_PRUEBA === '1' ? 'eden.prueba.actividad' : 'eden.actividad';
 
 function lastActivity(): number | null {
   try {

@@ -1,79 +1,61 @@
-import { render } from "@testing-library/react"
-import { act } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, expect, it } from "vitest"
 import App from "./App"
 import { siteInfo } from "./data/site"
 
-class NoopObserver implements IntersectionObserver {
-  readonly root: Element | Document | null = null
-  readonly rootMargin: string = ""
-  readonly scrollMargin: string = ""
-  readonly thresholds: ReadonlyArray<number> = []
-  constructor(_callback: IntersectionObserverCallback) {}
-  observe = () => {}
-  unobserve = () => {}
-  disconnect = () => {}
-  takeRecords = () => []
-}
+afterEach(() => { history.replaceState(null, "", "/") })
 
-class NoopResizeObserver implements ResizeObserver {
-  observe = () => {}
-  unobserve = () => {}
-  disconnect = () => {}
-}
+it.each([
+  ["/", "Inicio"],
+  ["/presentacion/", "Presentación"],
+  ["/terapias", "Terapias"],
+  ["/blog/", "Blog"],
+  ["/blog/no-existe/", "Blog"],
+])("marca la página actual en %s", (ruta, nombre) => {
+  history.replaceState(null, "", ruta)
+  render(<App />)
+  const barra = within(screen.getByRole("navigation", { name: "Principal" }))
+  expect(barra.getByRole("link", { current: "page" })).toHaveTextContent(nombre)
+  expect(barra.getByText("Pedir cita")).toHaveAttribute("href", "#contacto")
+  expect(barra.getByText("FAQ")).toHaveAttribute("href", ruta === "/" ? "#faq" : "/#faq")
+  expect(screen.getByRole("form")).toBeInTheDocument()
+})
 
-describe("App", () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.stubGlobal("IntersectionObserver", NoopObserver)
-    vi.stubGlobal("ResizeObserver", NoopResizeObserver)
-  })
+it.each(["/privacidad/", "/aviso-legal"])("mantiene la página legal %s", ruta => {
+  history.replaceState(null, "", ruta)
+  render(<App />)
+  expect(screen.getByText(/Volver al inicio/)).toHaveAttribute("href", "/")
+  expect(screen.queryByRole("form")).toBeNull()
+})
 
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
-  })
+it("ofrece volver al inicio para una ruta desconocida", () => {
+  history.replaceState(null, "", "/blog/a/b")
+  render(<App />)
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Esta página no existe")
+  expect(screen.getByRole("main").querySelector("header a")).toHaveAttribute("href", "/")
+})
 
-  it("renders every section with its id, in order, without crashing", () => {
-    const { container } = render(<App />)
+it("mantiene el orden de portada y los dos accesos a WhatsApp", () => {
+  const { container } = render(<App />)
+  expect([...container.querySelectorAll("main > [id]")].map(s => s.id)).toEqual([
+    "inicio", "presentacion", "enfoque", "para-mi", "proceso", "cuotas", "reviews", "faq", "contacto",
+  ])
+  expect(container.querySelectorAll("footer")).toHaveLength(1)
+  expect(container.querySelectorAll('a[href="https://wa.me/' + siteInfo.telefono.replace(/\D/g, "") + '"]')).toHaveLength(2)
+  expect(container.querySelector(".hero img")).toHaveAttribute("fetchpriority", "high")
+})
 
-    act(() => {
-      vi.runOnlyPendingTimers()
-    })
-
-    const ids = ["inicio", "enfoque", "proceso", "cuotas", "reviews", "faq", "contacto"]
-    const found = ids.map((id) => container.querySelector(`#${id}`))
-    for (const el of found) {
-      expect(el).not.toBeNull()
-    }
-
-    const positions = found.map((el) => el!.compareDocumentPosition(document.body))
-    expect(positions.length).toBe(ids.length)
-
-    // sanity check the DOM order matches the expected order
-    const allSections = Array.from(container.querySelectorAll("section")).map((s) => s.id)
-    expect(allSections).toEqual(ids)
-  })
-
-  it("renders exactly one header and one footer", () => {
-    const { container } = render(<App />)
-    act(() => {
-      vi.runOnlyPendingTimers()
-    })
-    expect(container.querySelectorAll("header")).toHaveLength(1)
-    expect(container.querySelectorAll("footer")).toHaveLength(1)
-  })
-
-  it("adds a fixed WhatsApp shortcut without replacing the contact button", () => {
-    const { container } = render(<App />)
-    act(() => {
-      vi.runOnlyPendingTimers()
-    })
-
-    const digits = siteInfo.telefono.replace(/\D/g, "")
-    const links = container.querySelectorAll(`a[href="https://wa.me/${digits}"]`)
-    expect(links).toHaveLength(2)
-    expect(Array.from(links).filter((link) => link.classList.contains("fixed"))).toHaveLength(1)
-  })
-
+it("cierra el menú al pulsar Escape o elegir un enlace", async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  const boton = screen.getByRole("button", { name: "Abrir menú" })
+  await user.click(boton)
+  expect(boton).toHaveAttribute("aria-expanded", "true")
+  await user.keyboard("{Escape}")
+  expect(boton).toHaveFocus()
+  expect(boton).toHaveAttribute("aria-expanded", "false")
+  await user.click(boton)
+  await user.click(screen.getByText("Pedir cita"))
+  expect(boton).toHaveAttribute("aria-expanded", "false")
 })

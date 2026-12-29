@@ -5,4 +5,7 @@
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url><loc>https://edenpsicologia.com/presentacion</loc></url>
+  <url><loc>https://edenpsicologia.com/terapias</loc></url>
+  <url><loc>https://edenpsicologia.com/blog</loc></url>
 </urlset>

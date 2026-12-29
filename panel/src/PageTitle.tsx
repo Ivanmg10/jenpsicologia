@@ -5,13 +5,14 @@ import { actions, useData } from './store';
  * The title row every screen starts with: title, optional actions and the discreet-mode eye. On a phone the eye stays on
  * the title's line (a long title wraps inside its own box) and the actions take the next line; wider, actions sit before the eye.
  */
-export function PageTitle({ title, children }: { title: ReactNode; children?: ReactNode }) {
+export function PageTitle({ title, children, showDiscreet = true }: { title: ReactNode; children?: ReactNode; showDiscreet?: boolean }) {
   const discreet = useData((d) => d.ui.discreet);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <h1 className="order-1 min-w-0 flex-1 font-serif text-[28px] leading-tight font-medium text-ink">{title}</h1>
       {children && <div className="order-3 flex w-full flex-wrap items-center gap-3 sm:order-2 sm:w-auto">{children}</div>}
-      <button
+      {showDiscreet && (
+        <button
           type="button"
           aria-pressed={discreet}
           aria-label={discreet ? 'Mostrar nombres' : 'Modo discreto: ocultar nombres'}
@@ -30,6 +31,7 @@ export function PageTitle({ title, children }: { title: ReactNode; children?: Re
             )}
           </svg>
         </button>
+      )}
     </div>
   );
 }

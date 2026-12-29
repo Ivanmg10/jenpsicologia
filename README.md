@@ -6,9 +6,12 @@ Sitio web de Jennifer Márquez García (Eden Psicología), construido con React 
 
 ```
 src/
-  components/   Secciones de la página (Navbar, Hero, Enfoque, Cuotas, Reviews, Contact, Footer, Reveal)
-  hooks/        useTypewriter (animación del título), useInView (animación de aparición al hacer scroll)
+  App.tsx       Qué página se pinta en cada dirección: /, /presentacion, /terapias, /blog, /blog/<entrada> y las legales.
+  components/   Barra superior, páginas (Paginas) y secciones (Proceso, Cuotas, Reviews, Faq, Contact, Footer…)
+  blog/         Lista y entradas del blog, y su modelo de datos (compartido con el panel)
+  hooks/        Movimiento al hacer scroll, título y descripción de cada página, media queries
   data/         Contenido editable del sitio (src/data/site.ts) — textos, tarifas, datos de contacto.
+  rediseno.css  Estilos de la web pública.
   assets/       Imágenes.
 api/
   contact.ts    Función serverless de Vercel que envía el formulario de contacto por email (vía Resend).
@@ -21,6 +24,13 @@ Todo el contenido de texto vive en [src/data/site.ts](src/data/site.ts) para pod
 `panel/` es el panel privado de Jennifer en https://edenpsicologia.com/panel (pacientes, sesiones, facturas). Es un
 proyecto aparte, con sus propias dependencias y tests: `npm run build` construye la web y después el panel en
 `dist/panel/`. Detalles en [panel/README.md](panel/README.md).
+
+## Blog y vista previa
+
+El blog aún no guarda en la base de datos: en producción `/blog` sale vacío y el panel no muestra la pestaña Blog. Para
+probarlo, las vistas previas de Vercel (y `PRUEBA=1 npm run build` en local) añaden `/prueba/`, una copia del panel sin
+cuenta y con pacientes inventados. Lo que se publica en `/prueba/blog` sale en `/blog` del mismo navegador y en ningún
+otro sitio. Si se edita en dos pestañas a la vez, queda lo último que se guarde.
 
 ## Desarrollo
 
@@ -46,7 +56,7 @@ npm run test:watch    # modo watch
 npm run test:coverage # con reporte de cobertura
 ```
 
-Usa [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com). Hay tests para cada componente/sección, los hooks (`useTypewriter`, `useInView`), el punto de entrada (`main.tsx`, scroll-to-top) y la función serverless de contacto (`api/contact.ts`), incluida su lógica de validación/seguridad.
+Usa [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com). Hay tests para cada componente/sección, el blog, el punto de entrada y la función serverless de contacto (`api/contact.ts`), incluida su lógica de validación/seguridad.
 
 ## Despliegue en Vercel
 
@@ -56,7 +66,7 @@ El proyecto es un Vite estándar, Vercel lo detecta automáticamente:
 - Build command: `npm run build`
 - Output directory: `dist`
 
-Incluye `vercel.json` con un rewrite para que la navegación por ancla (`#inicio`, `#cuotas`, etc.) funcione bien en producción, excluyendo explícitamente `/api/*` para no pisar la función de contacto.
+Incluye `vercel.json` con un rewrite para que cada página (`/terapias`, `/blog/<entrada>`, etc.) se pueda abrir directamente, excluyendo explícitamente `/api/*` para no pisar la función de contacto.
 
 ### Configurar el envío de emails del formulario de contacto
 

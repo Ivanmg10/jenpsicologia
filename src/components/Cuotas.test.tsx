@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { cuotas, cuotasIntro, siteInfo } from "../data/site"
+import { cuotas, cuotasIntro, siteInfo, textos } from "../data/site"
 import Cuotas from "./Cuotas"
 
 describe("Cuotas", () => {
@@ -14,9 +14,8 @@ describe("Cuotas", () => {
     const [first] = cuotas
     const heading = screen.getByRole("heading", { level: 2, name: "Valor de las sesiones" })
     const intro = within(heading.parentElement!)
-    expect(intro.getByText(first.price)).toBeInTheDocument()
-    expect(intro.getByText(`/ ${first.duration} por sesión`)).toBeInTheDocument()
-    expect(screen.getAllByText(first.price)).toHaveLength(1)
+    expect(intro.getByLabelText("60 euros")).toHaveTextContent(first.price)
+    expect(intro.getByText(textos.duracion)).toBeInTheDocument()
   })
 
   it("lists each modality with its description and booking link", () => {
@@ -34,7 +33,7 @@ describe("Cuotas", () => {
     const [online, presencial] = cuotas
     const plans = [online, { ...presencial, price: "70€" }]
     vi.resetModules()
-    vi.doMock("../data/site", () => ({ cuotas: plans, cuotasIntro, siteInfo }))
+    vi.doMock("../data/site", () => ({ cuotas: plans, cuotasIntro, siteInfo, textos }))
 
     try {
       const { default: CuotasWithDifferentPrices } = await import("./Cuotas")

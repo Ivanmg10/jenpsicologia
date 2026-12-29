@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event"
 import { render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { doctoraliaStats, reviews } from "../data/site"
@@ -49,9 +50,15 @@ describe("Reviews", () => {
     }
   })
 
-  it("has no pause control", () => {
+  it("pauses and resumes the columns", async () => {
+    const user = userEvent.setup()
     render(<Reviews />)
-    expect(screen.queryByRole("button", { name: /pausar reseñas|reanudar reseñas/i })).not.toBeInTheDocument()
+    const boton = screen.getByRole("button", { name: "Parar movimiento" })
+    await user.click(boton)
+    expect(boton).toHaveAttribute("aria-pressed", "true")
+    expect(boton).toHaveTextContent("Reanudar movimiento")
+    await user.click(boton)
+    expect(boton).toHaveAttribute("aria-pressed", "false")
   })
 
   it("does not add a separate link to all Doctoralia reviews", () => {

@@ -16,6 +16,10 @@ const paths = {
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  undo: <path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6" />,
+  redo: <path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6" />,
+  link: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
+  eye: <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6" />,
   calendar: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />

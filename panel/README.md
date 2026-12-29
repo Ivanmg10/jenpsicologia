@@ -8,6 +8,15 @@ data, sign-in and sync live in Supabase (EU): `supabase/` holds the config, migr
 
 Patient data is health data (GDPR art. 9): tests, demos and screenshots use invented patients only.
 
+## Browser-only preview
+
+`npm run build:prueba` builds `/prueba/` into `dist/prueba`. The root build includes it on Vercel previews or with
+`PRUEBA=1`. It uses invented patients and IndexedDB (`eden-prueba`), with no Supabase, connectors or service worker.
+After signing out, any email and password work. “Volver a empezar” clears the preview and keeps the theme.
+
+Blog is available only here. Tiptap saves drafts automatically. Publishing copies the entry to the public preview
+in the same browser. Later edits stay private until published again.
+
 ## Build and deploy
 
 - The repository root's `npm run build` builds her site into `dist/` and then this panel into `dist/panel/`
